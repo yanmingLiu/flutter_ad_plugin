@@ -15,7 +15,7 @@ PODS:
   - AppLovinSDK (13.6.3)
   - BigoADS (6.1.0)
   - Flutter (1.0.0)
-  - flutter_ad_pangle (0.2.1):
+  - flutter_ad_pangle (0.2.2):
     - Ads-Global-M (= 8.5.6.2)
     - Flutter
   - Fyber_Marketplace_SDK (8.5.0)
@@ -173,7 +173,7 @@ SPEC CHECKSUMS:
   AppLovinSDK: f3da9503e8193d8c4badc1a9965d73a0779812fa
   BigoADS: 77e52c0881e33b1edd4893c40c7c0d118f06d88c
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_ad_pangle: 8c2e50fdc95125992ace916e8437a6d41014f6c2
+  flutter_ad_pangle: d339d90255406f06e2bfffdca3b793d62da785ef
   Fyber_Marketplace_SDK: 92cc1e5f73eb302f172ed8dc424bae2836ed3dec
   InMobiSDK: ee7350ea87b96ace338bf4443a0fcb8f9b7b0af3
   IronSourceSDK: 89e641e95136aa2a3868a0e3659564a6392fe607

@@ -173,7 +173,7 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_pangle
-      ref: v0.2.1
+      ref: v0.2.2
 ```
 
 ```dart

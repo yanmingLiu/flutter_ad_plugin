@@ -68,35 +68,35 @@ packages:
       path: "../packages/flutter_ad_admob"
       relative: true
     source: path
-    version: "0.2.1"
+    version: "0.2.2"
   flutter_ad_core:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_core"
       relative: true
     source: path
-    version: "0.2.1"
+    version: "0.2.2"
   flutter_ad_max:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_max"
       relative: true
     source: path
-    version: "0.2.1"
+    version: "0.2.2"
   flutter_ad_pangle:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_pangle"
       relative: true
     source: path
-    version: "0.2.1"
+    version: "0.2.2"
   flutter_ad_topon:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_topon"
       relative: true
     source: path
-    version: "0.2.1"
+    version: "0.2.2"
   flutter_lints:
     dependency: "direct dev"
     description:
