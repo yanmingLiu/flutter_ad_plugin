@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_ad_admob/flutter_ad_admob.dart' show AdmobPlatform;
 import 'package:flutter_ad_core/flutter_ad_core.dart';
 import 'package:flutter_ad_max/flutter_ad_max.dart' show MaxPlatform;
+import 'package:flutter_ad_pangle/flutter_ad_pangle.dart' show PanglePlatform;
 import 'package:flutter_ad_topon/flutter_ad_topon.dart' show TopOnPlatform;
 
 import 'demo_components.dart';
@@ -16,6 +17,7 @@ const openPlacement = 'open';
 const homePlacement = 'home';
 const behaviorPlacement = 'behavior';
 const behavior2Placement = 'behavior2';
+const highValuePlacement = 'level_h';
 const playMiddlePlacement = 'play_middle';
 const bottomBannerPlacement = 'bottom_banner';
 const inlineBannerPlacement = 'article_inline_banner';
@@ -28,11 +30,40 @@ const coldStartPlacements = [
 ];
 const homeCacheIds = ['home_feed', 'home_following', 'home_profile'];
 
+class AdObservationSnapshot {
+  const AdObservationSnapshot({
+    this.latestEvent,
+    this.estimatedRevenue,
+    this.revenue,
+    this.currency,
+    this.network,
+  });
+
+  final AdEvent? latestEvent;
+  final double? estimatedRevenue;
+  final double? revenue;
+  final String? currency;
+  final String? network;
+
+  AdObservationSnapshot apply(AdEvent event) {
+    return AdObservationSnapshot(
+      latestEvent: event,
+      estimatedRevenue: event.estimatedRevenue ?? estimatedRevenue,
+      revenue: event.revenue ?? revenue,
+      currency: event.currency ?? currency,
+      network: event.network ?? network,
+    );
+  }
+}
+
 // ─── 全局插件实例 ──────────────────────────────────────────────
 late final AdPlugin adPlugin;
+late final AdPlatform activePlatform;
 late final Future<bool> coldStartOpenPreload;
 late final Future<void> Function()? openPlatformDebugger;
-final ValueNotifier<AdEvent?> latestAdEvent = ValueNotifier(null);
+final ValueNotifier<AdObservationSnapshot> adObservation = ValueNotifier(
+  const AdObservationSnapshot(),
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,20 +93,33 @@ Future<void> main() async {
           ? null
           : platformTest.debugKey,
     ),
+    AdTestPlatform.pangle => PanglePlatform(
+      appId: platformTest.appId,
+      logEnabled: true,
+    ),
   };
+  activePlatform = platform;
   openPlatformDebugger = switch (platform) {
     MaxPlatform max => () async {
       max.showMediationDebugger();
     },
     TopOnPlatform topon when platformTest.debugKey.trim().isNotEmpty =>
       topon.showDebugger,
+    PanglePlatform pangle => () async {
+      final result = await pangle.showDebugger();
+      if (!result.supported) {
+        throw StateError(
+          result.message ?? 'Pangle visual debugger is not linked',
+        );
+      }
+    },
     _ => null,
   };
 
   adPlugin = AdPlugin(
     config: localAdConfig,
     platforms: [platform],
-    onEvent: (event) => latestAdEvent.value = event,
+    onEvent: (event) => adObservation.value = adObservation.value.apply(event),
     onAdNotReady: _onAdNotReady,
     verboseLogging: true,
   );
@@ -88,27 +132,31 @@ Future<void> main() async {
     eventName: 'cold_start',
   );
 
-  // 其他广告位继续后台预加载，不阻塞冷启动开屏链路。
-  unawaited(
-    adPlugin.preloadPlacements(coldStartPlacements, eventName: 'cold_start'),
-  );
-  for (final cacheId in homeCacheIds) {
+  if (platform.inlineAdapters.isNotEmpty) {
+    // 其他广告位继续后台预加载，不阻塞冷启动开屏链路。
+    unawaited(
+      adPlugin.preloadPlacements(coldStartPlacements, eventName: 'cold_start'),
+    );
+    for (final cacheId in homeCacheIds) {
+      unawaited(
+        adPlugin.loadNative(
+          homePlacement,
+          eventName: 'cold_start',
+          cacheId: cacheId,
+        ),
+      );
+    }
+    unawaited(adPlugin.preload(playMiddlePlacement, eventName: 'cold_start'));
     unawaited(
       adPlugin.loadNative(
-        homePlacement,
+        playMiddlePlacement,
         eventName: 'cold_start',
-        cacheId: cacheId,
+        cacheId: 'demo',
       ),
     );
+  } else {
+    unawaited(adPlugin.preload(behaviorPlacement, eventName: 'cold_start'));
   }
-  unawaited(adPlugin.preload(playMiddlePlacement, eventName: 'cold_start'));
-  unawaited(
-    adPlugin.loadNative(
-      playMiddlePlacement,
-      eventName: 'cold_start',
-      cacheId: 'demo',
-    ),
-  );
 
   runApp(const AdPluginDemoApp());
 }
@@ -245,8 +293,23 @@ class _DemoHomePageState extends State<DemoHomePage> {
   bool _bannerReady = false;
 
   // 全屏广告
+  bool _loadingFullscreen = false;
   bool _showingFullscreen = false;
   String _fsStatus = '–';
+
+  Future<void> _loadFullscreen(String placement, {required String eventName}) async {
+    if (_loadingFullscreen) return;
+    setState(() {
+      _loadingFullscreen = true;
+      _fsStatus = '正在加载 $placement...';
+    });
+    final ok = await adPlugin.preload(placement, eventName: eventName);
+    if (!mounted) return;
+    setState(() {
+      _loadingFullscreen = false;
+      _fsStatus = ok ? '$placement 加载就绪 ✓' : '$placement 加载失败 ✗';
+    });
+  }
 
   @override
   void initState() {
@@ -259,7 +322,9 @@ class _DemoHomePageState extends State<DemoHomePage> {
     _lifecycle.start();
 
     // 冷启动已发起全量预加载，这里只把 Banner 缓存绑定到页面。
-    unawaited(_initBannerAd());
+    if (activePlatform.inlineAdapters.isNotEmpty) {
+      unawaited(_initBannerAd());
+    }
   }
 
   @override
@@ -386,9 +451,29 @@ class _DemoHomePageState extends State<DemoHomePage> {
 
   // ── UI ───────────────────────────────────────────────────
 
+  String _initializationSummary() {
+    final status = adPlugin.initializationStatus(activePlatform.source);
+    final base = 'init=${status?.state.name ?? 'unknown'}'
+        '${status?.error == null ? '' : ' (${status!.error})'}';
+    final platform = activePlatform;
+    if (platform is PanglePlatform) {
+      final info = platform.initializationInfo;
+      return '$base · sdk=${info?.sdkVersion ?? '-'} '
+          'mediation=${info?.mediationVersion ?? '-'} '
+          'workable=${info?.isMediationWorkable ?? false}';
+    }
+    return base;
+  }
+
+  String _formatMicros(double? micros) {
+    if (micros == null) return '-';
+    return '${micros.toStringAsFixed(1)} μ (${(micros / 1000000).toStringAsFixed(6)})';
+  }
+
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
+    final hasInlineAdapters = activePlatform.inlineAdapters.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -420,44 +505,101 @@ class _DemoHomePageState extends State<DemoHomePage> {
             children: [
               const AdRuleSummary(),
               const SizedBox(height: 16),
-              ValueListenableBuilder<AdEvent?>(
-                valueListenable: latestAdEvent,
-                builder: (context, event, _) {
+              ValueListenableBuilder<AdObservationSnapshot>(
+                valueListenable: adObservation,
+                builder: (context, obs, _) {
+                  final event = obs.latestEvent;
                   final isFailure = event?.eventType == AdEventType.showFail;
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    leading: Icon(
-                      isFailure
-                          ? Icons.error_outline
-                          : Icons.monitor_heart_outlined,
-                      color: isFailure
-                          ? Theme.of(context).colorScheme.error
-                          : Theme.of(context).colorScheme.primary,
-                    ),
-                    title: const Text('最近广告事件'),
-                    subtitle: Text(
-                      event == null
-                          ? '等待事件'
-                          : '${event.eventType?.name} · ${event.eventName}'
-                                '${event.errorReason == null ? '' : ' · ${event.errorReason}'}',
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                isFailure
+                                    ? Icons.error_outline
+                                    : Icons.monitor_heart_outlined,
+                                color: isFailure
+                                    ? Theme.of(context).colorScheme.error
+                                    : Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Text('平台与收益观测', style: tt.labelLarge),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(_initializationSummary(), style: tt.bodySmall),
+                          const SizedBox(height: 4),
+                          Text(
+                            event == null
+                                ? '最近事件：等待事件'
+                                : '最近事件：${event.eventType?.name} · ${event.eventName}'
+                                      '${event.adType == null ? '' : ' · ${event.adType!.name}'}'
+                                      '${event.errorReason == null ? '' : ' · ${event.errorReason}'}',
+                            style: tt.bodySmall,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '预测价值(estimated_revenue)：${_formatMicros(obs.estimatedRevenue)}',
+                            style: tt.bodySmall,
+                          ),
+                          Text(
+                            '实际收入(revenue)：${_formatMicros(obs.revenue)} '
+                            '· 币种(currency)：${obs.currency ?? '-'} '
+                            '· 网络(network)：${obs.network ?? '-'}',
+                            style: tt.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
               ),
               const SizedBox(height: 8),
               _sectionHeader('全屏广告', tt),
-              _demoCard(
-                '全屏广告',
-                '统一入口：优先展示 level_h，无高价缓存时展示 behavior 缓存。',
-                onPress: () => _showFullscreen(
+              _fullscreenFormatCard(
+                title: '开屏广告（$openPlacement）',
+                description: '加载或展示开屏广告，检验冷/热启动链路。',
+                loading: _loadingFullscreen || _showingFullscreen,
+                onLoad: () => _loadFullscreen(
+                  openPlacement,
+                  eventName: 'manual_open_load',
+                ),
+                onShow: () => _showFullscreen(
+                  openPlacement,
+                  eventName: 'manual_open_show',
+                ),
+              ),
+              _fullscreenFormatCard(
+                title: '插屏广告（$behaviorPlacement）',
+                description: '统一入口：优先展示 level_h，无高价缓存时展示 behavior 插屏缓存。',
+                loading: _loadingFullscreen || _showingFullscreen,
+                onLoad: () => _loadFullscreen(
+                  behaviorPlacement,
+                  eventName: 'manual_interstitial_load',
+                ),
+                onShow: () => _showFullscreen(
                   behaviorPlacement,
                   eventName: 'behavior_show',
                 ),
-                label: '展示全屏广告',
-                status: _fsStatus,
-                loading: _showingFullscreen,
               ),
-              const SizedBox(height: 8),
+              _fullscreenFormatCard(
+                title: '激励广告（$highValuePlacement）',
+                description: '高价值激励视频槽位（rewarded），仅在 rewarded 事件触发奖励。',
+                loading: _loadingFullscreen || _showingFullscreen,
+                onLoad: () => _loadFullscreen(
+                  highValuePlacement,
+                  eventName: 'manual_rewarded_load',
+                ),
+                onShow: () => _showFullscreen(
+                  highValuePlacement,
+                  eventName: 'manual_rewarded_show',
+                ),
+              ),
               _demoCard(
                 '连续全屏广告',
                 '按 behavior、behavior2 双轮策略展示，每轮都优先检查 level_h。',
@@ -468,76 +610,80 @@ class _DemoHomePageState extends State<DemoHomePage> {
               ),
               const SizedBox(height: 8),
               Text(
-                '无缓存时上报 no_cache 并异步补载；CD 时间内上报 in_cd。',
+                '全屏状态：$_fsStatus · 无缓存时上报 no_cache 并异步补载；CD 时间内上报 in_cd。',
                 style: tt.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.outline,
                 ),
               ),
 
-              const SizedBox(height: 24),
-              _sectionHeader('Home 多场景独立缓存', tt),
-              const HomeCacheTabsDemo(),
+              if (hasInlineAdapters) ...[
+                const SizedBox(height: 24),
+                _sectionHeader('Home 多场景独立缓存', tt),
+                const HomeCacheTabsDemo(),
 
-              const SizedBox(height: 24),
-              _sectionHeader('play_middle 瀑布流', tt),
-              _demoCard(
-                '双原生候选',
-                'ad_id 和 ad_id2 必须同时加载成功；任意一条失败都不会展示半组广告。',
-                onPress: _loadingPlayMiddle
-                    ? null
-                    : (_playMiddleAds.length == 2
-                          ? _disposePlayMiddle
-                          : _loadPlayMiddle),
-                label: _playMiddleAds.length == 2 ? '销毁' : '加载双原生',
-                status: _loadingPlayMiddle
-                    ? '正在依次加载两条素材...'
-                    : '完整缓存：${_playMiddleAds.length}/2',
-                trailing: _playMiddleAds.length == 2
-                    ? DualNativeAdView(
-                        ads: _playMiddleAds,
-                        height: 560,
-                        itemBuilder: (ad) => adPlugin.nativeWidget(ad),
-                      )
-                    : null,
-              ),
-
-              const SizedBox(height: 24),
-              _sectionHeader('全局 Banner（$bottomBannerPlacement）', tt),
-              _demoCard(
-                '全局 Banner',
-                '全局缓存，跨页面持久；可手动加载和销毁。',
-                trailing: _bannerReady && _bannerAd != null
-                    ? adPlugin.bannerWidget(_bannerAd!)
-                    : const Text(
-                        'Banner 未就绪',
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                onPress: _bannerReady
-                    ? _disposeBanner
-                    : () async {
-                        await _initBannerAd();
-                        _toastMessage(
-                          _bannerAd != null ? 'Banner 加载成功 ✓' : 'Banner 加载失败 ✗',
-                        );
-                      },
-                label: _bannerReady ? '销毁' : '加载',
-                status: _bannerReady ? '全局 Banner 已缓存' : '暂无缓存',
-              ),
-
-              const SizedBox(height: 24),
-              _sectionHeader('内联 Banner（$inlineBannerPlacement）', tt),
-              _demoCard(
-                '内联 Banner（手动生命周期）',
-                'initState 加载，dispose 销毁。不自动预加载，不自动刷新。打开独立页面演示。',
-                onPress: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const InlineBannerDemoPage(),
-                  ),
+                const SizedBox(height: 24),
+                _sectionHeader('play_middle 瀑布流', tt),
+                _demoCard(
+                  '双原生候选',
+                  'ad_id 和 ad_id2 必须同时加载成功；任意一条失败都不会展示半组广告。',
+                  onPress: _loadingPlayMiddle
+                      ? null
+                      : (_playMiddleAds.length == 2
+                            ? _disposePlayMiddle
+                            : _loadPlayMiddle),
+                  label: _playMiddleAds.length == 2 ? '销毁' : '加载双原生',
+                  status: _loadingPlayMiddle
+                      ? '正在依次加载两条素材...'
+                      : '完整缓存：${_playMiddleAds.length}/2',
+                  trailing: _playMiddleAds.length == 2
+                      ? DualNativeAdView(
+                          ads: _playMiddleAds,
+                          height: 560,
+                          itemBuilder: (ad) => adPlugin.nativeWidget(ad),
+                        )
+                      : null,
                 ),
-                label: '打开内联 Banner 页面',
-                status:
-                    'initState → loadBanner → 展示 → dispose → disposeBannerAd',
-              ),
+
+                const SizedBox(height: 24),
+                _sectionHeader('全局 Banner（$bottomBannerPlacement）', tt),
+                _demoCard(
+                  '全局 Banner',
+                  '全局缓存，跨页面持久；可手动加载和销毁。',
+                  trailing: _bannerReady && _bannerAd != null
+                      ? adPlugin.bannerWidget(_bannerAd!)
+                      : const Text(
+                          'Banner 未就绪',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                  onPress: _bannerReady
+                      ? _disposeBanner
+                      : () async {
+                          await _initBannerAd();
+                          _toastMessage(
+                            _bannerAd != null
+                                ? 'Banner 加载成功 ✓'
+                                : 'Banner 加载失败 ✗',
+                          );
+                        },
+                  label: _bannerReady ? '销毁' : '加载',
+                  status: _bannerReady ? '全局 Banner 已缓存' : '暂无缓存',
+                ),
+
+                const SizedBox(height: 24),
+                _sectionHeader('内联 Banner（$inlineBannerPlacement）', tt),
+                _demoCard(
+                  '内联 Banner（手动生命周期）',
+                  'initState 加载，dispose 销毁。不自动预加载，不自动刷新。打开独立页面演示。',
+                  onPress: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const InlineBannerDemoPage(),
+                    ),
+                  ),
+                  label: '打开内联 Banner 页面',
+                  status:
+                      'initState → loadBanner → 展示 → dispose → disposeBannerAd',
+                ),
+              ],
 
               const SizedBox(height: 24),
               _sectionHeader('插件生命周期', tt),
@@ -593,6 +739,44 @@ class _DemoHomePageState extends State<DemoHomePage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(title, style: tt.titleMedium),
+    );
+  }
+
+  Widget _fullscreenFormatCard({
+    required String title,
+    required String description,
+    required bool loading,
+    required VoidCallback onLoad,
+    required VoidCallback onShow,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 4),
+            Text(description, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: loading ? null : onLoad,
+                  child: const Text('加载'),
+                ),
+                FilledButton.tonal(
+                  onPressed: loading ? null : onShow,
+                  child: const Text('展示'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 

@@ -2,6 +2,9 @@ import 'platform_test_config.dart';
 
 Map<String, dynamic> get localAdConfig {
   final platform = selectedPlatformTestConfig;
+  if (platform.platform == AdTestPlatform.pangle) {
+    return _pangleAdConfig(platform);
+  }
   final source = platform.source;
   final rewardedType = platform.platform == AdTestPlatform.admob
       ? 'rewarded_interstitial'
@@ -97,6 +100,56 @@ Map<String, dynamic> get localAdConfig {
         'ad_type': 'banner',
         'ad_id': platform.bannerId,
         'banner_mode': 'inline',
+      },
+    ],
+  };
+}
+
+Map<String, dynamic> _pangleAdConfig(PlatformTestConfig platform) {
+  final source = platform.source;
+  return {
+    'ad_cd': 0,
+    'load_timeout': 7,
+    'rewarded_load_timeout': 20,
+    'common_placements': ['behavior'],
+    'high_value_placement': 'level_h',
+    'open': [
+      {'source': source, 'weight': 4, 'type': 'open', 'id': platform.openId},
+      {
+        'source': source,
+        'weight': 3,
+        'type': 'interstitial',
+        'ad_id': platform.interstitialId,
+      },
+      {
+        'source': source,
+        'weight': 2,
+        'type': 'rewarded',
+        'ad_id': platform.rewardedId,
+      },
+    ],
+    'behavior': [
+      {
+        'ad_source': source,
+        'ad_weight': 1,
+        'ad_type': 'interstitial',
+        'ad_id': platform.interstitialId,
+      },
+    ],
+    'level_h': [
+      {
+        'ad_source': source,
+        'ad_weight': 1,
+        'ad_type': 'rewarded',
+        'ad_id': platform.rewardedId,
+      },
+    ],
+    'play_middle': [
+      {
+        'ad_source': source,
+        'ad_weight': 1,
+        'ad_type': 'interstitial',
+        'ad_id': platform.interstitialId,
       },
     ],
   };

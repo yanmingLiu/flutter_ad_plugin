@@ -80,6 +80,7 @@ class AdSource {
   static const admob = AdSource('admob');
   static const max = AdSource('max');
   static const topon = AdSource('topon');
+  static const pangle = AdSource('pangle');
 
   @override
   bool operator ==(Object other) =>
@@ -464,11 +465,15 @@ class AdLoadResult<TAd extends Object> {
   /// Null when no ad filled or an inline handle is only prepared, not loaded.
   final String? network;
 
+  /// Estimated revenue in micros reported when loading completes, if available.
+  final double? estimatedRevenue;
+
   const AdLoadResult.success({
     required this.ad,
     required this.type,
     required this.adUnitId,
     this.network,
+    this.estimatedRevenue,
   }) : error = null;
 
   const AdLoadResult.failure({
@@ -476,7 +481,8 @@ class AdLoadResult<TAd extends Object> {
     required this.adUnitId,
     required this.error,
   }) : ad = null,
-       network = null;
+       network = null,
+       estimatedRevenue = null;
 
   bool get isSuccess => ad != null;
 }

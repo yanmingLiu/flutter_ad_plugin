@@ -1,6 +1,6 @@
 import 'dart:io';
 
-enum AdTestPlatform { admob, max, topon }
+enum AdTestPlatform { admob, max, topon, pangle }
 
 class PlatformTestConfig {
   const PlatformTestConfig({
@@ -17,6 +17,7 @@ class PlatformTestConfig {
     this.appId = '',
     this.appKey = '',
     this.debugKey = '',
+    this.enableTestSuite = false,
     this.testDeviceAdvertisingIds = const [],
   });
 
@@ -33,12 +34,14 @@ class PlatformTestConfig {
   final String appId;
   final String appKey;
   final String debugKey;
+  final bool enableTestSuite;
   final List<String> testDeviceAdvertisingIds;
 
   String get displayName => switch (platform) {
     AdTestPlatform.admob => 'AdMob',
     AdTestPlatform.max => 'AppLovin MAX',
     AdTestPlatform.topon => 'TopOn',
+    AdTestPlatform.pangle => 'Pangle',
   };
 
   List<String> get missingRequiredValues {
@@ -63,6 +66,12 @@ class PlatformTestConfig {
         ('TOPON_NATIVE_VIDEO_PLACEMENT_ID', nativeVideoId),
         ('TOPON_BANNER_PLACEMENT_ID', bannerId),
       ]),
+      AdTestPlatform.pangle => _missing([
+        ('PANGLE_APP_ID', appId),
+        ('PANGLE_OPEN_SLOT_ID', openId),
+        ('PANGLE_INTERSTITIAL_SLOT_ID', interstitialId),
+        ('PANGLE_REWARDED_SLOT_ID', rewardedId),
+      ]),
     };
     return List.unmodifiable(missing);
   }
@@ -85,10 +94,11 @@ AdTestPlatform get selectedAdTestPlatform {
     'admob' => AdTestPlatform.admob,
     'max' => AdTestPlatform.max,
     'topon' => AdTestPlatform.topon,
+    'pangle' => AdTestPlatform.pangle,
     _ => throw ArgumentError.value(
       _selectedPlatformName,
       'AD_PLATFORM',
-      'Expected admob, max, or topon',
+      'Expected admob, max, topon, or pangle',
     ),
   };
 }
@@ -98,6 +108,7 @@ PlatformTestConfig get selectedPlatformTestConfig {
     AdTestPlatform.admob => _admobConfig,
     AdTestPlatform.max => _maxConfig,
     AdTestPlatform.topon => _toponConfig,
+    AdTestPlatform.pangle => _pangleConfig,
   };
 }
 
@@ -147,6 +158,20 @@ const _toponConfig = PlatformTestConfig(
   nativeId: String.fromEnvironment('TOPON_NATIVE_PLACEMENT_ID'),
   nativeVideoId: String.fromEnvironment('TOPON_NATIVE_VIDEO_PLACEMENT_ID'),
   bannerId: String.fromEnvironment('TOPON_BANNER_PLACEMENT_ID'),
+);
+
+const _pangleConfig = PlatformTestConfig(
+  platform: AdTestPlatform.pangle,
+  source: 'pangle',
+  appId: String.fromEnvironment('PANGLE_APP_ID'),
+  openId: String.fromEnvironment('PANGLE_OPEN_SLOT_ID'),
+  interstitialId: String.fromEnvironment('PANGLE_INTERSTITIAL_SLOT_ID'),
+  rewardedId: String.fromEnvironment('PANGLE_REWARDED_SLOT_ID'),
+  rewardedInterstitialId: String.fromEnvironment('PANGLE_REWARDED_SLOT_ID'),
+  nativeId: '',
+  nativeVideoId: '',
+  bannerId: '',
+  enableTestSuite: bool.fromEnvironment('PANGLE_ENABLE_TEST_SUITE'),
 );
 
 const _maxTestDeviceIdsValue = String.fromEnvironment(

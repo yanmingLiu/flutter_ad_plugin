@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - 2026-11-30
+
+- **Pangle (`flutter_ad_pangle`)**: 新增 Pangle Mediation（iOS `Ads-Global-M 8.5.6.2` / Android `com.pangle.global:pag-sdk-m:8.5.6.0`）独立分包，基于 Swift/ObjC 与 Kotlin 实现 `MethodChannel`/`EventChannel` 桥接，一期支持 `open`、`interstitial`、`rewarded` 三种全屏广告格式。
+- **Pangle 能力与风控**: 新增 `PanglePlatform`、`PanglePrivacyConfig`、`PangleDependencyValidator`（校验 Moloco 聚合版本门槛：iOS `>= 8.4.7.0` / Android `>= 8.2.6.6`）；在 Dart 层统一执行 `revenue * 1_000_000` 换算、事件去重、仅 `rewarded` 回调发奖及展示关闭后 30 秒迟到收益归因窗口。
+- **Core (`flutter_ad_core`)**: `AdSource` 新增 `AdSource.pangle`；`AdLoadResult` 新增可选 `estimatedRevenue` 字段，并由 `AdLoaderService._waterfallLoad` 在 `AdEventType.loadSucceeded` 事件中透传至 `AdEvent.estimatedRevenue`（对 `Admob` / `Max` / `TopOn` 向后兼容）。
+- **Docs**: 新增 [docs/PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md) 记录双端锁定版本矩阵、iOS AdMob 阻塞说明、Android 精确 `exclude pag-sdk` 与 `Request(activity)` 规范及 Release 测试套件剥离流程；更新 `README.md` 分包接入说明并清理过时 `FullscreenNativePresenter` 描述。
+
 ## 0.2.1 - 2026-11-24
 
 - Core: 扩充公开入口导出清单（补充导出 `AdConfigParser`、`AdConfig`、`AdLoaderService`、`AdPresenter`、`AdCacheService`、`AdDisplayGuard` 等全部引擎与数据模型类型）。

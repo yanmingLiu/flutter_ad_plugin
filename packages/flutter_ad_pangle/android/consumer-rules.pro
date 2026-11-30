@@ -1,0 +1,16 @@
+-keep class com.bytedance.sdk.** { *; }
+-keep class com.bytedance.adsdk.** { *; }
+-keep class com.bytedance.mobsec.** { *; }
+-keep class com.bytedance.applog.** { *; }
+-keep class com.apm.insight.** { *; }
+-keep class com.bykv.vk.openvk.component.** { *; }
+-keep class com.com.bytedance.overseas.sdk.** { *; }
+-keep class ms.bd.o.Pgl.** { *; }
+-keep class com.bykv.vk.openvk.preload.** { *; }
+-keep class com.iab.omid.library.bytedance2.** { *; }
+-keep class com.pgl.ssdk.** { *; }
+-keep class com.bytedance.applogger.** { *; }
+-keep class com.bytedance.sdk.openadsdk.mediation.adr.collect.** { *; }
+-dontwarn com.amazon.**
+
+-keep class com.example.flutter_ad_pangle.** { *; }

@@ -1,3 +1,6 @@
+source 'https://cdn.cocoapods.org/'
+source 'https://github.com/bytedance/pangle-ios-specs.git'
+
 platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
@@ -26,6 +29,8 @@ require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelpe
 
 flutter_ios_podfile_setup
 
+enable_pangle_test_suite = ENV['ENABLE_PANGLE_TEST_SUITE'] == '1'
+
 target 'Runner' do
   use_frameworks!
 
@@ -33,8 +38,40 @@ target 'Runner' do
   # secmtp_sdk 1.0.16 references AnyThinkSDK headers but does not declare
   # TPNiOS in its podspec. Keep the matching TopOn Core pod explicit here.
   pod 'TPNiOS', '6.5.82'
+
+  # Pangle Mediation (Ads-Global-M) core + optional MTestSuite (strip in Release by re-running pod install without ENABLE_PANGLE_TEST_SUITE=1).
+  if enable_pangle_test_suite
+    pod 'Ads-Global-M', '8.5.6.2', :subspecs => ['Mediation', 'MTestSuite']
+  else
+    pod 'Ads-Global-M', '8.5.6.2', :subspecs => ['Mediation']
+  end
+
+  # Verified Pangle Mediation third-party adapters (9 of 10).
+  pod 'PAGMMintegralAdapter', '8.1.7.0'
+  pod 'PAGMMolocoAdapter', '4.12.0.0'
+  pod 'PAGMUnityAdapter', '4.20.1.0'
+  pod 'PAGMVungleAdapter', '7.7.8.0'
+  pod 'PAGMAppLovinAdapter', '13.6.3.0'
+  pod 'PAGMIronSourceAdapter', '9.6.1.0'
+  pod 'PAGMInMobiAdapter', '11.5.0.0'
+  pod 'PAGMDTExchangeAdapter', '8.5.0.0'
+  pod 'PAGMBigoAdapter', '6.1.0.0'
+
+  # BLOCKED (10th third-party adapter - AdMob):
+  # No official CocoaPods Pod exists for PAGMAdmobAdapter compatible with Google-Mobile-Ads-SDK ~> 13.11
+  # (only PAGMGamAdapter up to 12.9.0.0 for Google-Mobile-Ads-SDK = 12.9.0 exists in CocoaPods trunk).
+  # Do NOT force an incompatible version; provide a matching PAGMAdmobAdapter.xcframework manually when AdMob mediation under Pangle is required.
+
   target 'RunnerTests' do
     inherit! :search_paths
+  end
+end
+
+# Ensure Ads-Global-M is the sole provider of PAGAdSDK.framework (forbid mixing Ads-Global).
+pre_install do |installer|
+  names = installer.analysis_result.specifications.map { |spec| spec.root.name }.uniq
+  if names.include?('Ads-Global') && names.include?('Ads-Global-M')
+    raise Pod::Informative, 'Pangle conflict: Ads-Global and Ads-Global-M both provide PAGAdSDK.framework. Keep only Ads-Global-M.'
   end
 end
 

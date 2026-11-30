@@ -929,6 +929,7 @@ class AdLoaderService {
           unit.id,
           eventName: eventName,
           network: result.network,
+          estimatedRevenue: result.estimatedRevenue,
         );
 
         if (availableSlots().length + loadedSlots.length >= commitTarget) {
@@ -1069,6 +1070,7 @@ class AdLoaderService {
     String? id, {
     String? errorReason,
     String? network,
+    double? estimatedRevenue,
     required String eventName,
   }) {
     final event = AdEvent(
@@ -1079,6 +1081,7 @@ class AdLoaderService {
       adUnitId: id,
       errorReason: errorReason,
       network: network,
+      estimatedRevenue: estimatedRevenue,
       timestamp: DateTime.now(),
       eventName: eventName,
     );

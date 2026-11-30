@@ -1,0 +1,4 @@
+-keep class com.example.flutter_ad_plugin_example.** { *; }
+-keep class io.flutter.plugins.googlemobileads.** { *; }
+-dontwarn com.amazon.**
+-dontwarn org.slf4j.impl.**

@@ -1,6 +1,6 @@
 # flutter_ad_plugin
 
-一组由 JSON 配置驱动的 Flutter 广告包，支持 AdMob、AppLovin MAX 和 TopOn。Core 负责广告的加载、缓存、瀑布流、全屏展示策略、冷却控制、事件归因和资源释放；业务配置、Native UI、页面布局和埋点平台由宿主应用负责。
+一组由 JSON 配置驱动的 Flutter 广告包，支持 AdMob、AppLovin MAX、TopOn 和 Pangle。Core 负责广告的加载、缓存、瀑布流、全屏展示策略、冷却控制、事件归因和资源释放；业务配置、Native UI、页面布局和埋点平台由宿主应用负责。
 
 当前分包版本：`0.2.1`
 
@@ -8,6 +8,8 @@ Dart SDK：`^3.10.0`
 
 AdMob Flutter SDK：`google_mobile_ads ^9.2.0`
 MAX Flutter SDK：`applovin_max ^4.6.4`
+TopOn Flutter SDK：`secmtp_sdk ^1.0.16`
+Pangle Mediation SDK：iOS `Ads-Global-M 8.5.6.2` / Android `com.pangle.global:pag-sdk-m:8.5.6.0`（支持 `open`、`interstitial`、`rewarded`）
 
 ## 能力与边界
 
@@ -166,16 +168,14 @@ sequenceDiagram
 ```mermaid
 flowchart TB
   subgraph PluginSide[插件负责]
-    NativeAdapter[AdmobNativeAdapter]
+    NativeAdapter[Native Inline Adapters]
     FactoryId[Factory ID 约定]
     FlutterBridge[AdPlugin.nativeWidget]
-    PresenterContract[FullscreenNativePresenter 契约]
   end
 
   subgraph HostSide[宿主负责]
     AndroidFactory[Android NativeAdFactory + XML]
     IOSFactory[iOS FLTNativeAdFactory + UIView]
-    FullscreenDialog[Flutter 全屏 Native 弹窗]
     BusinessLayout[普通/双 Native 页面布局]
   end
 
@@ -184,18 +184,25 @@ flowchart TB
   FactoryId -->|homeListTile / fullScreenNative| IOSFactory
   NativeAdapter --> FlutterBridge
   FlutterBridge --> BusinessLayout
-  PresenterContract --> FullscreenDialog
 ```
 
-插件产物不包含具体 Native Factory、平台布局资源或全屏弹窗。Example 只是宿主实现参考，业务方可以保持默认 Factory ID，也可以通过 JSON `factory_id` 使用自己的 ID。
+插件产物不包含具体 Native Factory、平台布局资源或业务弹窗。Example 只是宿主实现参考，业务方可以保持默认 Factory ID，也可以通过 JSON `factory_id` 使用自己的 ID。
 
 ## 安装
 
-本仓库采用解耦子包架构，宿主项目可**按需引入**所需广告平台（例如只接 AdMob + MAX 时，无需打包 TopOn 及其庞大原生 SDK）：
+本仓库采用解耦子包架构，宿主项目可**按需引入**所需广告平台（例如只接 AdMob + MAX 时，无需打包 TopOn 或 Pangle 原生 SDK）：
+
+| 分包 | 路径 | 说明 |
+|---|---|---|
+| `flutter_ad_core` | `packages/flutter_ad_core` | 核心编排引擎（零广告 SDK 依赖） |
+| `flutter_ad_admob` | `packages/flutter_ad_admob` | AdMob 适配器（`google_mobile_ads ^9.2.0`） |
+| `flutter_ad_max` | `packages/flutter_ad_max` | AppLovin MAX 适配器（`applovin_max ^4.6.4`） |
+| `flutter_ad_topon` | `packages/flutter_ad_topon` | TopOn 适配器（`secmtp_sdk ^1.0.16`） |
+| `flutter_ad_pangle` | `packages/flutter_ad_pangle` | Pangle 聚合适配器（iOS `Ads-Global-M 8.5.6.2` / Android `pag-sdk-m:8.5.6.0`，仅 `open`/`interstitial`/`rewarded`；接入详情见 [PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)） |
 
 ### 按需接入（以 AdMob + MAX 为例）
 
-> **提示**：`flutter_ad_admob` 和 `flutter_ad_max` 会自动间接依赖并导出 `flutter_ad_core`，宿主工程可只声明需要的平台包。若直接 import Core 或使用 Core 内部类型，请显式声明 `flutter_ad_core`，并让同一应用里的所有分包使用同一 Git tag 或 commit：
+> **提示**：`flutter_ad_admob`、`flutter_ad_max`、`flutter_ad_topon` 和 `flutter_ad_pangle` 会自动间接依赖并导出 `flutter_ad_core`，宿主工程可只声明需要的平台包。若直接 import Core 或使用 Core 内部类型，请显式声明 `flutter_ad_core`，并让同一应用里的所有分包使用同一 Git tag 或 commit：
 
 ```yaml
 dependencies:
@@ -204,28 +211,35 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_admob
-      ref: v0.2.0
+      ref: v0.2.1
 
   # AppLovin MAX 适配器（自动包含 flutter_ad_core 与 applovin_max）
   flutter_ad_max:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_max
-      ref: v0.2.0
+      ref: v0.2.1
 
   # 直接 import Core 时取消注释：
   # flutter_ad_core:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_core
-  #     ref: v0.2.0
+  #     ref: v0.2.1
 
   # 如需 TopOn (secmtp_sdk)，按需取消注释：
   # flutter_ad_topon:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_topon
-  #     ref: v0.2.0
+  #     ref: v0.2.1
+
+  # 如需 Pangle Mediation (Ads-Global-M / pag-sdk-m)，按需取消注释：
+  # flutter_ad_pangle:
+  #   git:
+  #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
+  #     path: packages/flutter_ad_pangle
+  #     ref: v0.2.1
 ```
 
 TopOn 的 `AdUnitConfig.options` 使用 `sceneID` 传场景 ID，SDK 加载参数放进 `extraMap`。Banner 尺寸用 `ATCommon.getAdSizeKey()` 和 `ATBannerManager.createLoadBannerAdSize()` 设置。原生广告的尺寸与自适应高度分别用 `ATCommon.getAdSizeKey()` 和 `ATNativeManager.isAdaptiveHeight()` 设置。已使用 `scene_id`、`sceneId` 或 `extra_map` 的配置需要改用对应的新字段，顶层尺寸及自适应参数需要移入 `extraMap`。
@@ -241,7 +255,9 @@ TopOn 的 `AdUnitConfig.options` 使用 `sceneID` 传场景 ID，SDK 加载参�
 
 ## 广告源 (Mediation Networks) 集成说明
 
-> **重要原则**：AdMob / MAX 的各聚合广告源（如 Meta, Mintegral, Pangle, Unity, InMobi 等）属于原生依赖，**均在宿主 App 原生层按需配置**，插件层不写死捆绑，避免所有项目强制背负不需要的 SDK 包体积和隐私权限。
+> **重要原则**：AdMob / MAX / TopOn / Pangle 的各聚合广告源（如 Meta, Mintegral, Moloco, Unity, Vungle, InMobi 等）属于原生依赖，**均在宿主 App 原生层按需配置**，插件层不写死捆绑，避免所有项目强制背负不需要的 SDK 包体积和隐私权限。
+>
+> **Pangle 聚合完整指南**：双端锁定版本矩阵（11 个广告源 / 10 个第三方适配器）、Moloco 版本门槛、iOS AdMob 阻塞说明、Android `exclude pag-sdk` 规则及 Release 测试套件剥离流程，请参阅 [docs/PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)。
 
 ### 1. Android 配置 (`android/app/build.gradle.kts` 或 `build.gradle`)
 在宿主项目的 `dependencies` 中添加需要的 Mediation Adapters：
@@ -527,9 +543,7 @@ if (result.shown) {
 |---|---|
 | `no_cache` | 没有可展示缓存，插件同时发起补载 |
 | `in_cd` | 仍在全屏广告冷却时间内 |
-| `missing_context` | Native 全屏展示没有传 `BuildContext` |
-| `missing_fullscreen_native_presenter` | 宿主没有注入全屏 Native Presenter |
-| `fullscreen_native_presenter_failed` | 宿主 Presenter 抛出异常 |
+| `unsupported_fullscreen_adapter` | 缓存槽位对应的适配器未实现 `FullscreenAdAdapter` |
 | `show_failed` | SDK 或宿主展示失败 |
 
 ### 库存选择
@@ -603,7 +617,6 @@ Example 提供完整参考实现：
 - `example/ios/Runner/AppDelegate.swift`
 - `example/android/app/src/main/kotlin/com/example/flutter_ad_plugin_example/`
 - `example/android/app/src/main/res/layout/`
-- `example/lib/fullscreen_native_ad_dialog.dart`
 
 ### iOS 注册
 
@@ -858,7 +871,7 @@ Example 展示冷启动预加载、自动 `show(open)`、单次全屏展示、`s
 验证命令：
 
 ```bash
-for package in flutter_ad_core flutter_ad_admob flutter_ad_max flutter_ad_topon; do
+for package in flutter_ad_core flutter_ad_admob flutter_ad_max flutter_ad_topon flutter_ad_pangle; do
   (cd "packages/$package" && flutter pub get && flutter analyze && flutter test) || exit 1
 done
 
