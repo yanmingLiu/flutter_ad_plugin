@@ -74,6 +74,30 @@ class _NativeAdapter implements InlineAdAdapter {
 }
 
 void main() {
+  test('config switch disposes an unpublished DoubleNative group', () async {
+    final adapter = _NativeAdapter();
+    final cache = AdCacheService();
+    final loader = AdLoaderService(
+      configRepository: _Config(),
+      adapterRegistry: AdAdapterRegistry(inlineAdapters: [adapter]),
+      cache: cache,
+      eventMapper: AdEventMapper(),
+      reporter: _Reporter(),
+    );
+    addTearDown(loader.dispose);
+    final loading = loader.preloadNative(_placement, eventName: 'old');
+    await adapter.secondStarted.future;
+    loader.invalidateConfiguration();
+    final second = Object();
+    adapter.secondResult.complete(
+      AdLoadResult.success(ad: second, type: AdType.native, adUnitId: 'second'),
+    );
+    expect(await loading, isFalse);
+    expect(adapter.disposed, unorderedEquals([adapter.first, second]));
+    expect(cache.getSlots(_placement), isEmpty);
+    expect(cache.lastErrorFor(_placement), isNull);
+  });
+
   for (final succeeds in [false, true]) {
     test(
       'DoubleNative publishes only a complete group (success=$succeeds)',

@@ -194,7 +194,10 @@ class AdCacheService {
     final slots = _cache.values
         .expand((states) => states.whereType<AdSlotLoaded>())
         .toList(growable: false);
-    disposeAll();
+    _cache.clear();
+    for (final slot in slots) {
+      removeAttribution(slot.ad);
+    }
     return slots;
   }
 }
@@ -382,9 +385,11 @@ class AdDisplayGuard {
   final Map<PlacementType, DateTime> _lastShownByPlacement = {};
   DateTime? _lastGlobalShownAt;
   PlacementType? _lastGlobalPlacement;
+  Object? _session;
   bool _isFullscreenShowing = false;
 
   void resetForTesting() {
+    _session = null;
     _lastShownByPlacement.clear();
     _lastGlobalShownAt = null;
     _lastGlobalPlacement = null;
@@ -396,7 +401,29 @@ class AdDisplayGuard {
     required PlacementType placement,
     required AdConfigRepository configRepository,
   }) async {
-    final config = await configRepository.getConfig();
+    return _check(placement, await configRepository.getConfig());
+  }
+
+  AdGuardResult tryAcquire(
+    PlacementType placement,
+    AdConfig config,
+    Object session,
+  ) {
+    final result = _check(placement, config);
+    if (result.allowed) _session = session;
+    return result;
+  }
+
+  void release(Object session) {
+    if (identical(_session, session)) _session = null;
+  }
+
+  AdGuardResult _check(PlacementType placement, AdConfig config) {
+    if (_session != null) {
+      return const AdGuardResult.blocked(
+        reason: AdGuardBlockReason.fullscreenShowing,
+      );
+    }
     final policy = config.getPolicy(placement);
     if (!policy.isFullscreen) {
       return const AdGuardResult.allowed();
@@ -497,6 +524,15 @@ class AdLoaderService {
   final CancellationToken _cancellationToken = CancellationToken();
   bool _disposed = false;
 
+  int _generation = 0;
+
+  void invalidateConfiguration() {
+    _generation++;
+    _fullscreenLoadingFutures.clear();
+    _nativeLoadingFutures.clear();
+    _bannerLoadingFutures.clear();
+  }
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -513,7 +549,9 @@ class AdLoaderService {
     required String eventName,
   }) async {
     if (_disposed) return false;
+    final generation = _generation;
     final config = await _configRepo.getConfig();
+    if (_disposed || generation != _generation) return false;
     final inventoryPlacement = _fullscreenInventoryPlacement(config, placement);
     final targets = <PlacementType>[
       ?config.highValuePlacement,
@@ -544,7 +582,9 @@ class AdLoaderService {
     required String eventName,
   }) async {
     if (_disposed) return false;
+    final generation = _generation;
     final config = await _configRepo.getConfig();
+    if (_disposed || generation != _generation) return false;
     if (!config.hasPlacement(placement)) return false;
 
     if (_fullscreenLoadingFutures.containsKey(placement)) {
@@ -559,7 +599,9 @@ class AdLoaderService {
     try {
       return await future;
     } finally {
-      _fullscreenLoadingFutures.remove(placement);
+      if (identical(_fullscreenLoadingFutures[placement], future)) {
+        _fullscreenLoadingFutures.remove(placement);
+      }
     }
   }
 
@@ -569,7 +611,9 @@ class AdLoaderService {
     String? cacheId,
   }) async {
     if (_disposed) return false;
+    final generation = _generation;
     final config = await _configRepo.getConfig();
+    if (_disposed || generation != _generation) return false;
     if (!config.hasPlacement(placement)) {
       var loaded = false;
       for (final common in _configuredCommonPlacements(config, placement)) {
@@ -603,7 +647,9 @@ class AdLoaderService {
     try {
       return await future;
     } finally {
-      _nativeLoadingFutures.remove(scope);
+      if (identical(_nativeLoadingFutures[scope], future)) {
+        _nativeLoadingFutures.remove(scope);
+      }
     }
   }
 
@@ -612,7 +658,9 @@ class AdLoaderService {
     required String eventName,
   }) async {
     if (_disposed) return false;
+    final generation = _generation;
     final config = await _configRepo.getConfig();
+    if (_disposed || generation != _generation) return false;
     if (!config.hasPlacement(placement)) return false;
 
     if (_bannerLoadingFutures.containsKey(placement)) {
@@ -627,7 +675,9 @@ class AdLoaderService {
     try {
       return await future;
     } finally {
-      _bannerLoadingFutures.remove(placement);
+      if (identical(_bannerLoadingFutures[placement], future)) {
+        _bannerLoadingFutures.remove(placement);
+      }
     }
   }
 
@@ -636,7 +686,9 @@ class AdLoaderService {
     required String eventName,
   }) async {
     if (_disposed) return;
+    final generation = _generation;
     final config = await _configRepo.getConfig();
+    if (_disposed || generation != _generation) return;
     final list = placements.toSet();
     final loads = <Future<bool>>[];
 
@@ -759,7 +811,9 @@ class AdLoaderService {
     String? cacheId,
     bool requireCompleteDoubleNative = false,
   }) async {
+    final generation = _generation;
     final config = await _configRepo.getConfig();
+    if (_disposed || generation != _generation) return false;
     final targetCount = targetCountFor(config);
     final units = unitFilter(config).toList()
       ..sort((a, b) => b.weight.compareTo(a.weight));
@@ -792,17 +846,17 @@ class AdLoaderService {
         : targetCount;
 
     _cache.beginLoading(placement, cacheId: cacheId);
-    final existingSlots = _cache.getSlots(placement, cacheId: cacheId);
-    List<AdSlotLoaded> availableSlots() => atomicNativeLoad
-        ? _cache.getSlots(placement, cacheId: cacheId)
-        : existingSlots;
     final loadedSlots = <AdSlotLoaded>[];
+    List<AdSlotLoaded> currentSlots() => [
+      ..._cache.getSlots(placement, cacheId: cacheId),
+      if (atomicNativeLoad) ...loadedSlots,
+    ];
     Object? lastError;
 
     final ct = _cancellationToken;
 
     for (final unit in units) {
-      if (ct.isCancelled) break;
+      if (ct.isCancelled || generation != _generation) break;
 
       _reportEvent(
         AdEventType.loadRequested,
@@ -848,6 +902,7 @@ class AdLoaderService {
                 return;
               }
               _handleLateAd(
+                generation,
                 placement,
                 ad,
                 type,
@@ -871,6 +926,7 @@ class AdLoaderService {
             onCallback: _wrapCallback(placement, unit, eventName),
             onLateAdLoaded: (ad, type, adUnitId) {
               _handleLateAd(
+                generation,
                 placement,
                 ad,
                 type,
@@ -897,7 +953,7 @@ class AdLoaderService {
 
       final result = await prepareAd();
 
-      if (_disposed || ct.isCancelled) {
+      if (_disposed || ct.isCancelled || generation != _generation) {
         if (result.isSuccess) {
           _adapterRegistry.dispose(unit.source, adapterType, result.ad!);
         }
@@ -932,11 +988,9 @@ class AdLoaderService {
           estimatedRevenue: result.estimatedRevenue,
         );
 
-        if (availableSlots().length + loadedSlots.length >= commitTarget) {
-          _cache.commitSlots(placement, [
-            ...availableSlots(),
-            ...loadedSlots,
-          ], cacheId: cacheId);
+        if (ct.isCancelled || generation != _generation) break;
+        if (currentSlots().length >= commitTarget) {
+          _cache.commitSlots(placement, currentSlots(), cacheId: cacheId);
           return true;
         }
         continue;
@@ -956,13 +1010,13 @@ class AdLoaderService {
 
     if (atomicNativeLoad &&
         (ct.isCancelled ||
-            availableSlots().length + loadedSlots.length <
-                requiredDoubleNativeCount)) {
+            generation != _generation ||
+            currentSlots().length < requiredDoubleNativeCount)) {
       for (final slot in loadedSlots) {
         _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
         _cache.removeAttribution(slot.ad);
       }
-      if (!ct.isCancelled) {
+      if (!ct.isCancelled && generation == _generation) {
         _cache.commitSlots(
           placement,
           _cache.getSlots(placement, cacheId: cacheId),
@@ -973,9 +1027,10 @@ class AdLoaderService {
       return false;
     }
 
+    if (ct.isCancelled || generation != _generation) return false;
     _cache.commitSlots(
       placement,
-      [...availableSlots(), ...loadedSlots],
+      currentSlots(),
       lastError: lastError,
       cacheId: cacheId,
     );
@@ -990,6 +1045,7 @@ class AdLoaderService {
   }
 
   void _handleLateAd(
+    int generation,
     PlacementType placement,
     Object ad,
     AdType type,
@@ -999,7 +1055,9 @@ class AdLoaderService {
     int targetCount,
     String? cacheId,
   ) {
-    if (_disposed || _cancellationToken.isCancelled) {
+    if (_disposed ||
+        generation != _generation ||
+        _cancellationToken.isCancelled) {
       _adapterRegistry.dispose(source, type, ad);
       return;
     }
@@ -1161,10 +1219,8 @@ class AdPresenter {
     );
 
     // Guard check
-    final guardResult = await _guard.canShow(
-      placement: guardPlacement,
-      configRepository: _configRepo,
-    );
+    final session = Object();
+    final guardResult = _guard.tryAcquire(guardPlacement, adConfig, session);
     if (!guardResult.allowed) {
       _logger.v(
         '🚫 [show] blocked: event=$eventName '
@@ -1182,50 +1238,53 @@ class AdPresenter {
       );
     }
 
-    final slot = _firstPoolSlot(poolPlacements);
+    try {
+      final slot = _firstPoolSlot(poolPlacements);
 
-    if (slot == null) {
-      final lastError = _firstPoolError(poolPlacements);
-      _logger.v(
-        '❌ [show] failed: reason=no_cache '
-        'request=${placement.name} '
-        'lastError=$lastError',
-      );
-      _reportShowFail(
-        placement: placement,
-        eventName: eventName,
-        extras: extras,
-        errorReason: 'no_cache',
-      );
-      unawaited(_loader.preload(placement, eventName: eventName));
-      if (guardPolicy.showNotReadyToast && onAdNotReady != null) {
-        onAdNotReady(
-          AdNotReadyEvent(
-            requestedPlacement: placement.name,
-            showPlacement: guardPlacement.name,
-            eventName: eventName,
-            message: _notReadyMessage(guardPolicy, lastError),
-          ),
+      if (slot == null) {
+        final lastError = _firstPoolError(poolPlacements);
+        _logger.v(
+          '❌ [show] failed: reason=no_cache '
+          'request=${placement.name} '
+          'lastError=$lastError',
+        );
+        _reportShowFail(
+          placement: placement,
+          eventName: eventName,
+          extras: extras,
+          errorReason: 'no_cache',
+        );
+        unawaited(_loader.preload(placement, eventName: eventName));
+        if (guardPolicy.showNotReadyToast && onAdNotReady != null) {
+          onAdNotReady(
+            AdNotReadyEvent(
+              requestedPlacement: placement.name,
+              showPlacement: guardPlacement.name,
+              eventName: eventName,
+              message: _notReadyMessage(guardPolicy, lastError),
+            ),
+          );
+        }
+        return AdShowResult.failure(
+          error: lastError,
+          requestedPlacement: placement,
+          errorReason: 'no_cache',
         );
       }
-      return AdShowResult.failure(
-        error: lastError,
-        requestedPlacement: placement,
-        errorReason: 'no_cache',
-      );
-    }
 
-    return _showSlot(
-      slot: slot,
-      showPlacement: placement,
-      policy: adConfig.getPolicy(slot.placement),
-      // ignore: use_build_context_synchronously
-      context: context,
-      eventName: eventName,
-      extras: extras,
-      onAdShowed: onAdShowed,
-      closePassThroughPercent: closePassThroughPercent,
-    );
+      return await _showSlot(
+        slot: slot,
+        showPlacement: placement,
+        // ignore: use_build_context_synchronously
+        context: context,
+        eventName: eventName,
+        extras: extras,
+        onAdShowed: onAdShowed,
+        closePassThroughPercent: closePassThroughPercent,
+      );
+    } finally {
+      _guard.release(session);
+    }
   }
 
   List<PlacementType> _fullscreenPoolPlacements(
@@ -1304,10 +1363,8 @@ class AdPresenter {
 
     final guardPlacement = sequencePlacements.first;
     final guardPolicy = adConfig.getPolicy(guardPlacement);
-    final guardResult = await _guard.canShow(
-      placement: guardPlacement,
-      configRepository: _configRepo,
-    );
+    final session = Object();
+    final guardResult = _guard.tryAcquire(guardPlacement, adConfig, session);
     if (!guardResult.allowed) {
       _reportShowFail(
         placement: placement,
@@ -1321,148 +1378,150 @@ class AdPresenter {
       );
     }
 
-    final initiallyAvailable = sequencePlacements
-        .where(_cache.hasSlot)
-        .toList();
-    final highValue = adConfig.highValuePlacement;
-    final highValueSlot = highValue == null
-        ? null
-        : _cache.firstSlot(highValue);
-    if (initiallyAvailable.isEmpty && highValueSlot == null) {
-      final lastError = _firstPoolError(sequencePlacements);
-      _reportShowFail(
-        placement: placement,
-        eventName: eventName,
-        extras: extras,
-        errorReason: 'no_cache',
-      );
-      for (final target in sequencePlacements) {
-        unawaited(_loader.preloadPlacement(target, eventName: eventName));
-      }
-      if (guardPolicy.showNotReadyToast && onAdNotReady != null) {
-        onAdNotReady(
-          AdNotReadyEvent(
-            requestedPlacement: placement.name,
-            showPlacement: guardPlacement.name,
-            eventName: eventName,
-            message: _notReadyMessage(guardPolicy, lastError),
-          ),
+    try {
+      final initiallyAvailable = sequencePlacements
+          .where(_cache.hasSlot)
+          .toList();
+      final highValue = adConfig.highValuePlacement;
+      final highValueSlot = highValue == null
+          ? null
+          : _cache.firstSlot(highValue);
+      if (initiallyAvailable.isEmpty && highValueSlot == null) {
+        final lastError = _firstPoolError(sequencePlacements);
+        _reportShowFail(
+          placement: placement,
+          eventName: eventName,
+          extras: extras,
+          errorReason: 'no_cache',
+        );
+        for (final target in sequencePlacements) {
+          unawaited(_loader.preloadPlacement(target, eventName: eventName));
+        }
+        if (guardPolicy.showNotReadyToast && onAdNotReady != null) {
+          onAdNotReady(
+            AdNotReadyEvent(
+              requestedPlacement: placement.name,
+              showPlacement: guardPlacement.name,
+              eventName: eventName,
+              message: _notReadyMessage(guardPolicy, lastError),
+            ),
+          );
+        }
+        return AdSequenceShowResult(
+          requestedPlacement: placement,
+          errorReason: 'no_cache',
         );
       }
-      return AdSequenceShowResult(
-        requestedPlacement: placement,
-        errorReason: 'no_cache',
+      final startedWithoutCommonInventory = initiallyAvailable.isEmpty;
+      final firstTarget =
+          initiallyAvailable.firstOrNull ?? sequencePlacements.first;
+      final secondTarget = sequencePlacements.firstWhere(
+        (candidate) => candidate != firstTarget,
       );
-    }
-    final startedWithoutCommonInventory = initiallyAvailable.isEmpty;
-    final firstTarget =
-        initiallyAvailable.firstOrNull ?? sequencePlacements.first;
-    final secondTarget = sequencePlacements.firstWhere(
-      (candidate) => candidate != firstTarget,
-    );
-    final firstSlot = highValueSlot ?? _cache.firstSlot(firstTarget);
-    if (firstSlot == null) {
-      return AdSequenceShowResult(
-        requestedPlacement: placement,
-        errorReason: 'no_cache',
+      final firstSlot = highValueSlot ?? _cache.firstSlot(firstTarget);
+      if (firstSlot == null) {
+        return AdSequenceShowResult(
+          requestedPlacement: placement,
+          errorReason: 'no_cache',
+        );
+      }
+      final usedHighValueFirst =
+          highValue != null && firstSlot.placement == highValue;
+
+      _cache.setAttribution(
+        firstSlot.ad,
+        firstSlot.placement,
+        eventName: eventName,
+        extras: extras,
       );
-    }
-    final usedHighValueFirst =
-        highValue != null && firstSlot.placement == highValue;
 
-    _cache.setAttribution(
-      firstSlot.ad,
-      firstSlot.placement,
-      eventName: eventName,
-      extras: extras,
-    );
+      final firstShown = await _showSlot(
+        slot: firstSlot,
+        showPlacement: placement,
+        // ignore: use_build_context_synchronously
+        context: context,
+        eventName: eventName,
+        extras: extras,
+        onAdShowed: onAdShowed,
+        closePassThroughPercent: closePassThroughPercent,
+        autoPreloadOnClose: false,
+      );
+      if (!firstShown.shown) {
+        for (final target in sequencePlacements) {
+          unawaited(_loader.preloadPlacement(target, eventName: eventName));
+        }
+        if (highValue != null) {
+          unawaited(_loader.preloadPlacement(highValue, eventName: eventName));
+        }
+        return AdSequenceShowResult(
+          requestedPlacement: placement,
+          results: [firstShown],
+          errorReason: firstShown.errorReason,
+        );
+      }
+      if (startedWithoutCommonInventory) {
+        for (final target in sequencePlacements) {
+          unawaited(_loader.preloadPlacement(target, eventName: eventName));
+        }
+        if (highValue != null) {
+          unawaited(_loader.preloadPlacement(highValue, eventName: eventName));
+        }
+        return AdSequenceShowResult(
+          requestedPlacement: placement,
+          results: [firstShown],
+        );
+      }
 
-    final firstShown = await _showSlot(
-      slot: firstSlot,
-      showPlacement: placement,
-      policy: adConfig.getPolicy(firstSlot.placement),
-      // ignore: use_build_context_synchronously
-      context: context,
-      eventName: eventName,
-      extras: extras,
-      onAdShowed: onAdShowed,
-      closePassThroughPercent: closePassThroughPercent,
-      autoPreloadOnClose: false,
-    );
-    if (!firstShown.shown) {
+      final secondSlot = usedHighValueFirst
+          ? _cache.firstSlot(secondTarget)
+          : _highValueOrPlacementSlot(adConfig, secondTarget);
+      if (secondSlot == null) {
+        for (final target in sequencePlacements) {
+          unawaited(_loader.preloadPlacement(target, eventName: eventName));
+        }
+        if (highValue != null) {
+          unawaited(_loader.preloadPlacement(highValue, eventName: eventName));
+        }
+        return AdSequenceShowResult(
+          requestedPlacement: placement,
+          results: [firstShown],
+        );
+      }
+
+      _cache.setAttribution(
+        secondSlot.ad,
+        secondSlot.placement,
+        eventName: eventName,
+        extras: extras,
+      );
+      final secondShown = await _showSlot(
+        slot: secondSlot,
+        showPlacement: placement,
+        // ignore: use_build_context_synchronously
+        context: context,
+        eventName: eventName,
+        extras: extras,
+        onAdShowed: onAdShowed,
+        closePassThroughPercent: closePassThroughPercent,
+        autoPreloadOnClose: false,
+      );
+
+      // Sequence 全部展示/关闭结束后，统一发起补充预加载
       for (final target in sequencePlacements) {
         unawaited(_loader.preloadPlacement(target, eventName: eventName));
       }
       if (highValue != null) {
         unawaited(_loader.preloadPlacement(highValue, eventName: eventName));
       }
+
       return AdSequenceShowResult(
         requestedPlacement: placement,
-        results: [firstShown],
-        errorReason: firstShown.errorReason,
+        results: [firstShown, secondShown],
+        errorReason: secondShown.shown ? null : secondShown.errorReason,
       );
+    } finally {
+      _guard.release(session);
     }
-    if (startedWithoutCommonInventory) {
-      for (final target in sequencePlacements) {
-        unawaited(_loader.preloadPlacement(target, eventName: eventName));
-      }
-      if (highValue != null) {
-        unawaited(_loader.preloadPlacement(highValue, eventName: eventName));
-      }
-      return AdSequenceShowResult(
-        requestedPlacement: placement,
-        results: [firstShown],
-      );
-    }
-
-    final secondSlot = usedHighValueFirst
-        ? _cache.firstSlot(secondTarget)
-        : _highValueOrPlacementSlot(adConfig, secondTarget);
-    if (secondSlot == null) {
-      for (final target in sequencePlacements) {
-        unawaited(_loader.preloadPlacement(target, eventName: eventName));
-      }
-      if (highValue != null) {
-        unawaited(_loader.preloadPlacement(highValue, eventName: eventName));
-      }
-      return AdSequenceShowResult(
-        requestedPlacement: placement,
-        results: [firstShown],
-      );
-    }
-
-    _cache.setAttribution(
-      secondSlot.ad,
-      secondSlot.placement,
-      eventName: eventName,
-      extras: extras,
-    );
-    final secondShown = await _showSlot(
-      slot: secondSlot,
-      showPlacement: placement,
-      policy: adConfig.getPolicy(secondSlot.placement),
-      // ignore: use_build_context_synchronously
-      context: context,
-      eventName: eventName,
-      extras: extras,
-      onAdShowed: onAdShowed,
-      closePassThroughPercent: closePassThroughPercent,
-      autoPreloadOnClose: false,
-    );
-
-    // Sequence 全部展示/关闭结束后，统一发起补充预加载
-    for (final target in sequencePlacements) {
-      unawaited(_loader.preloadPlacement(target, eventName: eventName));
-    }
-    if (highValue != null) {
-      unawaited(_loader.preloadPlacement(highValue, eventName: eventName));
-    }
-
-    return AdSequenceShowResult(
-      requestedPlacement: placement,
-      results: [firstShown, secondShown],
-      errorReason: secondShown.shown ? null : secondShown.errorReason,
-    );
   }
 
   AdSlotLoaded? _highValueOrPlacementSlot(
@@ -1588,7 +1647,6 @@ class AdPresenter {
   Future<AdShowResult> _showSlot({
     required AdSlotLoaded slot,
     required PlacementType showPlacement,
-    required PlacementPolicy policy,
     BuildContext? context,
     required String eventName,
     Map<String, dynamic>? extras,
@@ -1596,6 +1654,7 @@ class AdPresenter {
     int? closePassThroughPercent,
     bool autoPreloadOnClose = true,
   }) async {
+    _cache.removeSlot(slot.placement, slot);
     _cache.setAttribution(
       slot.ad,
       slot.placement,
@@ -1604,11 +1663,11 @@ class AdPresenter {
     );
     final adapter = _adapterRegistry.tryGet(slot.source, slot.type);
     if (adapter == null) {
-      _guard.markShowFailed(slot.placement, policy);
-      _cache.removeSlot(slot.placement, slot);
+      _cache.removeAttribution(slot.ad);
       return _slotFailure(slot, showPlacement, errorReason: 'missing_adapter');
     }
 
+    var reportedShowFailure = false;
     final callback = _showCallback(
       requestedPlacement: showPlacement,
       eventName: eventName,
@@ -1616,7 +1675,6 @@ class AdPresenter {
       slot: slot,
     );
 
-    _guard.markShowStarted(slot.placement, policy);
     _reportEvent(
       AdEventType.show,
       slot.placement,
@@ -1629,9 +1687,8 @@ class AdPresenter {
     );
 
     if (adapter is! FullscreenAdAdapter) {
-      _guard.markShowFailed(slot.placement, policy);
       _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
-      _cache.removeSlot(slot.placement, slot);
+      _cache.removeAttribution(slot.ad);
       return _slotFailure(
         slot,
         showPlacement,
@@ -1639,22 +1696,49 @@ class AdPresenter {
       );
     }
 
-    final result = await adapter.show(
-      placement: showPlacement,
-      context: context,
-      eventName: eventName,
-      ad: slot.ad,
-      onAdShowed: onAdShowed,
-      onClosed: () {
-        _cache.removeSlot(slot.placement, slot);
-        if (autoPreloadOnClose) {
-          unawaited(_loader.preload(slot.placement, eventName: eventName));
-        }
-      },
-      closePassThroughPercent: closePassThroughPercent ?? 0,
-      onCallback: callback,
-    );
-
+    late final AdShowResult result;
+    try {
+      result = await adapter.show(
+        placement: showPlacement,
+        context: context,
+        eventName: eventName,
+        ad: slot.ad,
+        onAdShowed: onAdShowed,
+        onClosed: () {
+          if (autoPreloadOnClose) {
+            unawaited(_loader.preload(slot.placement, eventName: eventName));
+          }
+        },
+        closePassThroughPercent: closePassThroughPercent ?? 0,
+        onCallback: (event) {
+          if (event is AdShowFailedCallback) reportedShowFailure = true;
+          callback(event);
+        },
+      );
+    } catch (error) {
+      _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
+      if (!reportedShowFailure) {
+        _reportEvent(
+          AdEventType.showFail,
+          slot.placement,
+          slot.type,
+          slot.source,
+          slot.adUnitId,
+          requestedPlacement: showPlacement,
+          eventName: eventName,
+          extras: extras,
+          errorReason: error.toString(),
+        );
+      }
+      return _slotFailure(
+        slot,
+        showPlacement,
+        error: error,
+        errorReason: 'show_failed',
+      );
+    } finally {
+      _cache.removeAttribution(slot.ad);
+    }
     if (result.shown) {
       _guard.markShowCompleted(slot.placement);
     } else {
@@ -1663,8 +1747,6 @@ class AdPresenter {
         'cachePlacement=${slot.placement.name} id=${slot.adUnitId} '
         'error=${result.error}',
       );
-      _guard.markShowFailed(slot.placement, policy);
-      _cache.removeSlot(slot.placement, slot);
     }
     return result.shown
         ? _slotSuccess(slot, showPlacement)

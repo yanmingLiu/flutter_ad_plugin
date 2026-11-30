@@ -86,8 +86,8 @@ class AdPlugin {
   /// because their placement and policy may no longer match the configuration.
   Future<void> updateConfig(Map<String, dynamic> config) async {
     _assertInitialized();
-    await _configRepository.updateConfig(config);
-    if (_disposed) return;
+    _configRepository.updateConfig(config);
+    _loader.invalidateConfiguration();
     for (final slot in _cache.drainAll()) {
       _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
     }
@@ -443,11 +443,10 @@ class _MapConfigRepository implements AdConfigRepository {
     return _cached ??= AdConfigParser().parse(json);
   }
 
-  Future<AdConfig> updateConfig(Map<String, dynamic> config) async {
+  void updateConfig(Map<String, dynamic> config) {
     final next = Map<String, dynamic>.unmodifiable(config);
     final parsed = AdConfigParser().parse(next);
     _override = next;
     _cached = parsed;
-    return parsed;
   }
 }
