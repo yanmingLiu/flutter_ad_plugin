@@ -35,6 +35,11 @@ target 'Runner' do
   use_frameworks!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+
+  # CloudX core is pulled by the flutter_ad_cloudx plugin. Pin the native core
+  # to the version the plugin was verified against. CloudX network adapters are
+  # host-owned; see docs/CLOUDX_INTEGRATION.md before adding them.
+  pod 'CloudXCore', '3.13.0'
   # secmtp_sdk 1.0.16 references AnyThinkSDK headers but does not declare
   # TPNiOS in its podspec. Keep the matching TopOn Core pod explicit here.
   pod 'TPNiOS', '6.5.82'

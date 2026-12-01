@@ -1,6 +1,6 @@
 # flutter_ad_plugin
 
-一组由 JSON 配置驱动的 Flutter 广告包，支持 AdMob、AppLovin MAX、TopOn 和 Pangle。Core 负责广告的加载、缓存、瀑布流、全屏展示策略、冷却控制、事件归因和资源释放；业务配置、Native UI、页面布局和埋点平台由宿主应用负责。
+一组由 JSON 配置驱动的 Flutter 广告包，支持 AdMob、AppLovin MAX、TopOn、Pangle 和 CloudX。Core 负责广告的加载、缓存、瀑布流、全屏展示策略、冷却控制、事件归因和资源释放；业务配置、Native UI、页面布局和埋点平台由宿主应用负责。
 
 当前分包版本：`0.2.2`
 
@@ -10,6 +10,7 @@ AdMob Flutter SDK：`google_mobile_ads ^9.2.0`
 MAX Flutter SDK：`applovin_max ^4.6.4`
 TopOn Flutter SDK：`secmtp_sdk ^1.0.16`
 Pangle Mediation SDK：iOS `Ads-Global-M 8.5.6.2` / Android `com.pangle.global:pag-sdk-m:8.5.6.0`（支持 `open`、`interstitial`、`rewarded`）
+CloudX Flutter SDK：`cloudx_flutter ^3.13.0`（iOS `CloudXCore 3.13.0` / Android `io.cloudx:sdk 4.13.0`，支持 `interstitial`、`rewarded`；接入详情见 [CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)）
 
 ## 能力与边界
 
@@ -199,10 +200,11 @@ flowchart TB
 | `flutter_ad_max` | `packages/flutter_ad_max` | AppLovin MAX 适配器（`applovin_max ^4.6.4`） |
 | `flutter_ad_topon` | `packages/flutter_ad_topon` | TopOn 适配器（`secmtp_sdk ^1.0.16`） |
 | `flutter_ad_pangle` | `packages/flutter_ad_pangle` | Pangle 聚合适配器（iOS `Ads-Global-M 8.5.6.2` / Android `pag-sdk-m:8.5.6.0`，仅 `open`/`interstitial`/`rewarded`；接入详情见 [PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)） |
+| `flutter_ad_cloudx` | `packages/flutter_ad_cloudx` | CloudX 适配器（`cloudx_flutter ^3.13.0`，仅 `interstitial`/`rewarded`；接入详情见 [CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)） |
 
 ### 按需接入（以 AdMob + MAX 为例）
 
-> **提示**：`flutter_ad_admob`、`flutter_ad_max`、`flutter_ad_topon` 和 `flutter_ad_pangle` 会自动间接依赖并导出 `flutter_ad_core`，宿主工程可只声明需要的平台包。若直接 import Core 或使用 Core 内部类型，请显式声明 `flutter_ad_core`，并让同一应用里的所有分包使用同一 Git tag 或 commit：
+> **提示**：`flutter_ad_admob`、`flutter_ad_max`、`flutter_ad_topon`、`flutter_ad_pangle` 和 `flutter_ad_cloudx` 会自动间接依赖并导出 `flutter_ad_core`，宿主工程可只声明需要的平台包。若直接 import Core 或使用 Core 内部类型，请显式声明 `flutter_ad_core`，并让同一应用里的所有分包使用同一 Git tag 或 commit：
 
 ```yaml
 dependencies:
@@ -240,6 +242,12 @@ dependencies:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_pangle
   #     ref: v0.2.2
+  # 如需 CloudX (cloudx_flutter)，按需取消注释：
+  # flutter_ad_cloudx:
+  #   git:
+  #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
+  #     path: packages/flutter_ad_cloudx
+  #     ref: v0.2.2
 ```
 
 TopOn 的 `AdUnitConfig.options` 使用 `sceneID` 传场景 ID，SDK 加载参数放进 `extraMap`。Banner 尺寸用 `ATCommon.getAdSizeKey()` 和 `ATBannerManager.createLoadBannerAdSize()` 设置。原生广告的尺寸与自适应高度分别用 `ATCommon.getAdSizeKey()` 和 `ATNativeManager.isAdaptiveHeight()` 设置。已使用 `scene_id`、`sceneId` 或 `extra_map` 的配置需要改用对应的新字段，顶层尺寸及自适应参数需要移入 `extraMap`。
@@ -255,7 +263,9 @@ TopOn 的 `AdUnitConfig.options` 使用 `sceneID` 传场景 ID，SDK 加载参�
 
 ## 广告源 (Mediation Networks) 集成说明
 
-> **重要原则**：AdMob / MAX / TopOn / Pangle 的各聚合广告源（如 Meta, Mintegral, Moloco, Unity, Vungle, InMobi 等）属于原生依赖，**均在宿主 App 原生层按需配置**，插件层不写死捆绑，避免所有项目强制背负不需要的 SDK 包体积和隐私权限。
+> **重要原则**：AdMob / MAX / TopOn / Pangle / CloudX 的各聚合广告源（如 Meta, Mintegral, Moloco, Unity, Vungle, InMobi 等）属于原生依赖，**均在宿主 App 原生层按需配置**，插件层不写死捆绑，避免所有项目强制背负不需要的 SDK 包体积和隐私权限。
+>
+> **CloudX 接入指南**：CloudX 核心版本、网络 adapter 版本矩阵、与 Pangle/AdMob/MAX 的 SDK 版本冲突、隐私/收益口径与真机验证边界，请参阅 [docs/CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)。
 >
 > **Pangle 聚合完整指南**：双端锁定版本矩阵（11 个广告源 / 10 个第三方适配器）、Moloco 版本门槛、iOS AdMob 阻塞说明、Android `exclude pag-sdk` 规则及 Release 测试套件剥离流程，请参阅 [docs/PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)。
 

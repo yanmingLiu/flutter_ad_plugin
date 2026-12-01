@@ -81,6 +81,7 @@ class AdSource {
   static const max = AdSource('max');
   static const topon = AdSource('topon');
   static const pangle = AdSource('pangle');
+  static const cloudx = AdSource('cloudx');
 
   @override
   bool operator ==(Object other) =>

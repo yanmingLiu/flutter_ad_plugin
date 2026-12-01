@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - 2026-12-01
+
+- **CloudX (`flutter_ad_cloudx`)**: 新增 CloudX 独立分包，基于官方 `cloudx_flutter ^3.13.0`（iOS `CloudXCore 3.13.0` / Android `io.cloudx:sdk 4.13.0`），一期支持 `interstitial`（插屏/插页）与 `rewarded`（激励）两种全屏广告格式。
+- **CloudX 能力与风控**: 新增 `CloudXPlatform`、`CloudXPrivacyConfig`、`CloudXAdError`；按 `adUnitId` 路由进程级 listener，同 unit 单加载/单句柄守卫，加载超时/取消后销毁原生对象，展示看门狗（默认 10s），关闭时按官方生命周期先 destroy 再补载，关闭后 30s 保留句柄只用于迟到 `onAdRevenuePaid` 路由；`revenue * 1_000_000` 统一为微单位、币种 USD，`showed/paid/rewarded/dismissed/showFailed` 去重，仅 `onAdReceivedReward` 发奖，支持 `onExpiredAdReloaded` 更新缓存元数据。
+- **Core (`flutter_ad_core`)**: `AdSource` 新增 `AdSource.cloudx`。
+- **Example**: 支持 `--dart-define=AD_PLATFORM=cloudx`，读取 `CLOUDX_APP_KEY`、`CLOUDX_INTERSTITIAL_AD_UNIT_ID`、`CLOUDX_REWARDED_AD_UNIT_ID`；iOS `Info.plist` 增加 CloudX Apple attribution ID，Podfile 显式 pin `CloudXCore 3.13.0`；CloudX 核心由 `cloudx_flutter` 带入，网络 adapter 仍由宿主按需接入。
+- **Docs**: 新增 [docs/CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md) 与 [docs/CLOUDX_IMPLEMENTATION_PLAN.md](docs/CLOUDX_IMPLEMENTATION_PLAN.md)，记录版本矩阵、adapter 冲突、事件/收益口径、测试与验收边界；更新 README。
+
 ## 0.2.2 - 2026-11-30
 
 - **Pangle (`flutter_ad_pangle`)**: 新增 Pangle Mediation（iOS `Ads-Global-M 8.5.6.2` / Android `com.pangle.global:pag-sdk-m:8.5.6.0`）独立分包，基于 Swift/ObjC 与 Kotlin 实现 `MethodChannel`/`EventChannel` 桥接，一期支持 `open`、`interstitial`、`rewarded` 三种全屏广告格式。

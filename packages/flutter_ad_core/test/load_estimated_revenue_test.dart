@@ -80,6 +80,12 @@ void main() {
     expect(AdSource.pangle.toString(), 'pangle');
   });
 
+  test('AdSource.cloudx exposes expected identifier and equality', () {
+    expect(AdSource.cloudx.name, 'cloudx');
+    expect(AdSource.cloudx, const AdSource('cloudx'));
+    expect(AdSource.cloudx.toString(), 'cloudx');
+  });
+
   test('AdLoadResult defaults estimatedRevenue to null on success and failure', () {
     const legacySuccess = AdLoadResult.success(
       ad: 'ad',

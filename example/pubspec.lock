@@ -41,6 +41,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.2"
+  cloudx_flutter:
+    dependency: transitive
+    description:
+      name: cloudx_flutter
+      sha256: "0df7085f429cdbeb6277dfa0e9e2e89e4cd398621efe04da6561b1681a5ec8ab"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.13.0"
   collection:
     dependency: transitive
     description:
@@ -66,6 +74,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_admob"
+      relative: true
+    source: path
+    version: "0.2.2"
+  flutter_ad_cloudx:
+    dependency: "direct main"
+    description:
+      path: "../packages/flutter_ad_cloudx"
       relative: true
     source: path
     version: "0.2.2"

@@ -14,6 +14,10 @@ PODS:
     - Flutter
   - AppLovinSDK (13.6.3)
   - BigoADS (6.1.0)
+  - cloudx_flutter (3.13.0):
+    - CloudXCore (~> 3.13.0)
+    - Flutter
+  - CloudXCore (3.13.0)
   - Flutter (1.0.0)
   - flutter_ad_pangle (0.2.2):
     - Ads-Global-M (= 8.5.6.2)
@@ -118,6 +122,8 @@ PODS:
 DEPENDENCIES:
   - Ads-Global-M/Mediation (= 8.5.6.2)
   - applovin_max (from `.symlinks/plugins/applovin_max/ios`)
+  - cloudx_flutter (from `.symlinks/plugins/cloudx_flutter/ios`)
+  - CloudXCore (= 3.13.0)
   - Flutter (from `Flutter`)
   - flutter_ad_pangle (from `.symlinks/plugins/flutter_ad_pangle/ios`)
   - PAGMAppLovinAdapter (= 13.6.3.0)
@@ -142,6 +148,7 @@ SPEC REPOS:
     - Ads-Global-M
     - AppLovinSDK
     - BigoADS
+    - CloudXCore
     - Fyber_Marketplace_SDK
     - InMobiSDK
     - IronSourceSDK
@@ -160,6 +167,8 @@ SPEC REPOS:
 EXTERNAL SOURCES:
   applovin_max:
     :path: ".symlinks/plugins/applovin_max/ios"
+  cloudx_flutter:
+    :path: ".symlinks/plugins/cloudx_flutter/ios"
   Flutter:
     :path: Flutter
   flutter_ad_pangle:
@@ -172,8 +181,10 @@ SPEC CHECKSUMS:
   applovin_max: 1347613044a72cbdf006bdbb6cf607cd6f32699f
   AppLovinSDK: f3da9503e8193d8c4badc1a9965d73a0779812fa
   BigoADS: 77e52c0881e33b1edd4893c40c7c0d118f06d88c
+  cloudx_flutter: 02316a7124a4dc1373e6d5ad83d86c2cb7641313
+  CloudXCore: cad10fa4f763b370515d4ab90af6cc4c6692968f
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_ad_pangle: d339d90255406f06e2bfffdca3b793d62da785ef
+  flutter_ad_pangle: d1bfe49e6a8546634b7eeeda22b62faf31f19d50
   Fyber_Marketplace_SDK: 92cc1e5f73eb302f172ed8dc424bae2836ed3dec
   InMobiSDK: ee7350ea87b96ace338bf4443a0fcb8f9b7b0af3
   IronSourceSDK: 89e641e95136aa2a3868a0e3659564a6392fe607
@@ -194,6 +205,6 @@ SPEC CHECKSUMS:
   UnityCoherenceLib: d9be08c5b9c2880cb220c7ecd643f97ebda422b7
   VungleAds: b35408054cb252a1c1df22cedbd0275ed116d79e
 
-PODFILE CHECKSUM: d4a7bab08fee94e1e92245a506b4b4498d2aba3b
+PODFILE CHECKSUM: 4839f788597b8c6c71c9952bf265efc332c0fb21
 
 COCOAPODS: 1.16.2

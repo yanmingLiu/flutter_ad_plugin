@@ -19,6 +19,8 @@ dependencies:
     path: ../packages/flutter_ad_topon
   flutter_ad_pangle:
     path: ../packages/flutter_ad_pangle
+  flutter_ad_cloudx:
+    path: ../packages/flutter_ad_cloudx
   google_mobile_ads: ^9.2.0
 
 dev_dependencies:

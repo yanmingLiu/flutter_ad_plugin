@@ -1,7 +1,7 @@
 # flutter_ad_plugin_example
 
-Example app for verifying the AdMob, AppLovin MAX, and TopOn integrations in
-the iOS Simulator. The app depends on the packages in `../packages/`.
+Example app for verifying the AdMob, AppLovin MAX, TopOn, Pangle, and CloudX
+integrations in the iOS Simulator. The app depends on the packages in `../packages/`.
 
 ## iOS Simulator
 
@@ -75,3 +75,22 @@ flutter run -d <ios-simulator-id> \
 
 The JSON-style ad config is generated for the selected platform in
 `lib/integration_templates.dart`.
+
+## CloudX
+
+CloudX does not provide public test ad unit IDs. Supply the app key and ad unit
+IDs from your CloudX dashboard. The example links the CloudX core only; network
+adapters are host-owned and must be added per the CloudX integration guide.
+
+```bash
+cd example
+flutter run -d <ios-simulator-id> \
+  --dart-define=AD_PLATFORM=cloudx \
+  --dart-define=CLOUDX_APP_KEY=<cloudx-app-key> \
+  --dart-define=CLOUDX_INTERSTITIAL_AD_UNIT_ID=<interstitial-unit-id> \
+  --dart-define=CLOUDX_REWARDED_AD_UNIT_ID=<rewarded-unit-id>
+```
+
+Use the bug icon in the demo app bar to open the CloudX Mediation Debugger.
+See `../docs/CLOUDX_INTEGRATION.md` for adapter versions, conflicts with the
+existing Pangle/AdMob/MAX adapters, and the real-device fill checklist.

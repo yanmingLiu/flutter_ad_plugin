@@ -1,6 +1,6 @@
 import 'dart:io';
 
-enum AdTestPlatform { admob, max, topon, pangle }
+enum AdTestPlatform { admob, max, topon, pangle, cloudx }
 
 class PlatformTestConfig {
   const PlatformTestConfig({
@@ -42,6 +42,7 @@ class PlatformTestConfig {
     AdTestPlatform.max => 'AppLovin MAX',
     AdTestPlatform.topon => 'TopOn',
     AdTestPlatform.pangle => 'Pangle',
+    AdTestPlatform.cloudx => 'CloudX',
   };
 
   List<String> get missingRequiredValues {
@@ -72,6 +73,11 @@ class PlatformTestConfig {
         ('PANGLE_INTERSTITIAL_SLOT_ID', interstitialId),
         ('PANGLE_REWARDED_SLOT_ID', rewardedId),
       ]),
+      AdTestPlatform.cloudx => _missing([
+        ('CLOUDX_APP_KEY', appKey),
+        ('CLOUDX_INTERSTITIAL_AD_UNIT_ID', interstitialId),
+        ('CLOUDX_REWARDED_AD_UNIT_ID', rewardedId),
+      ]),
     };
     return List.unmodifiable(missing);
   }
@@ -95,10 +101,11 @@ AdTestPlatform get selectedAdTestPlatform {
     'max' => AdTestPlatform.max,
     'topon' => AdTestPlatform.topon,
     'pangle' => AdTestPlatform.pangle,
+    'cloudx' => AdTestPlatform.cloudx,
     _ => throw ArgumentError.value(
       _selectedPlatformName,
       'AD_PLATFORM',
-      'Expected admob, max, topon, or pangle',
+      'Expected admob, max, topon, pangle, or cloudx',
     ),
   };
 }
@@ -109,6 +116,7 @@ PlatformTestConfig get selectedPlatformTestConfig {
     AdTestPlatform.max => _maxConfig,
     AdTestPlatform.topon => _toponConfig,
     AdTestPlatform.pangle => _pangleConfig,
+    AdTestPlatform.cloudx => _cloudxConfig,
   };
 }
 
@@ -172,6 +180,19 @@ const _pangleConfig = PlatformTestConfig(
   nativeVideoId: '',
   bannerId: '',
   enableTestSuite: bool.fromEnvironment('PANGLE_ENABLE_TEST_SUITE'),
+);
+
+const _cloudxConfig = PlatformTestConfig(
+  platform: AdTestPlatform.cloudx,
+  source: 'cloudx',
+  appKey: String.fromEnvironment('CLOUDX_APP_KEY'),
+  interstitialId: String.fromEnvironment('CLOUDX_INTERSTITIAL_AD_UNIT_ID'),
+  rewardedId: String.fromEnvironment('CLOUDX_REWARDED_AD_UNIT_ID'),
+  rewardedInterstitialId: String.fromEnvironment('CLOUDX_REWARDED_AD_UNIT_ID'),
+  openId: '',
+  nativeId: '',
+  nativeVideoId: '',
+  bannerId: '',
 );
 
 const _maxTestDeviceIdsValue = String.fromEnvironment(

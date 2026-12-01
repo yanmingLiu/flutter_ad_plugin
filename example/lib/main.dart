@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_ad_admob/flutter_ad_admob.dart' show AdmobPlatform;
+import 'package:flutter_ad_cloudx/flutter_ad_cloudx.dart' show CloudXPlatform;
 import 'package:flutter_ad_core/flutter_ad_core.dart';
 import 'package:flutter_ad_max/flutter_ad_max.dart' show MaxPlatform;
 import 'package:flutter_ad_pangle/flutter_ad_pangle.dart' show PanglePlatform;
@@ -97,6 +98,10 @@ Future<void> main() async {
       appId: platformTest.appId,
       logEnabled: true,
     ),
+    AdTestPlatform.cloudx => CloudXPlatform(
+      appKey: platformTest.appKey,
+      logEnabled: true,
+    ),
   };
   activePlatform = platform;
   openPlatformDebugger = switch (platform) {
@@ -110,6 +115,14 @@ Future<void> main() async {
       if (!result.supported) {
         throw StateError(
           result.message ?? 'Pangle visual debugger is not linked',
+        );
+      }
+    },
+    CloudXPlatform cloudx => () async {
+      final opened = await cloudx.showDebugger();
+      if (!opened) {
+        throw StateError(
+          'CloudX Mediation Debugger is unavailable before initialization',
         );
       }
     },
@@ -127,10 +140,9 @@ Future<void> main() async {
   await adPlugin.init();
 
   // open 的预加载会并发处理 level_h 和 open，启动页等待该链路后再展示。
-  coldStartOpenPreload = adPlugin.preload(
-    openPlacement,
-    eventName: 'cold_start',
-  );
+  coldStartOpenPreload = platform is CloudXPlatform
+      ? Future.value(false)
+      : adPlugin.preload(openPlacement, eventName: 'cold_start');
 
   if (platform.inlineAdapters.isNotEmpty) {
     // 其他广告位继续后台预加载，不阻塞冷启动开屏链路。
@@ -237,16 +249,20 @@ class _LaunchGatePageState extends State<LaunchGatePage> {
   }
 
   Future<void> _enterApp() async {
-    setState(() => _status = '正在加载冷启动开屏广告...');
-    await coldStartOpenPreload;
-    if (!mounted) return;
+    if (activePlatform is! CloudXPlatform) {
+      setState(() => _status = '正在加载冷启动开屏广告...');
+      await coldStartOpenPreload;
+      if (!mounted) return;
 
-    setState(() => _status = '正在展示冷启动开屏广告...');
-    await adPlugin.show(
-      openPlacement,
-      context: context,
-      eventName: 'open_cold',
-    );
+      setState(() => _status = '正在展示冷启动开屏广告...');
+      await adPlugin.show(
+        openPlacement,
+        context: context,
+        eventName: 'open_cold',
+      );
+    } else {
+      await WidgetsBinding.instance.endOfFrame;
+    }
 
     if (!mounted) return;
     Navigator.of(
@@ -282,7 +298,7 @@ class DemoHomePage extends StatefulWidget {
 class _DemoHomePageState extends State<DemoHomePage> {
   String _toast = '';
   Timer? _toastTimer;
-  late final AdLifecycle _lifecycle;
+  AdLifecycle? _lifecycle;
 
   // play_middle 双原生
   List<Object> _playMiddleAds = const [];
@@ -297,7 +313,10 @@ class _DemoHomePageState extends State<DemoHomePage> {
   bool _showingFullscreen = false;
   String _fsStatus = '–';
 
-  Future<void> _loadFullscreen(String placement, {required String eventName}) async {
+  Future<void> _loadFullscreen(
+    String placement, {
+    required String eventName,
+  }) async {
     if (_loadingFullscreen) return;
     setState(() {
       _loadingFullscreen = true;
@@ -316,10 +335,12 @@ class _DemoHomePageState extends State<DemoHomePage> {
     super.initState();
 
     // 热启动开屏：回到前台自动展示
-    _lifecycle = AdLifecycle(
-      onForeground: () => _showFullscreen(openPlacement, eventName: 'open_hot'),
-    );
-    _lifecycle.start();
+    if (activePlatform is! CloudXPlatform) {
+      _lifecycle = AdLifecycle(
+        onForeground: () =>
+            _showFullscreen(openPlacement, eventName: 'open_hot'),
+      )..start();
+    }
 
     // 冷启动已发起全量预加载，这里只把 Banner 缓存绑定到页面。
     if (activePlatform.inlineAdapters.isNotEmpty) {
@@ -329,7 +350,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
 
   @override
   void dispose() {
-    _lifecycle.dispose();
+    _lifecycle?.dispose();
     _toastTimer?.cancel();
     super.dispose();
   }
@@ -453,7 +474,8 @@ class _DemoHomePageState extends State<DemoHomePage> {
 
   String _initializationSummary() {
     final status = adPlugin.initializationStatus(activePlatform.source);
-    final base = 'init=${status?.state.name ?? 'unknown'}'
+    final base =
+        'init=${status?.state.name ?? 'unknown'}'
         '${status?.error == null ? '' : ' (${status!.error})'}';
     final platform = activePlatform;
     if (platform is PanglePlatform) {
@@ -461,6 +483,9 @@ class _DemoHomePageState extends State<DemoHomePage> {
       return '$base · sdk=${info?.sdkVersion ?? '-'} '
           'mediation=${info?.mediationVersion ?? '-'} '
           'workable=${info?.isMediationWorkable ?? false}';
+    }
+    if (platform is CloudXPlatform) {
+      return '$base · sdk=${platform.sdkVersion ?? '-'}';
     }
     return base;
   }
@@ -561,19 +586,20 @@ class _DemoHomePageState extends State<DemoHomePage> {
               ),
               const SizedBox(height: 8),
               _sectionHeader('全屏广告', tt),
-              _fullscreenFormatCard(
-                title: '开屏广告（$openPlacement）',
-                description: '加载或展示开屏广告，检验冷/热启动链路。',
-                loading: _loadingFullscreen || _showingFullscreen,
-                onLoad: () => _loadFullscreen(
-                  openPlacement,
-                  eventName: 'manual_open_load',
+              if (activePlatform is! CloudXPlatform)
+                _fullscreenFormatCard(
+                  title: '开屏广告（$openPlacement）',
+                  description: '加载或展示开屏广告，检验冷/热启动链路。',
+                  loading: _loadingFullscreen || _showingFullscreen,
+                  onLoad: () => _loadFullscreen(
+                    openPlacement,
+                    eventName: 'manual_open_load',
+                  ),
+                  onShow: () => _showFullscreen(
+                    openPlacement,
+                    eventName: 'manual_open_show',
+                  ),
                 ),
-                onShow: () => _showFullscreen(
-                  openPlacement,
-                  eventName: 'manual_open_show',
-                ),
-              ),
               _fullscreenFormatCard(
                 title: '插屏广告（$behaviorPlacement）',
                 description: '统一入口：优先展示 level_h，无高价缓存时展示 behavior 插屏缓存。',
@@ -600,14 +626,15 @@ class _DemoHomePageState extends State<DemoHomePage> {
                   eventName: 'manual_rewarded_show',
                 ),
               ),
-              _demoCard(
-                '连续全屏广告',
-                '按 behavior、behavior2 双轮策略展示，每轮都优先检查 level_h。',
-                onPress: _showFullscreenSequence,
-                label: '连续展示全屏广告',
-                status: _fsStatus,
-                loading: _showingFullscreen,
-              ),
+              if (activePlatform is! CloudXPlatform)
+                _demoCard(
+                  '连续全屏广告',
+                  '按 behavior、behavior2 双轮策略展示，每轮都优先检查 level_h。',
+                  onPress: _showFullscreenSequence,
+                  label: '连续展示全屏广告',
+                  status: _fsStatus,
+                  loading: _showingFullscreen,
+                ),
               const SizedBox(height: 8),
               Text(
                 '全屏状态：$_fsStatus · 无缓存时上报 no_cache 并异步补载；CD 时间内上报 in_cd。',

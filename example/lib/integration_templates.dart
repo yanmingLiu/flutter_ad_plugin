@@ -5,6 +5,9 @@ Map<String, dynamic> get localAdConfig {
   if (platform.platform == AdTestPlatform.pangle) {
     return _pangleAdConfig(platform);
   }
+  if (platform.platform == AdTestPlatform.cloudx) {
+    return _cloudxAdConfig(platform);
+  }
   final source = platform.source;
   final rewardedType = platform.platform == AdTestPlatform.admob
       ? 'rewarded_interstitial'
@@ -150,6 +153,33 @@ Map<String, dynamic> _pangleAdConfig(PlatformTestConfig platform) {
         'ad_weight': 1,
         'ad_type': 'interstitial',
         'ad_id': platform.interstitialId,
+      },
+    ],
+  };
+}
+
+Map<String, dynamic> _cloudxAdConfig(PlatformTestConfig platform) {
+  final source = platform.source;
+  return {
+    'ad_cd': 0,
+    'load_timeout': 7,
+    'rewarded_load_timeout': 20,
+    'common_placements': ['behavior'],
+    'high_value_placement': 'level_h',
+    'behavior': [
+      {
+        'ad_source': source,
+        'ad_weight': 1,
+        'ad_type': 'interstitial',
+        'ad_id': platform.interstitialId,
+      },
+    ],
+    'level_h': [
+      {
+        'ad_source': source,
+        'ad_weight': 1,
+        'ad_type': 'rewarded',
+        'ad_id': platform.rewardedId,
       },
     ],
   };
