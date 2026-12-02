@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'flutter_ad_pangle'
-  s.version          = '0.3.0'
+  s.version          = '0.3.1'
   s.summary          = 'Pangle Mediation (Ads-Global-M) adapter for flutter_ad_core.'
   s.description      = <<-DESC
 iOS implementation of the Pangle Mediation (Ads-Global-M) adapter for flutter_ad_core.

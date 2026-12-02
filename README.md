@@ -2,7 +2,7 @@
 
 一组由 JSON 配置驱动的 Flutter 广告包，支持 AdMob、AppLovin MAX、TopOn、Pangle 和 CloudX。Core 负责广告的加载、缓存、瀑布流、全屏展示策略、冷却控制、事件归因和资源释放；业务配置、Native UI、页面布局和埋点平台由宿主应用负责。
 
-当前分包版本：`0.3.0`
+当前分包版本：`0.3.1`
 
 Dart SDK：`^3.10.0`
 
@@ -48,6 +48,8 @@ CloudX Flutter SDK：`cloudx_flutter ^3.13.0`（iOS `CloudXCore 3.13.0` / Androi
 插件不会自动刷新 Native 或 Banner。Banner 是否自动刷新由 AdMob 后台配置决定；Native 如需刷新，由业务方重新调用加载接口。
 
 ## 整体架构
+
+[查看交互式架构图文件](plugin-architecture.html)。在 GitHub 文件页选择下载，再用浏览器打开 HTML，即可缩放、切换主题和查看节点详情。
 
 ```mermaid
 flowchart LR
@@ -225,40 +227,40 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_admob
-      ref: v0.3.0
+      ref: v0.3.1
 
   # AppLovin MAX 适配器（自动包含 flutter_ad_core 与 applovin_max）
   flutter_ad_max:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_max
-      ref: v0.3.0
+      ref: v0.3.1
 
   # 如需 TopOn (secmtp_sdk)，按需取消注释：
   # flutter_ad_topon:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_topon
-  #     ref: v0.3.0
+  #     ref: v0.3.1
 
   # 如需 Pangle Mediation (Ads-Global-M / pag-sdk-m)，按需取消注释：
   # flutter_ad_pangle:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_pangle
-  #     ref: v0.3.0
+  #     ref: v0.3.1
   # 如需 CloudX (cloudx_flutter)，按需取消注释：
   # flutter_ad_cloudx:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_cloudx
-  #     ref: v0.3.0
+  #     ref: v0.3.1
 ```
 
 如果宿主要直接 import `package:flutter_ad_core/flutter_ad_core.dart`，请显式声明 Core。使用与平台包一致的 `git.url`，将 `git.path` 设为 `packages/flutter_ad_core`，并把 Core 的 `git.ref` 设为 tag 对应的完整 commit SHA。Pub 会按解析后的 commit 引用平台包的同仓库相对依赖。
 
 ```shell
-git ls-remote https://github.com/yanmingLiu/flutter_ad_plugin.git 'refs/tags/v0.3.0^{}'
+git ls-remote https://github.com/yanmingLiu/flutter_ad_plugin.git 'refs/tags/v0.3.1^{}'
 ```
 
 TopOn 的 `AdUnitConfig.options` 使用 `sceneID` 传场景 ID，SDK 加载参数放进 `extraMap`。Banner 尺寸用 `ATCommon.getAdSizeKey()` 和 `ATBannerManager.createLoadBannerAdSize()` 设置。原生广告的尺寸与自适应高度分别用 `ATCommon.getAdSizeKey()` 和 `ATNativeManager.isAdaptiveHeight()` 设置。已使用 `scene_id`、`sceneId` 或 `extra_map` 的配置需要改用对应的新字段，顶层尺寸及自适应参数需要移入 `extraMap`。
@@ -838,9 +840,11 @@ flutter pub get
 flutter run
 ```
 
-首页可进入 AdMob 和 Pangle 的公开广告位测试、AdMob + Pangle 混合业务测试及五个平台的 Debug UI。
+首页可进入 AdMob、Pangle、TopOn 的公开广告位测试、CloudX 公开插屏测试、AdMob + Pangle 混合业务测试及五个平台的 Debug UI。
+
+TopOn 和 CloudX 默认使用双端官方测试配置。Demo 使用 CloudX 测试配置绑定的应用标识 `io.cloudx.sample`。配置来源见 [Demo 测试说明](example/README.md#topon-和-cloudx-官方测试示例)。
 混合业务页覆盖启动开屏、单次和双轮全屏展示、独立 Native 缓存、双 Native 和 Banner。
-MAX、TopOn、CloudX 的调试工具需要相应的宿主凭据。
+MAX 调试工具需要配置 SDK Key。TopOn、CloudX 调试入口默认使用官方 Demo 配置。
 
 验证命令：
 

@@ -144,7 +144,7 @@ class _PlatformAdTestPageState extends State<PlatformAdTestPage> {
           else if (engine == null)
             const Center(child: CircularProgressIndicator())
           else
-            for (final format in testFormats(widget.config.platform))
+            for (final format in testFormats(widget.config))
               _formatCard(context, engine, format),
         ],
       ),

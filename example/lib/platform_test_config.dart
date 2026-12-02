@@ -52,7 +52,7 @@ class PlatformTestConfig {
       ('TOPON_DEBUG_KEY', debugKey),
     ]),
     AdTestPlatform.pangle => _missing([('PANGLE_APP_ID', appId)]),
-    AdTestPlatform.cloudx => _missing([('CLOUDX_APP_KEY', appKey)]),
+    AdTestPlatform.cloudx => [],
   };
 
   List<String> get missingTestValues => switch (platform) {
@@ -61,6 +61,15 @@ class PlatformTestConfig {
       ('PANGLE_OPEN_SLOT_ID', openId),
       ('PANGLE_INTERSTITIAL_SLOT_ID', interstitialId),
       ('PANGLE_REWARDED_SLOT_ID', rewardedId),
+    ]),
+    AdTestPlatform.topon => _missing([
+      ('TOPON_APP_ID', appId),
+      ('TOPON_APP_KEY', appKey),
+      ('TOPON_OPEN_SLOT_ID', openId),
+      ('TOPON_INTERSTITIAL_SLOT_ID', interstitialId),
+      ('TOPON_REWARDED_SLOT_ID', rewardedId),
+      ('TOPON_BANNER_SLOT_ID', bannerId),
+      ('TOPON_NATIVE_SLOT_ID', nativeId),
     ]),
     _ => [],
   };
@@ -108,12 +117,59 @@ PlatformTestConfig get _maxConfig {
   );
 }
 
-const _toponConfig = PlatformTestConfig(
+// Official TopOn Flutter Demo, with separate app and placements per OS.
+// https://github.com/toponteam/TPN-Flutter-Demo/blob/main/lib/configuration_sdk.dart
+PlatformTestConfig get _toponConfig => _hasCustomTopOnConfig
+    ? _customTopOnConfig
+    : (Platform.isAndroid ? _toponAndroidConfig : _toponIosConfig);
+
+const _hasCustomTopOnConfig =
+    bool.hasEnvironment('TOPON_APP_ID') ||
+    bool.hasEnvironment('TOPON_APP_KEY') ||
+    bool.hasEnvironment('TOPON_DEBUG_KEY') ||
+    bool.hasEnvironment('TOPON_OPEN_SLOT_ID') ||
+    bool.hasEnvironment('TOPON_INTERSTITIAL_SLOT_ID') ||
+    bool.hasEnvironment('TOPON_REWARDED_SLOT_ID') ||
+    bool.hasEnvironment('TOPON_BANNER_SLOT_ID') ||
+    bool.hasEnvironment('TOPON_NATIVE_SLOT_ID');
+
+const _customTopOnConfig = PlatformTestConfig(
   platform: AdTestPlatform.topon,
   source: 'topon',
   appId: String.fromEnvironment('TOPON_APP_ID'),
   appKey: String.fromEnvironment('TOPON_APP_KEY'),
   debugKey: String.fromEnvironment('TOPON_DEBUG_KEY'),
+  openId: String.fromEnvironment('TOPON_OPEN_SLOT_ID'),
+  interstitialId: String.fromEnvironment('TOPON_INTERSTITIAL_SLOT_ID'),
+  rewardedId: String.fromEnvironment('TOPON_REWARDED_SLOT_ID'),
+  bannerId: String.fromEnvironment('TOPON_BANNER_SLOT_ID'),
+  nativeId: String.fromEnvironment('TOPON_NATIVE_SLOT_ID'),
+);
+
+const _toponIosConfig = PlatformTestConfig(
+  platform: AdTestPlatform.topon,
+  source: 'topon',
+  appId: 'a5b0e8491845b3',
+  appKey: '7eae0567827cfe2b22874061763f30c9',
+  debugKey: '99117a5bf26ca7a1923b3fed8e5371d3ab68c25c',
+  openId: 'b5c22f0e5cc7a0',
+  interstitialId: 'b5bacad26a752a',
+  rewardedId: 'b5b72b21184aa8',
+  bannerId: 'b5bacaccb61c29',
+  nativeId: 'b5bacac5f73476',
+);
+
+const _toponAndroidConfig = PlatformTestConfig(
+  platform: AdTestPlatform.topon,
+  source: 'topon',
+  appId: 'a62b013be01931',
+  appKey: 'c3d0d2a9a9d451b07e62b509659f7c97',
+  debugKey: 'aa3d1b3dffe65c68551105fd1abd666781bbc3e6',
+  openId: 'b62b0272f8762f',
+  interstitialId: 'b62b028b61c800',
+  rewardedId: 'b62ecb800e1f84',
+  bannerId: 'b62b01a36e4572',
+  nativeId: 'b6305efb12d408',
 );
 
 // Keep the public demo IDs together. Custom credentials must supply the
@@ -149,10 +205,23 @@ const _pangleConfig = PlatformTestConfig(
   rewardedId: _pangleRewardedId,
 );
 
-const _cloudxConfig = PlatformTestConfig(
+// Public CloudX Flutter sample. These IDs are paired with io.cloudx.sample.
+// https://github.com/cloudx-io/cloudx-flutter-public/blob/main/lib/cloudx/demo_config.dart
+PlatformTestConfig get _cloudxConfig =>
+    Platform.isAndroid ? _cloudxAndroidConfig : _cloudxIosConfig;
+
+const _cloudxAndroidConfig = PlatformTestConfig(
   platform: AdTestPlatform.cloudx,
   source: 'cloudx',
-  appKey: String.fromEnvironment('CLOUDX_APP_KEY'),
+  appKey: '0qE4q2MoJzoOkFQQKAtkt',
+  interstitialId: 'PwIOPhOD0KMCB_aqz8c89',
+);
+
+const _cloudxIosConfig = PlatformTestConfig(
+  platform: AdTestPlatform.cloudx,
+  source: 'cloudx',
+  appKey: 'CmuKsWum6hx3yZK5SY_V_',
+  interstitialId: '9SizbPM3Dctz71WM2BKpi',
 );
 
 final _admobTestDeviceIds = _parseTestDeviceIds(

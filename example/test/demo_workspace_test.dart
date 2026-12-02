@@ -30,11 +30,16 @@ void main() {
       {AdSource.admob},
     );
 
-    for (final platform in [AdTestPlatform.admob, AdTestPlatform.pangle]) {
+    for (final platform in [
+      AdTestPlatform.admob,
+      AdTestPlatform.pangle,
+      AdTestPlatform.topon,
+      AdTestPlatform.cloudx,
+    ]) {
       final testConfig = platformTestConfig(platform);
       final config = parser.parse(singlePlatformAdConfig(testConfig));
       expect(config.highValuePlacement, isNull);
-      final formats = testFormats(platform);
+      final formats = testFormats(testConfig);
       expect(
         config.placements.keys.map((placement) => placement.name),
         formats.map((format) => format.name),
@@ -50,6 +55,8 @@ void main() {
   testWidgets('menu keeps all five debuggers and opens isolated test pages', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final platforms = _DemoPlatforms();
     await tester.pumpWidget(
       MaterialApp(
@@ -90,9 +97,14 @@ void main() {
       }
     }
 
-    for (final platform in [AdTestPlatform.admob, AdTestPlatform.pangle]) {
+    for (final platform in [
+      AdTestPlatform.admob,
+      AdTestPlatform.pangle,
+      AdTestPlatform.topon,
+      AdTestPlatform.cloudx,
+    ]) {
       final config = platformTestConfig(platform);
-      final entry = find.text('${config.displayName} 广告测试');
+      final entry = find.text('${config.displayName} 广告测试').hitTestable();
       await tester.scrollUntilVisible(
         entry,
         -250,
@@ -100,9 +112,22 @@ void main() {
       );
       await tester.tap(entry);
       await tester.pumpAndSettle();
+      final missing = config.missingTestValues;
+      if (missing.isNotEmpty) {
+        expect(
+          find.text('请通过 --dart-define 配置 ${missing.join('、')}'),
+          findsOneWidget,
+        );
+        ScaffoldMessenger.of(tester.element(entry)).hideCurrentSnackBar();
+        await tester.pumpAndSettle();
+        continue;
+      }
 
       expect(platforms.initialized.last, platform);
-      expect(find.text(config.openId), findsOneWidget);
+      expect(
+        find.text(testFormats(config).first.unitId(config)),
+        findsOneWidget,
+      );
       expect(find.text('加载').hitTestable(), findsWidgets);
       expect(find.text('展示').hitTestable(), findsWidgets);
 

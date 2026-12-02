@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:secmtp_sdk/at_index.dart';
@@ -72,7 +73,12 @@ class TopOnPlatform implements AdPlatform {
   @override
   Future<void> init() async {
     _eventHub.install();
-    await ATInitManger.setLogEnabled(logEnabled: logEnabled);
+    // secmtp_sdk 1.0.18 does not reply to setLogEnabled on Android.
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await _debuggerChannel.invokeMethod<void>('setLogEnabled', logEnabled);
+    } else {
+      await ATInitManger.setLogEnabled(logEnabled: logEnabled);
+    }
     final result = await ATInitManger.initSDK(
       appidStr: appId,
       appidkeyStr: appKey,

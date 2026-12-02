@@ -86,6 +86,8 @@ class _DemoMenuPageState extends State<DemoMenuPage> {
                 for (final source in [
                   AdTestPlatform.admob,
                   AdTestPlatform.pangle,
+                  AdTestPlatform.topon,
+                  AdTestPlatform.cloudx,
                 ])
                   _platformTestRow(platformTestConfig(source)),
               ],

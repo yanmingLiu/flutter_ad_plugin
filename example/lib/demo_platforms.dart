@@ -74,8 +74,16 @@ class DemoPlatforms {
         await topon.showDebugger();
       case PanglePlatform pangle:
         final result = await pangle.showDebugger();
-        if (!result.supported) {
-          throw StateError(result.message ?? 'Pangle 调试套件不可用');
+        final message = result.message;
+        if (defaultTargetPlatform == TargetPlatform.iOS &&
+            message == 'PAGMVisualDebug not linked') {
+          throw StateError(
+            '当前 iOS 构建缺少 Pangle 调试套件。请在 example/ios 执行 '
+            'ENABLE_PANGLE_TEST_SUITE=1 pod install，再带同一环境变量重新运行 Demo。',
+          );
+        }
+        if (!result.supported || message != null) {
+          throw StateError(message ?? 'Pangle 调试套件不可用');
         }
       case CloudXPlatform cloudx:
         if (!await cloudx.showDebugger()) {

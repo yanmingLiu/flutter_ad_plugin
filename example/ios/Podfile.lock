@@ -18,10 +18,10 @@ PODS:
     - Flutter
   - CloudXCore (3.13.0)
   - Flutter (1.0.0)
-  - flutter_ad_pangle (0.3.0):
+  - flutter_ad_pangle (0.3.1):
     - Ads-Global-M (= 8.5.6.2)
     - Flutter
-  - flutter_ad_topon (0.3.0):
+  - flutter_ad_topon (0.3.1):
     - Flutter
     - TPNiOS (= 6.5.82)
   - secmtp_sdk (1.0.18):
@@ -66,8 +66,8 @@ SPEC CHECKSUMS:
   cloudx_flutter: 02316a7124a4dc1373e6d5ad83d86c2cb7641313
   CloudXCore: cad10fa4f763b370515d4ab90af6cc4c6692968f
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_ad_pangle: d52d99f5d3601d87daaf3ab14cb04cfb3f2237f3
-  flutter_ad_topon: 63c26f8ba49f514053e273d9ab49a56a6796c1fd
+  flutter_ad_pangle: aeb71bc8f6968b9ca1ee7394ef4989e6f75d13db
+  flutter_ad_topon: a7b2f52ca10b07244b1617234f6ee1434e31f837
   secmtp_sdk: c5ba972a82dd96e8715169f3db13bd5e09498dd7
   TPNiOS: a6875f8102e7fd618911659877cc5133f28571ad
 

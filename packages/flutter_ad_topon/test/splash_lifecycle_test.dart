@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ad_topon/flutter_ad_topon.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,11 +45,14 @@ void main() {
     },
   );
 
-  test('TopOn debugger forwards the key through its native plugin', () async {
+  test('TopOn Android initializes before opening the debugger', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final platform = TopOnPlatform(
       appId: 'test-app',
       appKey: 'test-key',
       debugKey: ' debug-key ',
+      logEnabled: true,
     );
     addTearDown(platform.dispose);
     final messenger = binding.defaultBinaryMessenger;
@@ -59,11 +63,25 @@ void main() {
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    messenger.setMockMethodCallHandler(AnythinkSdk.channel, (call) async {
+      expect(call.method, 'initSDK');
+      calls.add(call);
+      return '';
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(AnythinkSdk.channel, null),
+    );
 
+    await platform.init();
     await platform.showDebugger();
 
-    expect(calls.single.method, 'open');
-    expect(calls.single.arguments, 'debug-key');
+    expect(calls.map((call) => call.method), [
+      'setLogEnabled',
+      'initSDK',
+      'open',
+    ]);
+    expect(calls.first.arguments, isTrue);
+    expect(calls.last.arguments, 'debug-key');
   });
 
   test(

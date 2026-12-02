@@ -82,21 +82,30 @@ enum TestAdFormat {
   };
 }
 
-List<TestAdFormat> testFormats(AdTestPlatform platform) => switch (platform) {
-  AdTestPlatform.admob => TestAdFormat.values,
-  AdTestPlatform.pangle => const [
-    TestAdFormat.open,
-    TestAdFormat.interstitial,
-    TestAdFormat.rewarded,
-  ],
-  _ => const [],
-};
+List<TestAdFormat> testFormats(PlatformTestConfig config) =>
+    switch (config.platform) {
+      AdTestPlatform.admob => TestAdFormat.values,
+      AdTestPlatform.pangle => const [
+        TestAdFormat.open,
+        TestAdFormat.interstitial,
+        TestAdFormat.rewarded,
+      ],
+      AdTestPlatform.topon => const [
+        TestAdFormat.open,
+        TestAdFormat.interstitial,
+        TestAdFormat.rewarded,
+        TestAdFormat.banner,
+        TestAdFormat.native,
+      ],
+      AdTestPlatform.cloudx => const [TestAdFormat.interstitial],
+      AdTestPlatform.max => const [],
+    };
 
 Map<String, dynamic> singlePlatformAdConfig(PlatformTestConfig config) => {
   'ad_cd': 0,
   'load_timeout': 7,
   'rewarded_load_timeout': 20,
-  for (final format in testFormats(config.platform))
+  for (final format in testFormats(config))
     format.name: [
       {
         ..._unit(

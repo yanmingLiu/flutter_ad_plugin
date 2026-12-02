@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 - 2026-12-02
+
+- 修复 TopOn Android 初始化等待日志设置回调的问题，恢复广告测试页和原生调试入口。
+- Demo 增加 TopOn 和 CloudX 的官方测试配置及独立测试页。CloudX 使用公开插屏广告位和对应的应用标识。
+- 补充 Pangle iOS 调试套件启用步骤和启动失败提示，更新 Demo 文档和架构入口。
+
 ## 0.3.0 - 2026-12-02
 
 - 新增 CloudX 分包，支持插屏和激励视频。原生 Debug UI 已接入 AdMob、MAX、TopOn、Pangle 和 CloudX。

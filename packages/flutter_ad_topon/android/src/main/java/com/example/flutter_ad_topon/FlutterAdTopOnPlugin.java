@@ -3,6 +3,8 @@ package com.example.flutter_ad_topon;
 import android.app.Activity;
 import android.content.Context;
 
+import com.secmtp.sdk.core.api.ATSDK;
+
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.embedding.engine.plugins.activity.ActivityAware;
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding;
@@ -50,6 +52,11 @@ public final class FlutterAdTopOnPlugin
 
     @Override
     public void onMethodCall(MethodCall call, MethodChannel.Result result) {
+        if (call.method.equals("setLogEnabled")) {
+            ATSDK.setNetworkLogDebug(Boolean.TRUE.equals(call.arguments));
+            result.success(null);
+            return;
+        }
         if (!call.method.equals("open")) {
             result.notImplemented();
             return;
