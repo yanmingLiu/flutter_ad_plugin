@@ -38,3 +38,7 @@ app.*.symbols
 
 # Obfuscation related
 app.*.map.json
+
+# Generated Flutter iOS files in standalone package test runs
+packages/flutter_ad_*/ios/Flutter/
+packages/flutter_ad_*/ios/Runner/GeneratedPluginRegistrant.*

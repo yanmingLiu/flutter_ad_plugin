@@ -63,5 +63,3 @@ ENABLE_PANGLE_TEST_SUITE=1 flutter run --debug
 iOS 打 Release 包前，在 `ios` 目录运行 `ENABLE_PANGLE_TEST_SUITE=0 pod install` 移除调试套件。
 
 Android 的 Pangle 插件在 Debug 构建中自动接入套件。公开广告位测试可以直接从首页进入 Pangle 广告测试页。
-
-更多原生接入信息见 [Pangle 接入说明](../docs/PANGLE_INTEGRATION.md) 和 [CloudX 接入说明](../docs/CLOUDX_INTEGRATION.md)。

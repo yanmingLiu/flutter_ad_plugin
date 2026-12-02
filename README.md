@@ -10,7 +10,7 @@ AdMob Flutter SDK：`google_mobile_ads ^9.2.0`
 MAX Flutter SDK：`applovin_max ^4.6.4`
 TopOn Flutter SDK：官方 `secmtp_sdk 1.0.18`
 Pangle Mediation SDK：iOS `Ads-Global-M 8.5.6.2` / Android `com.pangle.global:pag-sdk-m:8.5.6.0`（支持 `open`、`interstitial`、`rewarded`）
-CloudX Flutter SDK：`cloudx_flutter ^3.13.0`（iOS `CloudXCore 3.13.0` / Android `io.cloudx:sdk 4.13.0`，支持 `interstitial`、`rewarded`；接入详情见 [CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)）
+CloudX Flutter SDK：`cloudx_flutter ^3.13.0`（iOS `CloudXCore 3.13.0` / Android `io.cloudx:sdk 4.13.0`，支持 `interstitial`、`rewarded`）
 
 ## 能力与边界
 
@@ -213,8 +213,8 @@ flowchart TB
 | `flutter_ad_admob` | `packages/flutter_ad_admob` | AdMob 适配器（`google_mobile_ads ^9.2.0`） |
 | `flutter_ad_max` | `packages/flutter_ad_max` | AppLovin MAX 适配器（`applovin_max ^4.6.4`） |
 | `flutter_ad_topon` | `packages/flutter_ad_topon` | TopOn 适配器（官方 `secmtp_sdk 1.0.18`） |
-| `flutter_ad_pangle` | `packages/flutter_ad_pangle` | Pangle 聚合适配器（iOS `Ads-Global-M 8.5.6.2` / Android `pag-sdk-m:8.5.6.0`，仅 `open`/`interstitial`/`rewarded`；接入详情见 [PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)） |
-| `flutter_ad_cloudx` | `packages/flutter_ad_cloudx` | CloudX 适配器（`cloudx_flutter ^3.13.0`，仅 `interstitial`/`rewarded`；接入详情见 [CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)） |
+| `flutter_ad_pangle` | `packages/flutter_ad_pangle` | Pangle 聚合适配器（iOS `Ads-Global-M 8.5.6.2` / Android `pag-sdk-m:8.5.6.0`，仅 `open`/`interstitial`/`rewarded`） |
+| `flutter_ad_cloudx` | `packages/flutter_ad_cloudx` | CloudX 适配器（`cloudx_flutter ^3.13.0`，仅 `interstitial`/`rewarded`） |
 
 ### 按需接入（以 AdMob + MAX 为例）
 
@@ -282,9 +282,7 @@ TopOn 的 `AdUnitConfig.options` 使用 `sceneID` 传场景 ID，SDK 加载参�
 >
 > **TopOn 调试工具**：SDK 初始化后调用 `TopOnPlatform.showDebugger()`。Android Debug 自动接入 Debug UI，iOS 用 `ENABLE_TOPON_DEBUG_UI=1 pod install` 按需安装。iOS 宿主若需要请求 IDFA，可配置 `NSUserTrackingUsageDescription`。
 
-> **CloudX 接入指南**：CloudX 核心版本、网络 adapter 版本矩阵、与 Pangle/AdMob/MAX 的 SDK 版本冲突、隐私/收益口径与真机验证边界，请参阅 [docs/CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)。
 >
-> **Pangle 接入指南**：Core SDK、原生调试套件、宿主选配广告源时的 SDK 冲突及真机验证，见 [PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)。
 
 ### Android 与 iOS 宿主配置
 
