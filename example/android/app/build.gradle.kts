@@ -49,32 +49,3 @@ android {
 flutter {
     source = "../.."
 }
-
-dependencies {
-    // CloudX core (io.cloudx:sdk 4.13.0) is pulled by the flutter_ad_cloudx
-    // plugin. CloudX ad-network adapters are host-owned and intentionally not
-    // declared here; adding them alongside the Pangle adapters below requires
-    // aligning each partner SDK version. See docs/CLOUDX_INTEGRATION.md.
-
-    implementation("com.pangle.global:mintegral-adapter:17.2.21.0")
-    implementation("com.pangle.global:moloco-adapter:4.14.0.0")
-    implementation("com.pangle.global:unity-adapter:4.21.0.0")
-    implementation("com.pangle.global:vungle-adapter:7.8.0.0")
-    implementation("com.pangle.global:admob-adapter:25.5.0.0")
-    implementation("com.pangle.global:applovin-adapter:13.6.3.0")
-    implementation("com.pangle.global:ironsource-adapter:9.6.0.0")
-    implementation("com.pangle.global:inmobi-adapter:11.5.1.0")
-    implementation("com.pangle.global:dtexchange-adapter:8.5.1.0")
-    implementation("com.pangle.global:bigo-adapter:6.1.0.0")
-
-    debugImplementation("com.pangle.global:test-suite:0.2.22")
-}
-
-configurations.all {
-    resolutionStrategy.eachDependency {
-        if (requested.group == "androidx.lifecycle") {
-            useVersion("2.10.0")
-            because("google_mobile_ads 9.2.0 pulls lifecycle 2.11.0 which requires compileSdk 37 / AGP 9.1.0")
-        }
-    }
-}

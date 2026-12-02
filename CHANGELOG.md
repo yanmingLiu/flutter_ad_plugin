@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased - 2026-12-01
+## 0.3.0 - 2026-12-02
 
-- **CloudX (`flutter_ad_cloudx`)**: 新增 CloudX 独立分包，基于官方 `cloudx_flutter ^3.13.0`（iOS `CloudXCore 3.13.0` / Android `io.cloudx:sdk 4.13.0`），一期支持 `interstitial`（插屏/插页）与 `rewarded`（激励）两种全屏广告格式。
-- **CloudX 能力与风控**: 新增 `CloudXPlatform`、`CloudXPrivacyConfig`、`CloudXAdError`；按 `adUnitId` 路由进程级 listener，同 unit 单加载/单句柄守卫，加载超时/取消后销毁原生对象，展示看门狗（默认 10s），关闭时按官方生命周期先 destroy 再补载，关闭后 30s 保留句柄只用于迟到 `onAdRevenuePaid` 路由；`revenue * 1_000_000` 统一为微单位、币种 USD，`showed/paid/rewarded/dismissed/showFailed` 去重，仅 `onAdReceivedReward` 发奖，支持 `onExpiredAdReloaded` 更新缓存元数据。
-- **Core (`flutter_ad_core`)**: `AdSource` 新增 `AdSource.cloudx`。
-- **Example**: 支持 `--dart-define=AD_PLATFORM=cloudx`，读取 `CLOUDX_APP_KEY`、`CLOUDX_INTERSTITIAL_AD_UNIT_ID`、`CLOUDX_REWARDED_AD_UNIT_ID`；iOS `Info.plist` 增加 CloudX Apple attribution ID，Podfile 显式 pin `CloudXCore 3.13.0`；CloudX 核心由 `cloudx_flutter` 带入，网络 adapter 仍由宿主按需接入。
-- **Docs**: 新增 [docs/CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md) 与 [docs/CLOUDX_IMPLEMENTATION_PLAN.md](docs/CLOUDX_IMPLEMENTATION_PLAN.md)，记录版本矩阵、adapter 冲突、事件/收益口径、测试与验收边界；更新 README。
+- 新增 CloudX 分包，支持插屏和激励视频。原生 Debug UI 已接入 AdMob、MAX、TopOn、Pangle 和 CloudX。
+- demo 新增单平台测试页、AdMob + Pangle 混合业务页和五个平台的调试入口。前后台监听使用 `flutter_fgbg`。
+- 支持配置 AdMob 测试设备 ID，MAX 调用方可以等待调试入口返回。
+- 整理平台适配器和回调路由，保护 TopOn 与 MAX 的广告句柄归属，收拢 Pangle 与 CloudX 展示生命周期。Core 双轮展示会跳过重复配置的公共广告位。
+- **迁移**：第三方广告源适配器由宿主按需配置。移除 `PangleDependencyValidator`，使用该 API 的宿主需自行校验选配适配器版本。
 
 ## 0.2.2 - 2026-11-30
 

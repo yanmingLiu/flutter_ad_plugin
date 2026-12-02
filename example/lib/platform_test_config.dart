@@ -6,18 +6,17 @@ class PlatformTestConfig {
   const PlatformTestConfig({
     required this.platform,
     required this.source,
-    required this.openId,
-    required this.interstitialId,
-    required this.rewardedId,
-    required this.rewardedInterstitialId,
-    required this.nativeId,
-    required this.nativeVideoId,
-    required this.bannerId,
+    this.openId = '',
+    this.interstitialId = '',
+    this.rewardedId = '',
+    this.rewardedInterstitialId = '',
+    this.nativeId = '',
+    this.nativeVideoId = '',
+    this.bannerId = '',
     this.sdkKey = '',
     this.appId = '',
     this.appKey = '',
     this.debugKey = '',
-    this.enableTestSuite = false,
     this.testDeviceAdvertisingIds = const [],
   });
 
@@ -34,7 +33,6 @@ class PlatformTestConfig {
   final String appId;
   final String appKey;
   final String debugKey;
-  final bool enableTestSuite;
   final List<String> testDeviceAdvertisingIds;
 
   String get displayName => switch (platform) {
@@ -45,42 +43,27 @@ class PlatformTestConfig {
     AdTestPlatform.cloudx => 'CloudX',
   };
 
-  List<String> get missingRequiredValues {
-    final missing = switch (platform) {
-      AdTestPlatform.admob => <String>[],
-      AdTestPlatform.max => _missing([
-        ('MAX_SDK_KEY', sdkKey),
-        ('MAX_OPEN_AD_UNIT_ID', openId),
-        ('MAX_INTERSTITIAL_AD_UNIT_ID', interstitialId),
-        ('MAX_REWARDED_AD_UNIT_ID', rewardedId),
-        ('MAX_NATIVE_AD_UNIT_ID', nativeId),
-        ('MAX_NATIVE_VIDEO_AD_UNIT_ID', nativeVideoId),
-        ('MAX_BANNER_AD_UNIT_ID', bannerId),
-      ]),
-      AdTestPlatform.topon => _missing([
-        ('TOPON_APP_ID', appId),
-        ('TOPON_APP_KEY', appKey),
-        ('TOPON_SPLASH_PLACEMENT_ID', openId),
-        ('TOPON_INTERSTITIAL_PLACEMENT_ID', interstitialId),
-        ('TOPON_REWARDED_PLACEMENT_ID', rewardedId),
-        ('TOPON_NATIVE_PLACEMENT_ID', nativeId),
-        ('TOPON_NATIVE_VIDEO_PLACEMENT_ID', nativeVideoId),
-        ('TOPON_BANNER_PLACEMENT_ID', bannerId),
-      ]),
-      AdTestPlatform.pangle => _missing([
-        ('PANGLE_APP_ID', appId),
-        ('PANGLE_OPEN_SLOT_ID', openId),
-        ('PANGLE_INTERSTITIAL_SLOT_ID', interstitialId),
-        ('PANGLE_REWARDED_SLOT_ID', rewardedId),
-      ]),
-      AdTestPlatform.cloudx => _missing([
-        ('CLOUDX_APP_KEY', appKey),
-        ('CLOUDX_INTERSTITIAL_AD_UNIT_ID', interstitialId),
-        ('CLOUDX_REWARDED_AD_UNIT_ID', rewardedId),
-      ]),
-    };
-    return List.unmodifiable(missing);
-  }
+  List<String> get missingDebuggerValues => switch (platform) {
+    AdTestPlatform.admob => [],
+    AdTestPlatform.max => _missing([('MAX_SDK_KEY', sdkKey)]),
+    AdTestPlatform.topon => _missing([
+      ('TOPON_APP_ID', appId),
+      ('TOPON_APP_KEY', appKey),
+      ('TOPON_DEBUG_KEY', debugKey),
+    ]),
+    AdTestPlatform.pangle => _missing([('PANGLE_APP_ID', appId)]),
+    AdTestPlatform.cloudx => _missing([('CLOUDX_APP_KEY', appKey)]),
+  };
+
+  List<String> get missingTestValues => switch (platform) {
+    AdTestPlatform.pangle => _missing([
+      ('PANGLE_APP_ID', appId),
+      ('PANGLE_OPEN_SLOT_ID', openId),
+      ('PANGLE_INTERSTITIAL_SLOT_ID', interstitialId),
+      ('PANGLE_REWARDED_SLOT_ID', rewardedId),
+    ]),
+    _ => [],
+  };
 
   static List<String> _missing(List<(String, String)> values) {
     return [
@@ -90,28 +73,8 @@ class PlatformTestConfig {
   }
 }
 
-const _selectedPlatformName = String.fromEnvironment(
-  'AD_PLATFORM',
-  defaultValue: 'admob',
-);
-
-AdTestPlatform get selectedAdTestPlatform {
-  return switch (_selectedPlatformName.trim().toLowerCase()) {
-    'admob' => AdTestPlatform.admob,
-    'max' => AdTestPlatform.max,
-    'topon' => AdTestPlatform.topon,
-    'pangle' => AdTestPlatform.pangle,
-    'cloudx' => AdTestPlatform.cloudx,
-    _ => throw ArgumentError.value(
-      _selectedPlatformName,
-      'AD_PLATFORM',
-      'Expected admob, max, topon, pangle, or cloudx',
-    ),
-  };
-}
-
-PlatformTestConfig get selectedPlatformTestConfig {
-  return switch (selectedAdTestPlatform) {
+PlatformTestConfig platformTestConfig(AdTestPlatform platform) {
+  return switch (platform) {
     AdTestPlatform.admob => _admobConfig,
     AdTestPlatform.max => _maxConfig,
     AdTestPlatform.topon => _toponConfig,
@@ -132,6 +95,7 @@ PlatformTestConfig get _admobConfig {
     nativeId: ids.native,
     nativeVideoId: ids.nativeVideo,
     bannerId: ids.banner,
+    testDeviceAdvertisingIds: _admobTestDeviceIds,
   );
 }
 
@@ -140,15 +104,6 @@ PlatformTestConfig get _maxConfig {
     platform: AdTestPlatform.max,
     source: 'max',
     sdkKey: const String.fromEnvironment('MAX_SDK_KEY'),
-    openId: const String.fromEnvironment('MAX_OPEN_AD_UNIT_ID'),
-    interstitialId: const String.fromEnvironment('MAX_INTERSTITIAL_AD_UNIT_ID'),
-    rewardedId: const String.fromEnvironment('MAX_REWARDED_AD_UNIT_ID'),
-    rewardedInterstitialId: const String.fromEnvironment(
-      'MAX_REWARDED_AD_UNIT_ID',
-    ),
-    nativeId: const String.fromEnvironment('MAX_NATIVE_AD_UNIT_ID'),
-    nativeVideoId: const String.fromEnvironment('MAX_NATIVE_VIDEO_AD_UNIT_ID'),
-    bannerId: const String.fromEnvironment('MAX_BANNER_AD_UNIT_ID'),
     testDeviceAdvertisingIds: _maxTestDeviceIds,
   );
 }
@@ -159,51 +114,56 @@ const _toponConfig = PlatformTestConfig(
   appId: String.fromEnvironment('TOPON_APP_ID'),
   appKey: String.fromEnvironment('TOPON_APP_KEY'),
   debugKey: String.fromEnvironment('TOPON_DEBUG_KEY'),
-  openId: String.fromEnvironment('TOPON_SPLASH_PLACEMENT_ID'),
-  interstitialId: String.fromEnvironment('TOPON_INTERSTITIAL_PLACEMENT_ID'),
-  rewardedId: String.fromEnvironment('TOPON_REWARDED_PLACEMENT_ID'),
-  rewardedInterstitialId: String.fromEnvironment('TOPON_REWARDED_PLACEMENT_ID'),
-  nativeId: String.fromEnvironment('TOPON_NATIVE_PLACEMENT_ID'),
-  nativeVideoId: String.fromEnvironment('TOPON_NATIVE_VIDEO_PLACEMENT_ID'),
-  bannerId: String.fromEnvironment('TOPON_BANNER_PLACEMENT_ID'),
+);
+
+// Keep the public demo IDs together. Custom credentials must supply the
+// matching App ID and all three slots.
+const _hasCustomPangleConfig =
+    bool.hasEnvironment('PANGLE_APP_ID') ||
+    bool.hasEnvironment('PANGLE_OPEN_SLOT_ID') ||
+    bool.hasEnvironment('PANGLE_INTERSTITIAL_SLOT_ID') ||
+    bool.hasEnvironment('PANGLE_REWARDED_SLOT_ID');
+
+// https://www.pangleglobal.com/integration/How-to-Test-Pangle-Ads-with-Ad-ID
+// Vertical waterfall slots for requests without a server bidding payload.
+const _pangleRewardedId = String.fromEnvironment(
+  'PANGLE_REWARDED_SLOT_ID',
+  defaultValue: _hasCustomPangleConfig ? '' : '980088192',
 );
 
 const _pangleConfig = PlatformTestConfig(
   platform: AdTestPlatform.pangle,
   source: 'pangle',
-  appId: String.fromEnvironment('PANGLE_APP_ID'),
-  openId: String.fromEnvironment('PANGLE_OPEN_SLOT_ID'),
-  interstitialId: String.fromEnvironment('PANGLE_INTERSTITIAL_SLOT_ID'),
-  rewardedId: String.fromEnvironment('PANGLE_REWARDED_SLOT_ID'),
-  rewardedInterstitialId: String.fromEnvironment('PANGLE_REWARDED_SLOT_ID'),
-  nativeId: '',
-  nativeVideoId: '',
-  bannerId: '',
-  enableTestSuite: bool.fromEnvironment('PANGLE_ENABLE_TEST_SUITE'),
+  appId: String.fromEnvironment(
+    'PANGLE_APP_ID',
+    defaultValue: _hasCustomPangleConfig ? '' : '8025677',
+  ),
+  openId: String.fromEnvironment(
+    'PANGLE_OPEN_SLOT_ID',
+    defaultValue: _hasCustomPangleConfig ? '' : '890000078',
+  ),
+  interstitialId: String.fromEnvironment(
+    'PANGLE_INTERSTITIAL_SLOT_ID',
+    defaultValue: _hasCustomPangleConfig ? '' : '980088188',
+  ),
+  rewardedId: _pangleRewardedId,
 );
 
 const _cloudxConfig = PlatformTestConfig(
   platform: AdTestPlatform.cloudx,
   source: 'cloudx',
   appKey: String.fromEnvironment('CLOUDX_APP_KEY'),
-  interstitialId: String.fromEnvironment('CLOUDX_INTERSTITIAL_AD_UNIT_ID'),
-  rewardedId: String.fromEnvironment('CLOUDX_REWARDED_AD_UNIT_ID'),
-  rewardedInterstitialId: String.fromEnvironment('CLOUDX_REWARDED_AD_UNIT_ID'),
-  openId: '',
-  nativeId: '',
-  nativeVideoId: '',
-  bannerId: '',
 );
 
-const _maxTestDeviceIdsValue = String.fromEnvironment(
-  'MAX_TEST_DEVICE_ADVERTISING_IDS',
+final _admobTestDeviceIds = _parseTestDeviceIds(
+  const String.fromEnvironment('ADMOB_TEST_DEVICE_IDS'),
+);
+final _maxTestDeviceIds = _parseTestDeviceIds(
+  const String.fromEnvironment('MAX_TEST_DEVICE_ADVERTISING_IDS'),
 );
 
-final List<String> _maxTestDeviceIds = List.unmodifiable(
-  _maxTestDeviceIdsValue
-      .split(',')
-      .map((id) => id.trim())
-      .where((id) => id.isNotEmpty),
+List<String> _parseTestDeviceIds(String value) => List.unmodifiable(
+  value.split(',').map((id) => id.trim()).where((id) => id.isNotEmpty),
 );
 
 class _AdMobTestIds {

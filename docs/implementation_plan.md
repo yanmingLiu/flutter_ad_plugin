@@ -1,5 +1,8 @@
 # Pangle 双平台聚合 SDK 接入实施计划（最终修订版）
 
+> 历史计划。以下第三方适配器矩阵记录原接入方案。当前插件与 example 采用薄基座，
+> 宿主接入以 [当前 Pangle 指南](PANGLE_INTEGRATION.md) 为准。
+
 ## Goal Description
 
 在 `flutter_ad_plugin` 多包解耦架构下新增 **`packages/flutter_ad_pangle`** 联合插件包，基于 **Swift（iOS）+ Kotlin（Android）** 与 `MethodChannel` + `EventChannel` 现代化桥接架构，接入 **iOS `Ads-Global-M 8.5.6.2`** 与 **Android `com.pangle.global:pag-sdk-m:8.5.6.0`**，一期完整交付 **开屏（`open`）、插屏（`interstitial`）、激励（`rewarded`）** 三种全屏聚合广告格式（Native、Banner、双 Native 与插页式激励不纳入本期），并在 `example` 与独立接入文档中对齐 **11 个广告源、10 个第三方适配器**（Pangle 由核心内置，其余 10 家为 Mintegral、Moloco、Unity、Vungle/Liftoff、AdMob、AppLovin、ironSource、InMobi、DT Exchange、Bigo）。

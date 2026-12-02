@@ -19,7 +19,11 @@ export 'package:flutter_ad_core/flutter_ad_core.dart';
 /// 一步注册全部 AdMob 适配器。宿主只需在 `platforms` 中放入
 /// `AdmobPlatform()`，无需手工拼装 Adapter。
 class AdmobPlatform implements AdPlatform {
-  AdmobPlatform({AppLogger? logger}) : _logger = logger ?? log;
+  AdmobPlatform({this.testDeviceIds = const [], AppLogger? logger})
+    : _logger = logger ?? log;
+
+  /// Google Mobile Ads test device IDs, as reported by the SDK.
+  final List<String> testDeviceIds;
 
   final AppLogger _logger;
 
@@ -28,7 +32,21 @@ class AdmobPlatform implements AdPlatform {
 
   @override
   Future<void> init() async {
-    final status = await MobileAds.instance.initialize();
+    final mobileAds = MobileAds.instance;
+    final ids = testDeviceIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty);
+    final configuredIds = ids.toSet();
+    if (configuredIds.isNotEmpty) {
+      final current = await mobileAds.getRequestConfiguration();
+      await mobileAds.updateRequestConfiguration(
+        RequestConfiguration(
+          testDeviceIds: {...?current.testDeviceIds, ...configuredIds}.toList(),
+        ),
+      );
+    }
+
+    final status = await mobileAds.initialize();
     for (final entry in status.adapterStatuses.entries) {
       _logger.d(
         '[admob] adapter=${entry.key} state=${entry.value.state.name} '
@@ -39,15 +57,15 @@ class AdmobPlatform implements AdPlatform {
 
   /// Opens the Google Mobile Ads inspector for mediation diagnostics.
   ///
-  /// This is intended for debug builds and requires a test device configured
-  /// with [testDeviceIds] before ads are requested.
-  void openAdInspector() {
+  /// Use this in debug builds on an AdMob test device.
+  void openAdInspector({void Function(String message)? onError}) {
     MobileAds.instance.openAdInspector((error) {
       if (error != null) {
-        _logger.e(
-          '[admob] inspector closed with error code=${error.code} '
-          'domain=${error.domain} message=${error.message}',
-        );
+        final message =
+            'code=${error.code} domain=${error.domain} '
+            'message=${error.message}';
+        _logger.e('[admob] inspector closed with error $message');
+        onError?.call(message);
       }
     });
   }
@@ -91,11 +109,8 @@ class AdmobPlatform implements AdPlatform {
 }
 
 /// Helper: extract the network name from an ad response.
-String? _networkName(AdWithoutView ad) =>
+String? _networkName(Ad ad) =>
     ad.responseInfo?.loadedAdapterResponseInfo?.adSourceName;
-
-String? _nativeNetworkName(Ad ad) =>
-    (ad as NativeAd).responseInfo?.loadedAdapterResponseInfo?.adSourceName;
 
 /// AdMob 全屏广告适配器基类。
 ///
@@ -456,137 +471,47 @@ class AdmobNativeAdapter implements InlineAdAdapter {
     CancellationToken? cancellationToken,
     void Function(AdRawCallback callback)? onCallback,
     void Function(Object ad, AdType type, String adUnitId)? onLateAdLoaded,
-  }) async {
-    if (cancellationToken?.isCancelled ?? false) {
-      return AdLoadResult.failure(
-        type: type,
+  }) {
+    return _loadInlineAd(
+      placement: placement,
+      unit: unit,
+      type: type,
+      timeout: timeout,
+      logger: _logger,
+      cancellationToken: cancellationToken,
+      onLateAdLoaded: onLateAdLoaded,
+      createAd: (onLoaded, onFailed) => NativeAd(
         adUnitId: unit.id,
-        error: 'cancelled',
-      );
-    }
-    final completer = Completer<AdLoadResult<Object>>();
-
-    final timer = Timer(timeout, () {
-      if (!completer.isCompleted) {
-        _logger.v(
-          '❌ [adapter_load] timeout: source=${source.name} type=${type.name} '
-          'placement=${placement.name} id=${unit.id} timeout=${timeout.inSeconds}s',
-        );
-        completer.complete(
-          AdLoadResult.failure(
-            type: type,
-            adUnitId: unit.id,
-            error: TimeoutException('native ad load timeout'),
-          ),
-        );
-      }
-    });
-
-    late final NativeAd ad;
-    var adDisposed = false;
-    void disposeAd(NativeAd nativeAd) {
-      if (adDisposed) return;
-      adDisposed = true;
-      nativeAd.dispose();
-    }
-
-    final listener = NativeAdListener(
-      onAdLoaded: (ad) {
-        final nativeAd = ad as NativeAd;
-        if (adDisposed) return;
-        if (!completer.isCompleted) {
-          completer.complete(
-            AdLoadResult.success(
-              ad: nativeAd,
-              type: type,
-              adUnitId: unit.id,
-              network: _nativeNetworkName(nativeAd),
-            ),
-          );
-          return;
-        }
-        if (onLateAdLoaded != null) {
-          onLateAdLoaded(nativeAd, type, unit.id);
-        } else {
-          disposeAd(nativeAd);
-        }
-      },
-      onAdFailedToLoad: (ad, error) {
-        _logger.v(
-          '❌ [adapter_load] failed: source=${source.name} type=${type.name} '
-          'placement=${placement.name} id=${unit.id} code=${error.code} '
-          'message=${error.message}',
-        );
-        if (ad is NativeAd) disposeAd(ad);
-        if (!completer.isCompleted) {
-          completer.complete(
-            AdLoadResult.failure(type: type, adUnitId: unit.id, error: error),
-          );
-        }
-      },
-      onAdClicked: (ad) {
-        onCallback?.call(AdClickedCallback(ad, _nativeNetworkName(ad)));
-      },
-      onAdImpression: (ad) {
-        onCallback?.call(AdImpressionCallback(ad, _nativeNetworkName(ad)));
-      },
-      onPaidEvent: (ad, valueMicros, precision, currencyCode) {
-        onCallback?.call(
-          AdPaidCallback(
-            ad,
-            valueMicros,
-            currencyCode,
-            _nativeNetworkName(ad),
-            estimatedRevenue: 0,
-          ),
-        );
-      },
-    );
-
-    if (renderAsFullscreen) {
-      ad = NativeAd(
-        adUnitId: unit.id,
-        factoryId: unit.factoryId ?? _fullScreenFactoryId,
-        nativeAdOptions: NativeAdOptions(
-          adChoicesPlacement: AdChoicesPlacement.topLeftCorner,
+        factoryId:
+            unit.factoryId ??
+            (renderAsFullscreen ? _fullScreenFactoryId : _homeFactoryId),
+        nativeAdOptions: renderAsFullscreen
+            ? NativeAdOptions(
+                adChoicesPlacement: AdChoicesPlacement.topLeftCorner,
+              )
+            : null,
+        request: const AdRequest(),
+        listener: NativeAdListener(
+          onAdLoaded: onLoaded,
+          onAdFailedToLoad: onFailed,
+          onAdClicked: (ad) =>
+              onCallback?.call(AdClickedCallback(ad, _networkName(ad))),
+          onAdImpression: (ad) =>
+              onCallback?.call(AdImpressionCallback(ad, _networkName(ad))),
+          onPaidEvent: (ad, valueMicros, precision, currencyCode) {
+            onCallback?.call(
+              AdPaidCallback(
+                ad,
+                valueMicros,
+                currencyCode,
+                _networkName(ad),
+                estimatedRevenue: 0,
+              ),
+            );
+          },
         ),
-        request: const AdRequest(),
-        listener: listener,
-      );
-    } else {
-      ad = NativeAd(
-        adUnitId: unit.id,
-        factoryId: unit.factoryId ?? _homeFactoryId,
-        request: const AdRequest(),
-        listener: listener,
-      );
-    }
-    final removeCancellationListener = cancellationToken?.addListener(() {
-      if (!completer.isCompleted) {
-        completer.complete(
-          AdLoadResult.failure(
-            type: type,
-            adUnitId: unit.id,
-            error: 'cancelled',
-          ),
-        );
-        disposeAd(ad);
-      }
-    });
-    try {
-      await ad.load();
-    } catch (error) {
-      disposeAd(ad);
-      if (!completer.isCompleted) {
-        completer.complete(
-          AdLoadResult.failure(type: type, adUnitId: unit.id, error: error),
-        );
-      }
-    }
-    return completer.future.whenComplete(() {
-      timer.cancel();
-      removeCancellationListener?.call();
-    });
+      ),
+    );
   }
 
   @override
@@ -622,142 +547,40 @@ class AdmobBannerAdapter implements InlineAdAdapter {
     CancellationToken? cancellationToken,
     void Function(AdRawCallback callback)? onCallback,
     void Function(Object ad, AdType type, String adUnitId)? onLateAdLoaded,
-  }) async {
-    if (cancellationToken?.isCancelled ?? false) {
-      return AdLoadResult.failure(
-        type: type,
+  }) {
+    return _loadInlineAd(
+      placement: placement,
+      unit: unit,
+      type: type,
+      timeout: timeout,
+      logger: _logger,
+      cancellationToken: cancellationToken,
+      onLateAdLoaded: onLateAdLoaded,
+      createAd: (onLoaded, onFailed) => BannerAd(
         adUnitId: unit.id,
-        error: 'cancelled',
-      );
-    }
-    final completer = Completer<AdLoadResult<Object>>();
-
-    final timer = Timer(timeout, () {
-      if (!completer.isCompleted) {
-        _logger.v(
-          '❌ [adapter_load] timeout: source=${source.name} type=${type.name} '
-          'placement=${placement.name} id=${unit.id} timeout=${timeout.inSeconds}s',
-        );
-        completer.complete(
-          AdLoadResult.failure(
-            type: type,
-            adUnitId: unit.id,
-            error: TimeoutException('banner ad load timeout'),
-          ),
-        );
-      }
-    });
-
-    late final BannerAd ad;
-    var adDisposed = false;
-    void disposeAd() {
-      if (adDisposed) return;
-      adDisposed = true;
-      ad.dispose();
-    }
-
-    ad = BannerAd(
-      adUnitId: unit.id,
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          final bannerAd = ad as BannerAd;
-          if (adDisposed) return;
-          if (!completer.isCompleted) {
-            completer.complete(
-              AdLoadResult.success(
-                ad: bannerAd,
-                type: type,
-                adUnitId: unit.id,
-                network: bannerAd
-                    .responseInfo
-                    ?.loadedAdapterResponseInfo
-                    ?.adSourceName,
+        size: AdSize.banner,
+        request: const AdRequest(),
+        listener: BannerAdListener(
+          onAdLoaded: onLoaded,
+          onAdFailedToLoad: onFailed,
+          onAdClicked: (ad) =>
+              onCallback?.call(AdClickedCallback(ad, _networkName(ad))),
+          onAdImpression: (ad) =>
+              onCallback?.call(AdImpressionCallback(ad, _networkName(ad))),
+          onPaidEvent: (ad, valueMicros, precision, currencyCode) {
+            onCallback?.call(
+              AdPaidCallback(
+                ad,
+                valueMicros,
+                currencyCode,
+                _networkName(ad),
+                estimatedRevenue: 0,
               ),
             );
-            return;
-          }
-          if (onLateAdLoaded != null) {
-            onLateAdLoaded(bannerAd, type, unit.id);
-          } else {
-            disposeAd();
-          }
-        },
-        onAdFailedToLoad: (ad, error) {
-          _logger.v(
-            '❌ [adapter_load] failed: source=${source.name} type=${type.name} '
-            'placement=${placement.name} id=${unit.id} code=${error.code} '
-            'message=${error.message}',
-          );
-          disposeAd();
-          if (!completer.isCompleted) {
-            completer.complete(
-              AdLoadResult.failure(type: type, adUnitId: unit.id, error: error),
-            );
-          }
-        },
-        onAdClicked: (ad) {
-          onCallback?.call(
-            AdClickedCallback(
-              ad,
-              ad.responseInfo?.loadedAdapterResponseInfo?.adSourceName,
-            ),
-          );
-        },
-        onAdImpression: (ad) {
-          onCallback?.call(
-            AdImpressionCallback(
-              ad,
-              ad.responseInfo?.loadedAdapterResponseInfo?.adSourceName,
-            ),
-          );
-        },
-        onPaidEvent: (ad, valueMicros, precision, currencyCode) {
-          onCallback?.call(
-            AdPaidCallback(
-              ad,
-              valueMicros,
-              currencyCode,
-              ad.responseInfo?.loadedAdapterResponseInfo?.adSourceName,
-              estimatedRevenue: 0,
-            ),
-          );
-        },
+          },
+        ),
       ),
     );
-    final removeCancellationListener = cancellationToken?.addListener(() {
-      if (!completer.isCompleted) {
-        completer.complete(
-          AdLoadResult.failure(
-            type: type,
-            adUnitId: unit.id,
-            error: 'cancelled',
-          ),
-        );
-        disposeAd();
-      }
-    });
-
-    try {
-      await ad.load();
-    } catch (e) {
-      _logger.v(
-        '❌ [adapter_load] failed: source=${source.name} type=${type.name} '
-        'id=${unit.id} error=$e',
-      );
-      disposeAd();
-      if (!completer.isCompleted) {
-        completer.complete(
-          AdLoadResult.failure(type: type, adUnitId: unit.id, error: e),
-        );
-      }
-    }
-
-    return completer.future.whenComplete(() {
-      timer.cancel();
-      removeCancellationListener?.call();
-    });
   }
 
   @override
@@ -766,6 +589,90 @@ class AdmobBannerAdapter implements InlineAdAdapter {
       ad.dispose();
     }
   }
+}
+
+Future<AdLoadResult<Object>> _loadInlineAd({
+  required PlacementType placement,
+  required AdUnitConfig unit,
+  required AdType type,
+  required Duration timeout,
+  required AppLogger logger,
+  required CancellationToken? cancellationToken,
+  required void Function(Object ad, AdType type, String adUnitId)?
+  onLateAdLoaded,
+  required AdWithView Function(
+    void Function(Ad ad) onLoaded,
+    void Function(Ad ad, LoadAdError error) onFailed,
+  )
+  createAd,
+}) async {
+  AdLoadResult<Object> failure(Object error) =>
+      AdLoadResult.failure(type: type, adUnitId: unit.id, error: error);
+  if (cancellationToken?.isCancelled ?? false) return failure('cancelled');
+
+  final result = Completer<AdLoadResult<Object>>();
+  var disposed = false;
+  void disposeAd(Ad ad) {
+    if (disposed) return;
+    disposed = true;
+    unawaited(ad.dispose());
+  }
+
+  final ad = createAd(
+    (loaded) {
+      if (disposed) return;
+      if (!result.isCompleted) {
+        result.complete(
+          AdLoadResult.success(
+            ad: loaded,
+            type: type,
+            adUnitId: unit.id,
+            network: _networkName(loaded),
+          ),
+        );
+      } else if (onLateAdLoaded != null) {
+        onLateAdLoaded(loaded, type, unit.id);
+      } else {
+        disposeAd(loaded);
+      }
+    },
+    (failed, error) {
+      logger.v(
+        '❌ [adapter_load] failed: source=admob type=${type.name} '
+        'placement=${placement.name} id=${unit.id} code=${error.code} message=${error.message}',
+      );
+      disposeAd(failed);
+      if (!result.isCompleted) result.complete(failure(error));
+    },
+  );
+
+  final timer = Timer(timeout, () {
+    if (result.isCompleted) return;
+    logger.v(
+      '❌ [adapter_load] timeout: source=admob type=${type.name} '
+      'placement=${placement.name} id=${unit.id} timeout=${timeout.inSeconds}s',
+    );
+    result.complete(failure(TimeoutException('${type.name} ad load timeout')));
+  });
+  final removeCancellationListener = cancellationToken?.addListener(() {
+    if (result.isCompleted) return;
+    result.complete(failure('cancelled'));
+    disposeAd(ad);
+  });
+  try {
+    await ad.load();
+  } catch (error) {
+    logger.v(
+      '❌ [adapter_load] failed: source=admob type=${type.name} id=${unit.id} error=$error',
+    );
+    disposeAd(ad);
+    if (!result.isCompleted) result.complete(failure(error));
+  }
+
+  return result.future.whenComplete(() {
+    timer.cancel();
+    removeCancellationListener?.call();
+  });
 }
 
 class NativeAdView extends StatelessWidget {

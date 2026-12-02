@@ -1341,6 +1341,7 @@ class AdPresenter {
     final adConfig = await _configRepo.getConfig();
     final sequencePlacements = adConfig.commonPlacements
         .where(adConfig.hasPlacement)
+        .toSet()
         .take(2)
         .toList();
     if (sequencePlacements.length < 2) {

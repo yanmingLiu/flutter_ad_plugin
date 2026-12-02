@@ -1,186 +1,112 @@
 import 'platform_test_config.dart';
 
-Map<String, dynamic> get localAdConfig {
-  final platform = selectedPlatformTestConfig;
-  if (platform.platform == AdTestPlatform.pangle) {
-    return _pangleAdConfig(platform);
-  }
-  if (platform.platform == AdTestPlatform.cloudx) {
-    return _cloudxAdConfig(platform);
-  }
-  final source = platform.source;
-  final rewardedType = platform.platform == AdTestPlatform.admob
-      ? 'rewarded_interstitial'
-      : 'rewarded';
+Map<String, dynamic> get localAdConfig => businessAdConfig();
+
+Map<String, dynamic> businessAdConfig({bool includePangle = true}) {
+  final admob = platformTestConfig(AdTestPlatform.admob);
+  final pangle = platformTestConfig(AdTestPlatform.pangle);
+  final hasPangle = includePangle && pangle.missingTestValues.isEmpty;
+
   return {
-    'ad_cd': 0,
+    'ad_cd': 10,
     'load_timeout': 7,
     'rewarded_load_timeout': 20,
     'common_placements': ['behavior', 'behavior2'],
     'high_value_placement': 'level_h',
     'open': [
-      {'source': source, 'weight': 4, 'type': 'open', 'id': platform.openId},
-      {
-        'source': source,
-        'weight': 3,
-        'type': 'interstitial',
-        'ad_id': platform.interstitialId,
-      },
-      {
-        'source': source,
-        'weight': 2,
-        'type': 'rewarded',
-        'ad_id': platform.rewardedId,
-      },
-      {
-        'source': source,
-        'weight': 1,
-        'type': 'native',
-        'ad_id': platform.nativeId,
-      },
+      if (hasPangle) _unit(pangle, 'open', pangle.openId, 4),
+      _unit(admob, 'open', admob.openId, 3),
+      _unit(admob, 'interstitial', admob.interstitialId, 2),
+      _unit(admob, 'native', admob.nativeId, 1),
     ],
     'home': [
-      {
-        'source': source,
-        'weight': 1,
-        'type': 'native',
-        'id': platform.nativeId,
-        'template_type': 'medium',
-      },
+      {..._unit(admob, 'native', admob.nativeId, 1), 'template_type': 'medium'},
     ],
     'behavior': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'interstitial',
-        'ad_id': platform.interstitialId,
-      },
+      _unit(admob, 'interstitial', admob.interstitialId, 2),
+      if (hasPangle) _unit(pangle, 'interstitial', pangle.interstitialId, 1),
     ],
-    'behavior2': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'native',
-        'ad_id': platform.nativeId,
-      },
-    ],
+    'behavior2': [_unit(admob, 'native', admob.nativeId, 1)],
     'level_h': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': rewardedType,
-        'ad_id': platform.rewardedInterstitialId,
-      },
+      if (hasPangle) _unit(pangle, 'rewarded', pangle.rewardedId, 2),
+      _unit(admob, 'rewarded_interstitial', admob.rewardedInterstitialId, 1),
     ],
     'play_middle': [
+      if (hasPangle) _unit(pangle, 'interstitial', pangle.interstitialId, 3),
+      _unit(admob, 'interstitial', admob.interstitialId, 2),
       {
-        'ad_source': source,
-        'ad_weight': 2,
-        'ad_type': 'interstitial',
-        'ad_id': platform.interstitialId,
-      },
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'double_native',
-        'ad_id': platform.nativeId,
-        'ad_id2': platform.nativeVideoId,
+        ..._unit(admob, 'double_native', admob.nativeId, 1),
+        'ad_id2': admob.nativeVideoId,
       },
     ],
     'bottom_banner': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'banner',
-        'ad_id': platform.bannerId,
-        'banner_mode': 'global',
-      },
+      {..._unit(admob, 'banner', admob.bannerId, 1), 'banner_mode': 'global'},
     ],
     'article_inline_banner': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'banner',
-        'ad_id': platform.bannerId,
-        'banner_mode': 'inline',
-      },
+      {..._unit(admob, 'banner', admob.bannerId, 1), 'banner_mode': 'inline'},
     ],
   };
 }
 
-Map<String, dynamic> _pangleAdConfig(PlatformTestConfig platform) {
-  final source = platform.source;
-  return {
-    'ad_cd': 0,
-    'load_timeout': 7,
-    'rewarded_load_timeout': 20,
-    'common_placements': ['behavior'],
-    'high_value_placement': 'level_h',
-    'open': [
-      {'source': source, 'weight': 4, 'type': 'open', 'id': platform.openId},
-      {
-        'source': source,
-        'weight': 3,
-        'type': 'interstitial',
-        'ad_id': platform.interstitialId,
-      },
-      {
-        'source': source,
-        'weight': 2,
-        'type': 'rewarded',
-        'ad_id': platform.rewardedId,
-      },
-    ],
-    'behavior': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'interstitial',
-        'ad_id': platform.interstitialId,
-      },
-    ],
-    'level_h': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'rewarded',
-        'ad_id': platform.rewardedId,
-      },
-    ],
-    'play_middle': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'interstitial',
-        'ad_id': platform.interstitialId,
-      },
-    ],
+Map<String, dynamic> _unit(
+  PlatformTestConfig config,
+  String type,
+  String id,
+  int weight,
+) => {'source': config.source, 'weight': weight, 'type': type, 'id': id};
+
+enum TestAdFormat {
+  open('开屏'),
+  interstitial('插屏'),
+  rewarded('激励视频'),
+  rewardedInterstitial('激励插屏', 'rewarded_interstitial'),
+  native('原生'),
+  nativeVideo('原生视频', 'native'),
+  banner('横幅');
+
+  const TestAdFormat(this.label, [this.configType]);
+
+  final String label;
+  final String? configType;
+
+  bool get isNative => this == native || this == nativeVideo;
+
+  String unitId(PlatformTestConfig config) => switch (this) {
+    open => config.openId,
+    interstitial => config.interstitialId,
+    rewarded => config.rewardedId,
+    rewardedInterstitial => config.rewardedInterstitialId,
+    native => config.nativeId,
+    nativeVideo => config.nativeVideoId,
+    banner => config.bannerId,
   };
 }
 
-Map<String, dynamic> _cloudxAdConfig(PlatformTestConfig platform) {
-  final source = platform.source;
-  return {
-    'ad_cd': 0,
-    'load_timeout': 7,
-    'rewarded_load_timeout': 20,
-    'common_placements': ['behavior'],
-    'high_value_placement': 'level_h',
-    'behavior': [
+List<TestAdFormat> testFormats(AdTestPlatform platform) => switch (platform) {
+  AdTestPlatform.admob => TestAdFormat.values,
+  AdTestPlatform.pangle => const [
+    TestAdFormat.open,
+    TestAdFormat.interstitial,
+    TestAdFormat.rewarded,
+  ],
+  _ => const [],
+};
+
+Map<String, dynamic> singlePlatformAdConfig(PlatformTestConfig config) => {
+  'ad_cd': 0,
+  'load_timeout': 7,
+  'rewarded_load_timeout': 20,
+  for (final format in testFormats(config.platform))
+    format.name: [
       {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'interstitial',
-        'ad_id': platform.interstitialId,
+        ..._unit(
+          config,
+          format.configType ?? format.name,
+          format.unitId(config),
+          1,
+        ),
+        if (format == TestAdFormat.banner) 'banner_mode': 'inline',
+        if (format.isNative) 'template_type': 'medium',
       },
     ],
-    'level_h': [
-      {
-        'ad_source': source,
-        'ad_weight': 1,
-        'ad_type': 'rewarded',
-        'ad_id': platform.rewardedId,
-      },
-    ],
-  };
-}
+};

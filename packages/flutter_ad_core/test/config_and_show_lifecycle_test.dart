@@ -183,7 +183,10 @@ void main() {
   test(
     'sequence owns both rounds and retains first round cooldown on second failure',
     () async {
-      await plugin.updateConfig(config('A', cooldown: 30));
+      await plugin.updateConfig({
+        ...config('A', cooldown: 30),
+        'common_placements': ['behavior', 'behavior', 'behavior2'],
+      });
       final loads = plugin.preloadPlacements([
         'behavior',
         'behavior2',

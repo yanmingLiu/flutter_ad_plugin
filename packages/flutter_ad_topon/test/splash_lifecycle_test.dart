@@ -7,6 +7,66 @@ void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
+    'TopOn releases native resources only for the placement owner',
+    () async {
+      final hub = TopOnEventHub();
+      addTearDown(hub.dispose);
+      final messenger = binding.defaultBinaryMessenger;
+      const channel = AnythinkSdk.channel;
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return call.method == 'removeNativeAd' ? true : '';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      TopOnBannerHandle banner() =>
+          TopOnBannerHandle(placementId: 'shared', extraMap: {}, size: {});
+      final owner = banner();
+      final duplicate = banner();
+      final native = TopOnNativeHandle(
+        placementId: 'shared',
+        extraMap: {},
+        isAdaptiveHeight: false,
+      );
+
+      expect(hub.registerBanner(owner), isTrue);
+      expect(hub.registerBanner(duplicate), isFalse);
+      expect(hub.registerNative(native), isFalse);
+      hub.releaseBanner(duplicate);
+      expect(calls, isEmpty);
+
+      hub.releaseBanner(owner);
+      expect(calls.single.method, 'removeBannerAd');
+      expect(hub.registerNative(native), isTrue);
+      hub.releaseNative(native);
+      expect(calls.last.method, 'removeNativeAd');
+    },
+  );
+
+  test('TopOn debugger forwards the key through its native plugin', () async {
+    final platform = TopOnPlatform(
+      appId: 'test-app',
+      appKey: 'test-key',
+      debugKey: ' debug-key ',
+    );
+    addTearDown(platform.dispose);
+    final messenger = binding.defaultBinaryMessenger;
+    const channel = MethodChannel('flutter_ad_topon/debugger');
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await platform.showDebugger();
+
+    expect(calls.single.method, 'open');
+    expect(calls.single.arguments, 'debug-key');
+  });
+
+  test(
     'TopOn finishes splash on didClose and reports event networks',
     () async {
       final hub = TopOnEventHub()..install();
@@ -28,7 +88,7 @@ void main() {
             MethodCall('SplashCall', {
               'callbackName': event,
               'placementID': 'splash',
-              'extraDic': {if (network != null) 'network_name': network},
+              'extraDic': {'network_name': ?network},
             }),
           ),
           (_) {},

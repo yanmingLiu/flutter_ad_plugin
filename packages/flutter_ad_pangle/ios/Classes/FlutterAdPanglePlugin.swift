@@ -209,65 +209,44 @@ public final class FlutterAdPanglePlugin: NSObject, FlutterPlugin, FlutterStream
     }
     let timeoutMs = (args["timeoutMs"] as? NSNumber)?.intValue
 
+    guard ["open", "interstitial", "rewarded"].contains(adType) else {
+      result(FlutterError(code: "UNSUPPORTED_AD_TYPE", message: "Unsupported adType: \(adType)", details: nil))
+      return
+    }
+
     runOnMain { [self] in
       self.cancelledLoadHandles.remove(adHandle)
       self.disposeEntry(forHandle: adHandle)
+      self.inFlightLoadHandles.insert(adHandle)
       var didComplete = false
+
+      let complete: (AnyObject?, Error?) -> Void = { [weak self] ad, error in
+        DispatchQueue.main.async {
+          guard !didComplete else { return }
+          didComplete = true
+          self?.finishLoad(
+            adHandle: adHandle, adType: adType, slotId: slotId, ad: ad, error: error,
+            onResult: result
+          )
+        }
+      }
 
       switch adType {
       case "open":
-        self.inFlightLoadHandles.insert(adHandle)
         let request = PAGAppOpenRequest()
         let effectiveMs = max(timeoutMs ?? Self.minAppOpenTimeoutMs, Self.minAppOpenTimeoutMs)
         request.timeout = TimeInterval(effectiveMs) / 1000.0
-        PAGLAppOpenAd.load(withSlotID: slotId, request: request) { [weak self] ad, error in
-          self?.finishLoad(
-            adHandle: adHandle,
-            adType: adType,
-            slotId: slotId,
-            ad: ad,
-            error: error,
-            onResult: { payload in
-              guard !didComplete else { return }
-              didComplete = true
-              result(payload)
-            }
-          )
+        PAGLAppOpenAd.load(withSlotID: slotId, request: request) { ad, error in
+          complete(ad, error)
         }
       case "interstitial":
-        self.inFlightLoadHandles.insert(adHandle)
-        PAGLInterstitialAd.load(withSlotID: slotId, request: PAGInterstitialRequest()) { [weak self] ad, error in
-          self?.finishLoad(
-            adHandle: adHandle,
-            adType: adType,
-            slotId: slotId,
-            ad: ad,
-            error: error,
-            onResult: { payload in
-              guard !didComplete else { return }
-              didComplete = true
-              result(payload)
-            }
-          )
-        }
-      case "rewarded":
-        self.inFlightLoadHandles.insert(adHandle)
-        PAGRewardedAd.load(withSlotID: slotId, request: PAGRewardedRequest()) { [weak self] ad, error in
-          self?.finishLoad(
-            adHandle: adHandle,
-            adType: adType,
-            slotId: slotId,
-            ad: ad,
-            error: error,
-            onResult: { payload in
-              guard !didComplete else { return }
-              didComplete = true
-              result(payload)
-            }
-          )
+        PAGLInterstitialAd.load(withSlotID: slotId, request: PAGInterstitialRequest()) { ad, error in
+          complete(ad, error)
         }
       default:
-        result(FlutterError(code: "UNSUPPORTED_AD_TYPE", message: "Unsupported adType: \(adType)", details: nil))
+        PAGRewardedAd.load(withSlotID: slotId, request: PAGRewardedRequest()) { ad, error in
+          complete(ad, error)
+        }
       }
     }
   }
@@ -280,46 +259,44 @@ public final class FlutterAdPanglePlugin: NSObject, FlutterPlugin, FlutterStream
     error: Error?,
     onResult: @escaping (Any?) -> Void
   ) {
-    DispatchQueue.main.async {
-      self.inFlightLoadHandles.remove(adHandle)
-      let wasCancelled = self.cancelledLoadHandles.remove(adHandle) != nil
-      if wasCancelled {
-        onResult(FlutterError(code: "CANCELLED", message: "Ad load was disposed before completion", details: nil))
-        return
-      }
-      if let error = error as NSError? {
-        onResult(
-          FlutterError(
-            code: "\(error.code)",
-            message: error.localizedDescription,
-            details: ["domain": error.domain]
-          )
-        )
-        return
-      }
-      guard let ad = ad else {
-        onResult(FlutterError(code: "LOAD_FAILED", message: "Ad object is nil", details: nil))
-        return
-      }
-
-      let ecpmInfo = PAGMediationBridge.winEcpm(forAd: ad)
-      let ecpmDict = PAGMediationBridge.dictionary(from: ecpmInfo)
-      let initialNetwork = self.normalizedNonEmpty(ecpmDict["network"] as? String)
-
-      let proxy = AdDelegateProxy(adHandle: adHandle, plugin: self)
-      self.attachDelegate(proxy, to: ad, adType: adType)
-      let entry = AdEntry(
-        adHandle: adHandle,
-        adType: adType,
-        slotId: slotId,
-        ad: ad,
-        delegateProxy: proxy,
-        network: initialNetwork
-      )
-      self.entries[adHandle] = entry
-
-      onResult(ecpmDict)
+    self.inFlightLoadHandles.remove(adHandle)
+    let wasCancelled = self.cancelledLoadHandles.remove(adHandle) != nil
+    if wasCancelled {
+      onResult(FlutterError(code: "CANCELLED", message: "Ad load was disposed before completion", details: nil))
+      return
     }
+    if let error = error as NSError? {
+      onResult(
+        FlutterError(
+          code: "\(error.code)",
+          message: error.localizedDescription,
+          details: ["domain": error.domain]
+        )
+      )
+      return
+    }
+    guard let ad = ad else {
+      onResult(FlutterError(code: "LOAD_FAILED", message: "Ad object is nil", details: nil))
+      return
+    }
+
+    let ecpmInfo = PAGMediationBridge.winEcpm(forAd: ad)
+    let ecpmDict = PAGMediationBridge.dictionary(from: ecpmInfo)
+    let initialNetwork = self.normalizedNonEmpty(ecpmDict["network"] as? String)
+
+    let proxy = AdDelegateProxy(adHandle: adHandle, plugin: self)
+    self.attachDelegate(proxy, to: ad, adType: adType)
+    let entry = AdEntry(
+      adHandle: adHandle,
+      adType: adType,
+      slotId: slotId,
+      ad: ad,
+      delegateProxy: proxy,
+      network: initialNetwork
+    )
+    self.entries[adHandle] = entry
+
+    onResult(ecpmDict)
   }
 
   private func handleIsReady(args: [String: Any], result: @escaping FlutterResult) {

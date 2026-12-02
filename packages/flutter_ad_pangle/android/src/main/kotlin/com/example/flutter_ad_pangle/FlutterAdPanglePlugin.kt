@@ -245,86 +245,70 @@ class FlutterAdPanglePlugin :
             cleanupHandle(adHandle)
             loadingTokens[adHandle] = loadToken
 
-            when (adType) {
-                "open" -> {
-                    val request = PAGAppOpenRequest(activity).apply {
-                        timeout = maxOf(timeoutMs, MIN_APP_OPEN_TIMEOUT_MS)
+            fun fail(error: PAGErrorModel?) {
+                handleLoadFailure(adHandle, currentGen, loadToken, error, result)
+            }
+
+            fun loaded(entry: LoadedAdEntry?) {
+                if (entry == null) {
+                    fail(null)
+                    return
+                }
+                handleLoadSuccess(entry, currentGen, loadToken, result)
+            }
+
+            try {
+                when (adType) {
+                    "open" -> {
+                        val request = PAGAppOpenRequest(activity).apply {
+                            timeout = maxOf(timeoutMs, MIN_APP_OPEN_TIMEOUT_MS)
+                        }
+                        PAGAppOpenAd.loadAd(
+                            slotId,
+                            request,
+                            object : PAGAppOpenAdLoadCallback {
+                                override fun onError(error: PAGErrorModel) = fail(error)
+
+                                override fun onAdLoaded(ad: PAGAppOpenAd?) {
+                                    loaded(ad?.let { LoadedAdEntry.AppOpen(adHandle, slotId, it) })
+                                }
+                            },
+                        )
                     }
-                    PAGAppOpenAd.loadAd(
-                        slotId,
-                        request,
-                        object : PAGAppOpenAdLoadCallback {
-                            override fun onError(error: PAGErrorModel) {
-                                handleLoadFailure(adHandle, currentGen, loadToken, error, result)
-                            }
 
-                            override fun onAdLoaded(ad: PAGAppOpenAd?) {
-                                if (ad == null) {
-                                    handleLoadFailure(adHandle, currentGen, loadToken, null, result)
-                                    return
+                    "interstitial" -> {
+                        val request = PAGInterstitialRequest(activity)
+                        PAGInterstitialAd.loadAd(
+                            slotId,
+                            request,
+                            object : PAGInterstitialAdLoadCallback {
+                                override fun onError(error: PAGErrorModel) = fail(error)
+
+                                override fun onAdLoaded(ad: PAGInterstitialAd?) {
+                                    loaded(ad?.let { LoadedAdEntry.Interstitial(adHandle, slotId, it) })
                                 }
-                                handleLoadSuccess(
-                                    LoadedAdEntry.AppOpen(adHandle, slotId, ad),
-                                    currentGen,
-                                    loadToken,
-                                    result,
-                                )
-                            }
-                        },
-                    )
-                }
+                            },
+                        )
+                    }
 
-                "interstitial" -> {
-                    val request = PAGInterstitialRequest(activity)
-                    PAGInterstitialAd.loadAd(
-                        slotId,
-                        request,
-                        object : PAGInterstitialAdLoadCallback {
-                            override fun onError(error: PAGErrorModel) {
-                                handleLoadFailure(adHandle, currentGen, loadToken, error, result)
-                            }
+                    "rewarded" -> {
+                        val request = PAGRewardedRequest(activity)
+                        PAGRewardedAd.loadAd(
+                            slotId,
+                            request,
+                            object : PAGRewardedAdLoadCallback {
+                                override fun onError(error: PAGErrorModel) = fail(error)
 
-                            override fun onAdLoaded(ad: PAGInterstitialAd?) {
-                                if (ad == null) {
-                                    handleLoadFailure(adHandle, currentGen, loadToken, null, result)
-                                    return
+                                override fun onAdLoaded(ad: PAGRewardedAd?) {
+                                    loaded(ad?.let { LoadedAdEntry.Rewarded(adHandle, slotId, it) })
                                 }
-                                handleLoadSuccess(
-                                    LoadedAdEntry.Interstitial(adHandle, slotId, ad),
-                                    currentGen,
-                                    loadToken,
-                                    result,
-                                )
-                            }
-                        },
-                    )
+                            },
+                        )
+                    }
                 }
-
-                "rewarded" -> {
-                    val request = PAGRewardedRequest(activity)
-                    PAGRewardedAd.loadAd(
-                        slotId,
-                        request,
-                        object : PAGRewardedAdLoadCallback {
-                            override fun onError(error: PAGErrorModel) {
-                                handleLoadFailure(adHandle, currentGen, loadToken, error, result)
-                            }
-
-                            override fun onAdLoaded(ad: PAGRewardedAd?) {
-                                if (ad == null) {
-                                    handleLoadFailure(adHandle, currentGen, loadToken, null, result)
-                                    return
-                                }
-                                handleLoadSuccess(
-                                    LoadedAdEntry.Rewarded(adHandle, slotId, ad),
-                                    currentGen,
-                                    loadToken,
-                                    result,
-                                )
-                            }
-                        },
-                    )
-                }
+            } catch (error: Exception) {
+                if (loadingTokens[adHandle] == loadToken) loadingTokens.remove(adHandle)
+                result.error("LOAD_FAILED", error.message ?: "Failed to load Pangle ad", null)
             }
         }
     }
@@ -408,83 +392,89 @@ class FlutterAdPanglePlugin :
             }
 
             entry.shown = true
-            val showGen = generation.get()
-            when (entry) {
-                is LoadedAdEntry.AppOpen -> {
-                    entry.ad.setAdInteractionCallback(
-                        object : PAGAppOpenAdInteractionCallback() {
-                            override fun onAdShowed() =
-                                emitLifecycleEvent(adHandle, showGen, "showed")
-
-                            override fun onAdClicked() =
-                                emitLifecycleEvent(adHandle, showGen, "clicked")
-
-                            override fun onAdDismissed() =
-                                handleDismissed(adHandle, showGen)
-
-                            override fun onAdShowFailed(error: PAGErrorModel) =
-                                handleShowFailed(adHandle, showGen, error)
-
-                            override fun onAdReturnRevenue(info: PAGAdEcpmInfo?) =
-                                emitPaidEvent(adHandle, showGen, info)
-                        },
-                    )
-                    entry.ad.show(activity)
-                }
-
-                is LoadedAdEntry.Interstitial -> {
-                    entry.ad.setAdInteractionCallback(
-                        object : PAGInterstitialAdInteractionCallback() {
-                            override fun onAdShowed() =
-                                emitLifecycleEvent(adHandle, showGen, "showed")
-
-                            override fun onAdClicked() =
-                                emitLifecycleEvent(adHandle, showGen, "clicked")
-
-                            override fun onAdDismissed() =
-                                handleDismissed(adHandle, showGen)
-
-                            override fun onAdShowFailed(error: PAGErrorModel) =
-                                handleShowFailed(adHandle, showGen, error)
-
-                            override fun onAdReturnRevenue(info: PAGAdEcpmInfo?) =
-                                emitPaidEvent(adHandle, showGen, info)
-                        },
-                    )
-                    entry.ad.show(activity)
-                }
-
-                is LoadedAdEntry.Rewarded -> {
-                    entry.ad.setAdInteractionCallback(
-                        object : PAGRewardedAdInteractionCallback() {
-                            override fun onAdShowed() =
-                                emitLifecycleEvent(adHandle, showGen, "showed")
-
-                            override fun onAdClicked() =
-                                emitLifecycleEvent(adHandle, showGen, "clicked")
-
-                            override fun onAdDismissed() =
-                                handleDismissed(adHandle, showGen)
-
-                            override fun onAdShowFailed(error: PAGErrorModel) =
-                                handleShowFailed(adHandle, showGen, error)
-
-                            override fun onUserEarnedReward(rewardItem: PAGRewardItem?) {
-                                emitRewardedEvent(adHandle, showGen, rewardItem)
-                            }
-
-                            override fun onUserEarnedRewardFail(error: PAGErrorModel) {
-                                emitRewardFailedEvent(adHandle, showGen, error)
-                            }
-
-                            override fun onAdReturnRevenue(info: PAGAdEcpmInfo?) =
-                                emitPaidEvent(adHandle, showGen, info)
-                        },
-                    )
-                    entry.ad.show(activity)
-                }
+            try {
+                presentAd(entry, activity, PresentationEvents(adHandle, generation.get()))
+                result.success(true)
+            } catch (error: Exception) {
+                if (adEntries[adHandle] === entry) cleanupHandle(adHandle)
+                result.error("SHOW_FAILED", error.message ?: "Failed to show Pangle ad", null)
             }
-            result.success(true)
+        }
+    }
+
+    private inner class PresentationEvents(
+        private val adHandle: String,
+        private val generation: Long,
+    ) {
+        fun showed() = emitLifecycleEvent(adHandle, generation, "showed")
+        fun clicked() = emitLifecycleEvent(adHandle, generation, "clicked")
+        fun dismissed() = handleDismissed(adHandle, generation)
+        fun failed(error: PAGErrorModel) = handleShowFailed(adHandle, generation, error)
+        fun paid(info: PAGAdEcpmInfo?) = emitPaidEvent(adHandle, generation, info)
+        fun rewarded(item: PAGRewardItem?) = emitRewardedEvent(adHandle, generation, item)
+        fun rewardFailed(error: PAGErrorModel) = emitRewardFailedEvent(adHandle, generation, error)
+    }
+
+    private fun presentAd(entry: LoadedAdEntry, activity: Activity, events: PresentationEvents) {
+        when (entry) {
+            is LoadedAdEntry.AppOpen -> {
+                entry.ad.setAdInteractionCallback(
+                    object : PAGAppOpenAdInteractionCallback() {
+                        override fun onAdShowed() = events.showed()
+
+                        override fun onAdClicked() = events.clicked()
+
+                        override fun onAdDismissed() = events.dismissed()
+
+                        override fun onAdShowFailed(error: PAGErrorModel) = events.failed(error)
+
+                        override fun onAdReturnRevenue(info: PAGAdEcpmInfo?) = events.paid(info)
+                    },
+                )
+                entry.ad.show(activity)
+            }
+
+            is LoadedAdEntry.Interstitial -> {
+                entry.ad.setAdInteractionCallback(
+                    object : PAGInterstitialAdInteractionCallback() {
+                        override fun onAdShowed() = events.showed()
+
+                        override fun onAdClicked() = events.clicked()
+
+                        override fun onAdDismissed() = events.dismissed()
+
+                        override fun onAdShowFailed(error: PAGErrorModel) = events.failed(error)
+
+                        override fun onAdReturnRevenue(info: PAGAdEcpmInfo?) = events.paid(info)
+                    },
+                )
+                entry.ad.show(activity)
+            }
+
+            is LoadedAdEntry.Rewarded -> {
+                entry.ad.setAdInteractionCallback(
+                    object : PAGRewardedAdInteractionCallback() {
+                        override fun onAdShowed() = events.showed()
+
+                        override fun onAdClicked() = events.clicked()
+
+                        override fun onAdDismissed() = events.dismissed()
+
+                        override fun onAdShowFailed(error: PAGErrorModel) = events.failed(error)
+
+                        override fun onUserEarnedReward(rewardItem: PAGRewardItem?) {
+                            events.rewarded(rewardItem)
+                        }
+
+                        override fun onUserEarnedRewardFail(error: PAGErrorModel) {
+                            events.rewardFailed(error)
+                        }
+
+                        override fun onAdReturnRevenue(info: PAGAdEcpmInfo?) = events.paid(info)
+                    },
+                )
+                entry.ad.show(activity)
+            }
         }
     }
 

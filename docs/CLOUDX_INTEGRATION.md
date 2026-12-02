@@ -25,7 +25,7 @@
 |---|---|
 | `flutter_ad_cloudx` | `0.2.2` |
 | `cloudx_flutter` | `^3.13.0`（已核验 `3.13.0`） |
-| iOS `CloudXCore` | `3.13.0`（`cloudx_flutter` 声明 `~> 3.13.0`；Example 显式 pin `3.13.0`） |
+| iOS `CloudXCore` | `3.13.0`（`cloudx_flutter` 声明 `~> 3.13.0`；Example 锁文件解析为 `3.13.0`） |
 | Android `io.cloudx:sdk` | `4.13.0`（由 `cloudx_flutter` 带入） |
 | Dart / Flutter | Dart `>=2.17.1 <4.0.0`；Flutter `>=3.0.0`（本仓库要求 `^3.10.0` / Flutter `>=3.24.0`） |
 | Android 构建 | `compileSdk 36`、`minSdk 23`、Kotlin ≥ 2.1（Example 使用 2.2.20） |

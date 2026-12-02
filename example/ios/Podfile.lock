@@ -13,156 +13,37 @@ PODS:
     - AppLovinSDK (= 13.6.3)
     - Flutter
   - AppLovinSDK (13.6.3)
-  - BigoADS (6.1.0)
   - cloudx_flutter (3.13.0):
     - CloudXCore (~> 3.13.0)
     - Flutter
   - CloudXCore (3.13.0)
   - Flutter (1.0.0)
-  - flutter_ad_pangle (0.2.2):
+  - flutter_ad_pangle (0.3.0):
     - Ads-Global-M (= 8.5.6.2)
     - Flutter
-  - Fyber_Marketplace_SDK (8.5.0)
-  - InMobiSDK (11.5.0)
-  - IronSourceSDK/Ads (9.6.1.0)
-  - MintegralAdSDK/All (8.1.7):
-    - MintegralAdSDK/BannerAd
-    - MintegralAdSDK/BidNativeAd
-    - MintegralAdSDK/InterstitialVideoAd
-    - MintegralAdSDK/NativeAd
-    - MintegralAdSDK/NativeAdvancedAd
-    - MintegralAdSDK/NewInterstitialAd
-    - MintegralAdSDK/RewardVideoAd
-    - MintegralAdSDK/SplashAd
-  - MintegralAdSDK/BannerAd (8.1.7):
-    - MintegralAdSDK/NativeAd
-  - MintegralAdSDK/BidNativeAd (8.1.7):
-    - MintegralAdSDK/NativeAd
-  - MintegralAdSDK/InterstitialVideoAd (8.1.7):
-    - MintegralAdSDK/NativeAd
-  - MintegralAdSDK/NativeAd (8.1.7)
-  - MintegralAdSDK/NativeAdvancedAd (8.1.7):
-    - MintegralAdSDK/NativeAd
-  - MintegralAdSDK/NewInterstitialAd (8.1.7):
-    - MintegralAdSDK/InterstitialVideoAd
-    - MintegralAdSDK/NativeAd
-  - MintegralAdSDK/RewardVideoAd (8.1.7):
-    - MintegralAdSDK/NativeAd
-  - MintegralAdSDK/SplashAd (8.1.7):
-    - MintegralAdSDK/NativeAd
-  - MolocoSDKiOS (4.12.0)
-  - PAGMAppLovinAdapter (13.6.3.0):
-    - PAGMAppLovinAdapter/Standard (= 13.6.3.0)
-  - PAGMAppLovinAdapter/Adapter (13.6.3.0)
-  - PAGMAppLovinAdapter/Standard (13.6.3.0):
-    - AppLovinSDK (= 13.6.3)
-    - PAGMAppLovinAdapter/Adapter
-  - PAGMBigoAdapter (6.1.0.0):
-    - PAGMBigoAdapter/Standard (= 6.1.0.0)
-  - PAGMBigoAdapter/Adapter (6.1.0.0)
-  - PAGMBigoAdapter/Standard (6.1.0.0):
-    - BigoADS (= 6.1.0)
-    - PAGMBigoAdapter/Adapter
-  - PAGMDTExchangeAdapter (8.5.0.0):
-    - PAGMDTExchangeAdapter/Adapter (= 8.5.0.0)
-    - PAGMDTExchangeAdapter/Custom (= 8.5.0.0)
-    - PAGMDTExchangeAdapter/Standard (= 8.5.0.0)
-  - PAGMDTExchangeAdapter/Adapter (8.5.0.0)
-  - PAGMDTExchangeAdapter/Custom (8.5.0.0):
-    - PAGMDTExchangeAdapter/Adapter
-  - PAGMDTExchangeAdapter/Standard (8.5.0.0):
-    - Fyber_Marketplace_SDK (= 8.5.0)
-    - PAGMDTExchangeAdapter/Adapter
-  - PAGMInMobiAdapter (11.5.0.0):
-    - PAGMInMobiAdapter/Standard (= 11.5.0.0)
-  - PAGMInMobiAdapter/Adapter (11.5.0.0)
-  - PAGMInMobiAdapter/Standard (11.5.0.0):
-    - InMobiSDK (= 11.5.0)
-    - PAGMInMobiAdapter/Adapter
-  - PAGMIronSourceAdapter (9.6.1.0):
-    - PAGMIronSourceAdapter/Standard (= 9.6.1.0)
-  - PAGMIronSourceAdapter/Adapter (9.6.1.0)
-  - PAGMIronSourceAdapter/Standard (9.6.1.0):
-    - IronSourceSDK/Ads (= 9.6.1.0)
-    - PAGMIronSourceAdapter/Adapter
-  - PAGMMintegralAdapter (8.1.7.0):
-    - PAGMMintegralAdapter/Standard (= 8.1.7.0)
-  - PAGMMintegralAdapter/Adapter (8.1.7.0)
-  - PAGMMintegralAdapter/Standard (8.1.7.0):
-    - MintegralAdSDK/All (= 8.1.7)
-    - PAGMMintegralAdapter/Adapter
-  - PAGMMolocoAdapter (4.12.0.0):
-    - PAGMMolocoAdapter/Standard (= 4.12.0.0)
-  - PAGMMolocoAdapter/Adapter (4.12.0.0)
-  - PAGMMolocoAdapter/Standard (4.12.0.0):
-    - MolocoSDKiOS (= 4.12.0)
-    - PAGMMolocoAdapter/Adapter
-  - PAGMUnityAdapter (4.20.1.0):
-    - PAGMUnityAdapter/Standard (= 4.20.1.0)
-  - PAGMUnityAdapter/Adapter (4.20.1.0)
-  - PAGMUnityAdapter/Standard (4.20.1.0):
-    - PAGMUnityAdapter/Adapter
-    - UnityAds (= 4.20.1)
-  - PAGMVungleAdapter (7.7.8.0):
-    - PAGMVungleAdapter/Standard (= 7.7.8.0)
-  - PAGMVungleAdapter/Adapter (7.7.8.0)
-  - PAGMVungleAdapter/Standard (7.7.8.0):
-    - PAGMVungleAdapter/Adapter
-    - VungleAds (= 7.7.8)
+  - flutter_ad_topon (0.3.0):
+    - Flutter
+    - TPNiOS (= 6.5.82)
   - secmtp_sdk (1.0.18):
     - Flutter
   - TPNiOS (6.5.82):
     - TPNiOS/TPNSDK (= 6.5.82)
   - TPNiOS/TPNSDK (6.5.82)
-  - UnityAds (4.20.1):
-    - UnityCoherenceLib (= 0.1.0)
-  - UnityCoherenceLib (0.1.0)
-  - VungleAds (7.7.8)
 
 DEPENDENCIES:
-  - Ads-Global-M/Mediation (= 8.5.6.2)
   - applovin_max (from `.symlinks/plugins/applovin_max/ios`)
   - cloudx_flutter (from `.symlinks/plugins/cloudx_flutter/ios`)
-  - CloudXCore (= 3.13.0)
   - Flutter (from `Flutter`)
   - flutter_ad_pangle (from `.symlinks/plugins/flutter_ad_pangle/ios`)
-  - PAGMAppLovinAdapter (= 13.6.3.0)
-  - PAGMBigoAdapter (= 6.1.0.0)
-  - PAGMDTExchangeAdapter (= 8.5.0.0)
-  - PAGMInMobiAdapter (= 11.5.0.0)
-  - PAGMIronSourceAdapter (= 9.6.1.0)
-  - PAGMMintegralAdapter (= 8.1.7.0)
-  - PAGMMolocoAdapter (= 4.12.0.0)
-  - PAGMUnityAdapter (= 4.20.1.0)
-  - PAGMVungleAdapter (= 7.7.8.0)
+  - flutter_ad_topon (from `.symlinks/plugins/flutter_ad_topon/ios`)
   - secmtp_sdk (from `.symlinks/plugins/secmtp_sdk/ios`)
-  - TPNiOS (= 6.5.82)
 
 SPEC REPOS:
-  https://github.com/bytedance/pangle-ios-specs.git:
-    - PAGMBigoAdapter
-    - PAGMDTExchangeAdapter
-    - PAGMInMobiAdapter
-    - PAGMVungleAdapter
   trunk:
     - Ads-Global-M
     - AppLovinSDK
-    - BigoADS
     - CloudXCore
-    - Fyber_Marketplace_SDK
-    - InMobiSDK
-    - IronSourceSDK
-    - MintegralAdSDK
-    - MolocoSDKiOS
-    - PAGMAppLovinAdapter
-    - PAGMIronSourceAdapter
-    - PAGMMintegralAdapter
-    - PAGMMolocoAdapter
-    - PAGMUnityAdapter
     - TPNiOS
-    - UnityAds
-    - UnityCoherenceLib
-    - VungleAds
 
 EXTERNAL SOURCES:
   applovin_max:
@@ -173,6 +54,8 @@ EXTERNAL SOURCES:
     :path: Flutter
   flutter_ad_pangle:
     :path: ".symlinks/plugins/flutter_ad_pangle/ios"
+  flutter_ad_topon:
+    :path: ".symlinks/plugins/flutter_ad_topon/ios"
   secmtp_sdk:
     :path: ".symlinks/plugins/secmtp_sdk/ios"
 
@@ -180,31 +63,14 @@ SPEC CHECKSUMS:
   Ads-Global-M: a25c743bc44dc27a90b5aa5a45f3c811cdb39418
   applovin_max: 1347613044a72cbdf006bdbb6cf607cd6f32699f
   AppLovinSDK: f3da9503e8193d8c4badc1a9965d73a0779812fa
-  BigoADS: 77e52c0881e33b1edd4893c40c7c0d118f06d88c
   cloudx_flutter: 02316a7124a4dc1373e6d5ad83d86c2cb7641313
   CloudXCore: cad10fa4f763b370515d4ab90af6cc4c6692968f
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_ad_pangle: d1bfe49e6a8546634b7eeeda22b62faf31f19d50
-  Fyber_Marketplace_SDK: 92cc1e5f73eb302f172ed8dc424bae2836ed3dec
-  InMobiSDK: ee7350ea87b96ace338bf4443a0fcb8f9b7b0af3
-  IronSourceSDK: 89e641e95136aa2a3868a0e3659564a6392fe607
-  MintegralAdSDK: 611e5c22c00dcb8305481ea3319e7d42ff3a37b7
-  MolocoSDKiOS: 72b7918874a021c9da82cc97bf684d94be880686
-  PAGMAppLovinAdapter: 3b587dbf15c7ba15f77bf152bf803b77a51587ad
-  PAGMBigoAdapter: b5aa85e0d4fe9bb9ece6b732029532362a02eb15
-  PAGMDTExchangeAdapter: 7725d67854772a4f6dc0177787e83a321fe6887d
-  PAGMInMobiAdapter: 5fa3ae68c64643e7c74d9db0f3d7d0456fe0d2ba
-  PAGMIronSourceAdapter: c0f6e142f1626adfd92a1cac4c427c9fd0fba010
-  PAGMMintegralAdapter: 44d4cbfff8e3c94d55e22f723cd1639cfbf6efd4
-  PAGMMolocoAdapter: 213c74ee3461e3c56d6b4e80cdbbe15fba0f5d88
-  PAGMUnityAdapter: 920073668c63ad14dcc08c3e21daaf933cebe3ea
-  PAGMVungleAdapter: 7c36a365d7342da5aad18e41b812e0ff29629a64
+  flutter_ad_pangle: d52d99f5d3601d87daaf3ab14cb04cfb3f2237f3
+  flutter_ad_topon: 63c26f8ba49f514053e273d9ab49a56a6796c1fd
   secmtp_sdk: c5ba972a82dd96e8715169f3db13bd5e09498dd7
   TPNiOS: a6875f8102e7fd618911659877cc5133f28571ad
-  UnityAds: 70ddc29f85c2e26967afca937e5379118f435747
-  UnityCoherenceLib: d9be08c5b9c2880cb220c7ecd643f97ebda422b7
-  VungleAds: b35408054cb252a1c1df22cedbd0275ed116d79e
 
-PODFILE CHECKSUM: 4839f788597b8c6c71c9952bf265efc332c0fb21
+PODFILE CHECKSUM: f690302b31feeed5fe1470975feed9c1a1fdbc7f
 
 COCOAPODS: 1.16.2

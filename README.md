@@ -2,13 +2,13 @@
 
 一组由 JSON 配置驱动的 Flutter 广告包，支持 AdMob、AppLovin MAX、TopOn、Pangle 和 CloudX。Core 负责广告的加载、缓存、瀑布流、全屏展示策略、冷却控制、事件归因和资源释放；业务配置、Native UI、页面布局和埋点平台由宿主应用负责。
 
-当前分包版本：`0.2.2`
+当前分包版本：`0.3.0`
 
 Dart SDK：`^3.10.0`
 
 AdMob Flutter SDK：`google_mobile_ads ^9.2.0`
 MAX Flutter SDK：`applovin_max ^4.6.4`
-TopOn Flutter SDK：`secmtp_sdk ^1.0.16`
+TopOn Flutter SDK：官方 `secmtp_sdk 1.0.18`
 Pangle Mediation SDK：iOS `Ads-Global-M 8.5.6.2` / Android `com.pangle.global:pag-sdk-m:8.5.6.0`（支持 `open`、`interstitial`、`rewarded`）
 CloudX Flutter SDK：`cloudx_flutter ^3.13.0`（iOS `CloudXCore 3.13.0` / Android `io.cloudx:sdk 4.13.0`，支持 `interstitial`、`rewarded`；接入详情见 [CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)）
 
@@ -25,12 +25,24 @@ CloudX Flutter SDK：`cloudx_flutter ^3.13.0`（iOS `CloudXCore 3.13.0` / Androi
 - Native 多场景独立缓存，通过 `cacheId` 隔离。
 - 加载超时、取消、晚到广告释放和插件销毁清理。
 
+### 平台功能与原生调试
+
+| 平台 | 全屏广告 | 内嵌广告 | 初始化后的调试方法 |
+| --- | --- | --- | --- |
+| AdMob | 开屏、插屏、激励、激励插屏 | Banner、Native | `openAdInspector()` |
+| AppLovin MAX | 开屏、插屏、激励 | Banner、MREC、Native | `await showMediationDebugger()` |
+| TopOn | 开屏、插屏、激励 | Banner、Native | `await showDebugger()` |
+| Pangle | 开屏、插屏、激励 | | `await showDebugger()` |
+| CloudX | 插屏、激励 | | `await showDebugger()` |
+
+运行 demo 一次即可进入五个平台的调试入口。测试设备、平台凭据和 iOS 套件开关见 [demo 运行说明](example/README.md)。
+
 宿主应用负责：
 
 - 提供本地或远程 JSON 配置。
 - 实现 `AdEventReporter` 并接入业务埋点平台。
 - 监听前后台生命周期并决定冷启动、热启动展示时机。
-- 在 Android/iOS 注册 Native Factory 和实现原生 Native UI。
+- 用 AdMob Native 时，在 Android／iOS 注册 Native Factory 并实现对应视图。
 - 决定普通 Native、双 Native 和 Banner 在页面中的布局。
 
 插件不会自动刷新 Native 或 Banner。Banner 是否自动刷新由 AdMob 后台配置决定；Native 如需刷新，由业务方重新调用加载接口。
@@ -198,13 +210,13 @@ flowchart TB
 | `flutter_ad_core` | `packages/flutter_ad_core` | 核心编排引擎（零广告 SDK 依赖） |
 | `flutter_ad_admob` | `packages/flutter_ad_admob` | AdMob 适配器（`google_mobile_ads ^9.2.0`） |
 | `flutter_ad_max` | `packages/flutter_ad_max` | AppLovin MAX 适配器（`applovin_max ^4.6.4`） |
-| `flutter_ad_topon` | `packages/flutter_ad_topon` | TopOn 适配器（`secmtp_sdk ^1.0.16`） |
+| `flutter_ad_topon` | `packages/flutter_ad_topon` | TopOn 适配器（官方 `secmtp_sdk 1.0.18`） |
 | `flutter_ad_pangle` | `packages/flutter_ad_pangle` | Pangle 聚合适配器（iOS `Ads-Global-M 8.5.6.2` / Android `pag-sdk-m:8.5.6.0`，仅 `open`/`interstitial`/`rewarded`；接入详情见 [PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)） |
 | `flutter_ad_cloudx` | `packages/flutter_ad_cloudx` | CloudX 适配器（`cloudx_flutter ^3.13.0`，仅 `interstitial`/`rewarded`；接入详情见 [CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)） |
 
 ### 按需接入（以 AdMob + MAX 为例）
 
-> **提示**：`flutter_ad_admob`、`flutter_ad_max`、`flutter_ad_topon`、`flutter_ad_pangle` 和 `flutter_ad_cloudx` 会自动间接依赖并导出 `flutter_ad_core`，宿主工程可只声明需要的平台包。若直接 import Core 或使用 Core 内部类型，请显式声明 `flutter_ad_core`，并让同一应用里的所有分包使用同一 Git tag 或 commit：
+> **提示**：`flutter_ad_admob`、`flutter_ad_max`、`flutter_ad_topon`、`flutter_ad_pangle` 和 `flutter_ad_cloudx` 会自动间接依赖并导出 `flutter_ad_core`，宿主工程可只声明需要的平台包，并让它们使用同一个 Git tag。
 
 ```yaml
 dependencies:
@@ -213,41 +225,40 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_admob
-      ref: v0.2.2
+      ref: v0.3.0
 
   # AppLovin MAX 适配器（自动包含 flutter_ad_core 与 applovin_max）
   flutter_ad_max:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_max
-      ref: v0.2.2
-
-  # 直接 import Core 时取消注释：
-  # flutter_ad_core:
-  #   git:
-  #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
-  #     path: packages/flutter_ad_core
-  #     ref: v0.2.2
+      ref: v0.3.0
 
   # 如需 TopOn (secmtp_sdk)，按需取消注释：
   # flutter_ad_topon:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_topon
-  #     ref: v0.2.2
+  #     ref: v0.3.0
 
   # 如需 Pangle Mediation (Ads-Global-M / pag-sdk-m)，按需取消注释：
   # flutter_ad_pangle:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_pangle
-  #     ref: v0.2.2
+  #     ref: v0.3.0
   # 如需 CloudX (cloudx_flutter)，按需取消注释：
   # flutter_ad_cloudx:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_cloudx
-  #     ref: v0.2.2
+  #     ref: v0.3.0
+```
+
+如果宿主要直接 import `package:flutter_ad_core/flutter_ad_core.dart`，请显式声明 Core。使用与平台包一致的 `git.url`，将 `git.path` 设为 `packages/flutter_ad_core`，并把 Core 的 `git.ref` 设为 tag 对应的完整 commit SHA。Pub 会按解析后的 commit 引用平台包的同仓库相对依赖。
+
+```shell
+git ls-remote https://github.com/yanmingLiu/flutter_ad_plugin.git 'refs/tags/v0.3.0^{}'
 ```
 
 TopOn 的 `AdUnitConfig.options` 使用 `sceneID` 传场景 ID，SDK 加载参数放进 `extraMap`。Banner 尺寸用 `ATCommon.getAdSizeKey()` 和 `ATBannerManager.createLoadBannerAdSize()` 设置。原生广告的尺寸与自适应高度分别用 `ATCommon.getAdSizeKey()` 和 `ATNativeManager.isAdaptiveHeight()` 设置。已使用 `scene_id`、`sceneId` 或 `extra_map` 的配置需要改用对应的新字段，顶层尺寸及自适应参数需要移入 `extraMap`。
@@ -265,66 +276,29 @@ TopOn 的 `AdUnitConfig.options` 使用 `sceneID` 传场景 ID，SDK 加载参�
 
 > **重要原则**：AdMob / MAX / TopOn / Pangle / CloudX 的各聚合广告源（如 Meta, Mintegral, Moloco, Unity, Vungle, InMobi 等）属于原生依赖，**均在宿主 App 原生层按需配置**，插件层不写死捆绑，避免所有项目强制背负不需要的 SDK 包体积和隐私权限。
 >
+> **TopOn 接入**：`flutter_ad_topon` 使用官方 `secmtp_sdk`，并声明双端 Native Core。当前官方 iOS podspec 缺少依赖声明，宿主需在现有 `post_install` 中调用插件提供的兼容函数。[TopOn iOS 配置](example/README.md#topon-ios)
+>
+> **TopOn 调试工具**：SDK 初始化后调用 `TopOnPlatform.showDebugger()`。Android Debug 自动接入 Debug UI，iOS 用 `ENABLE_TOPON_DEBUG_UI=1 pod install` 按需安装。iOS 宿主若需要请求 IDFA，可配置 `NSUserTrackingUsageDescription`。
+
 > **CloudX 接入指南**：CloudX 核心版本、网络 adapter 版本矩阵、与 Pangle/AdMob/MAX 的 SDK 版本冲突、隐私/收益口径与真机验证边界，请参阅 [docs/CLOUDX_INTEGRATION.md](docs/CLOUDX_INTEGRATION.md)。
 >
-> **Pangle 聚合完整指南**：双端锁定版本矩阵（11 个广告源 / 10 个第三方适配器）、Moloco 版本门槛、iOS AdMob 阻塞说明、Android `exclude pag-sdk` 规则及 Release 测试套件剥离流程，请参阅 [docs/PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)。
+> **Pangle 接入指南**：Core SDK、原生调试套件、宿主选配广告源时的 SDK 冲突及真机验证，见 [PANGLE_INTEGRATION.md](docs/PANGLE_INTEGRATION.md)。
 
-### 1. Android 配置 (`android/app/build.gradle.kts` 或 `build.gradle`)
-在宿主项目的 `dependencies` 中添加需要的 Mediation Adapters：
+### Android 与 iOS 宿主配置
 
-```kotlin
-dependencies {
-    // AdMob Mediation 示例 (按需引入)
-    implementation("com.google.ads.mediation:pangle:6.4.0.6.0")
-    implementation("com.google.ads.mediation:facebook:6.18.0.0")
-    implementation("com.google.ads.mediation:mintegral:16.8.61.0")
-    implementation("com.google.ads.mediation:applovin:13.1.0.0")
+平台插件负责解析各自的核心 SDK。宿主按所选平台填写应用凭据，例如 Android
+`AndroidManifest.xml` 的 `com.google.android.gms.ads.APPLICATION_ID` 和 iOS
+`Info.plist` 的 `GADApplicationIdentifier`。AppLovin MAX 的 SDK Key 通过
+`MaxPlatform(sdkKey: ...)` 传入。
 
-    // MAX Mediation 示例 (按需引入)
-    // implementation("com.applovin.mediation:bytedance-adapter:6.4.0.6.0")
-    // implementation("com.applovin.mediation:google-adapter:23.6.0.0")
-}
-```
-
-并在 `AndroidManifest.xml` 中配置主平台的 App ID / Key：
-```xml
-<application>
-    <!-- AdMob App ID -->
-    <meta-data
-        android:name="com.google.android.gms.ads.APPLICATION_ID"
-        android:value="ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy"/>
-    <!-- MAX SDK Key (如果使用) -->
-    <meta-data
-        android:name="applovin.sdk.key"
-        android:value="YOUR_APPLOVIN_SDK_KEY"/>
-</application>
-```
-
-### 2. iOS 配置 (`ios/Podfile`)
-在宿主项目的 `ios/Podfile` 中添加对应的 Pods：
-
-```ruby
-target 'Runner' do
-  use_frameworks!
-  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
-
-  # AdMob Mediation 示例 (按需引入)
-  pod 'GoogleMobileAdsMediationPangle'
-  pod 'GoogleMobileAdsMediationFacebook'
-  pod 'GoogleMobileAdsMediationMintegral'
-  pod 'GoogleMobileAdsMediationAppLovin'
-
-  # MAX Mediation 示例 (按需引入)
-  # pod 'AppLovinMediationByteDanceAdapter'
-  # pod 'AppLovinMediationGoogleAdapter'
-end
-```
-
-并在 `Info.plist` 中配置 `GADApplicationIdentifier` 与 `AppLovinSdkKey`。
+当宿主需要给某个聚合平台添加第三方广告源时，再按该平台的接入文档配置宿主依赖。
+同时使用多个平台插件时，先核对各自原生 SDK 与宿主选配适配器的兼容版本。
 
 ## 快速接入
 
 以下使用 AdMob 分包。加载 AdMob 原生广告前，宿主需要注册对应的 Native Factory。
+
+调试时可通过 `AdmobPlatform(testDeviceIds: ['GOOGLE_TEST_DEVICE_ID'])` 注册 SDK 日志中的测试设备 ID。插件会在初始化前设置这些 ID。
 
 ```dart
 import 'dart:async';
@@ -584,28 +558,16 @@ for (final result in sequence.results) {
 }
 ```
 
-`showSequence()` 使用 `common_placements` 的前两个有效广告位，通常是 `behavior` 和 `behavior2`。入口只执行一次 CD 和互斥检查，每个目标最多获得一次展示机会。
+`showSequence()` 按 `common_placements` 的顺序取前两个不同且已配置的广告位。
+不足两个时退化为单次 `show()`。双轮共用一次 CD 和互斥检查。首轮优先尝试高价值缓存，
+其次使用首个有缓存的公共广告位。首轮成功后才可能展示第二轮，继续消费当时已就绪
+的高价值或另一公共广告位缓存。如果开始时两个公共广告位都没有缓存，本次最多
+展示一个高价值广告。序列结束后 Core 异步补载。
 
-最终结果只有六种，`1` 表示 `behavior`，`2` 表示 `behavior2`，`高` 表示 `high_value_placement`：
-
-```text
-(高 | 1) -> 2
-1 -> (高 | 2)
-(高 | 2) -> 1
-2 -> (高 | 1)
-(高)
-无
-```
-
-- `高 | 1`、`高 | 2` 表示同一轮二选一，不是连续展示两个广告。
-- 两个公共库存都有缓存时，第一轮结束后继续第二轮。
-- 只有一边有缓存时先展示该边，同时补载另一边；关闭前加载成功才继续展示。
-- 两个公共库存都为空但高价有缓存时，只展示一次高价，并立即补载两个公共库存。
-- 三个库存都为空时本次不展示，并立即补载两个公共库存。
-- 每轮开始前都会重新检查高价缓存。
-- 高价广告只缓存一个，在关闭后才补载下一个。
-
-`behavior`、`behavior2` 支持插屏、激励、插页式激励和全屏 Native。
+若业务需要按首条实际展示的格式选择另一套广告位，或为两轮设置不同的
+`extras`，可在宿主编排。首条通过 `show()` 展示，追加位可使用独立的
+`AdLoaderService`、缓存与 `AdPresenter`，由宿主统一管理整组的 CD 和互斥。
+复用同一 SDK 适配器时，检查同一原生广告位的并发加载限制。
 
 ## Native 广告
 
@@ -876,13 +838,15 @@ flutter pub get
 flutter run
 ```
 
-Example 展示冷启动预加载、自动 `show(open)`、单次全屏展示、`showSequence()`、三个独立 `home` 缓存、双 Native、Banner和双端 Native Factory。
+首页可进入 AdMob 和 Pangle 的公开广告位测试、AdMob + Pangle 混合业务测试及五个平台的 Debug UI。
+混合业务页覆盖启动开屏、单次和双轮全屏展示、独立 Native 缓存、双 Native 和 Banner。
+MAX、TopOn、CloudX 的调试工具需要相应的宿主凭据。
 
 验证命令：
 
 ```bash
-for package in flutter_ad_core flutter_ad_admob flutter_ad_max flutter_ad_topon flutter_ad_pangle; do
-  (cd "packages/$package" && flutter pub get && flutter analyze && flutter test) || exit 1
+for package in flutter_ad_core flutter_ad_admob flutter_ad_max flutter_ad_topon flutter_ad_pangle flutter_ad_cloudx; do
+  (cd "packages/$package" && flutter pub get && flutter analyze lib test && flutter test) || exit 1
 done
 
 cd example
@@ -892,7 +856,8 @@ flutter build apk --debug
 flutter build ios --debug --simulator --no-codesign
 ```
 
-当前 Example iOS 工程如同时保留 CocoaPods 痕迹和 Swift Package，Flutter 会输出迁移提示，但不影响当前 SPM 构建。完全迁移前需要在 `example/ios` 执行 `pod deintegrate`，并移除 xcconfig 中的 Pods include；执行前应确认没有其他 Pod 依赖和自定义 Podfile 逻辑。
+iOS example 仍使用 CocoaPods 为暂未支持 SPM 的平台插件解析原生依赖。
+真机展示、收益回调和账号相关的 Debug UI 需要配置对应设备与凭据。
 
 ### 查询平台初始化状态
 

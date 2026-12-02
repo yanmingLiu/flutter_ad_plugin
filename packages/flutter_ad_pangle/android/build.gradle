@@ -55,4 +55,5 @@ android {
 
 dependencies {
     implementation("com.pangle.global:pag-sdk-m:8.5.6.0")
+    debugImplementation("com.pangle.global:test-suite:0.2.22")
 }

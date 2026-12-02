@@ -601,6 +601,31 @@ void main() {
       return result.ad! as CloudXAdHandle;
     }
 
+    testWidgets('rejects a show from a handle that does not own its unit', (
+      tester,
+    ) async {
+      final gateway = _FakeCloudXGateway();
+      final platform = _platform(gateway);
+      addTearDown(platform.dispose);
+      await platform.init();
+      final adapter = _adapter(platform, AdType.interstitial);
+      final owner = await loadInterstitial(tester, gateway, platform);
+
+      final result = await adapter.show(
+        placement: const PlacementType('behavior'),
+        eventName: 'test',
+        ad: CloudXAdHandle(
+          adHandle: 'unregistered',
+          type: owner.type,
+          adUnitId: owner.adUnitId,
+        ),
+      );
+
+      expect(result.errorReason, 'invalid_cloudx_fullscreen_handle');
+      expect(gateway.shownPlacements, isEmpty);
+      expect(owner.disposed, isFalse);
+    });
+
     testWidgets('shows, forwards click/revenue and closes once', (
       tester,
     ) async {

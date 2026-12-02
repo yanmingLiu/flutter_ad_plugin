@@ -56,7 +56,7 @@ class AdRuleSummary extends StatelessWidget {
             SizedBox(height: 8),
             Text('展示优先级：level_h -> 当前业务广告位'),
             Text('未配置业务广告位：回退 behavior / behavior2'),
-            Text('冷却时间：ad_cd = 30 秒'),
+            Text('测试配置关闭广告冷却'),
             Text('普通加载：7 秒；激励加载：20 秒'),
             Text('无缓存：上报 no_cache 并异步补载'),
           ],

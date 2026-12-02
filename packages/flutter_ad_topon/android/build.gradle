@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.library'
+}
+
+rootProject.allprojects {
+    repositories {
+        maven {
+            url 'https://jfrog.anythinktech.com/artifactory/overseas_sdk'
+            content { includeModule 'com.anythink.sdk', 'core-tpn' }
+        }
+        maven {
+            url 'https://jfrog.anythinktech.com/artifactory/debugger'
+            content {
+                includeModule 'com.anythink.sdk', 'debugger-ui-tpn'
+                includeModule 'com.verbto.tools', 'util'
+            }
+        }
+    }
+}
+
+android {
+    namespace 'com.example.flutter_ad_topon'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 21
+    }
+}
+
+dependencies {
+    implementation 'com.anythink.sdk:core-tpn:6.6.41'
+    debugImplementation 'com.anythink.sdk:debugger-ui-tpn:1.1.6'
+}

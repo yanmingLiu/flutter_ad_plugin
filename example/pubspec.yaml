@@ -21,7 +21,7 @@ dependencies:
     path: ../packages/flutter_ad_pangle
   flutter_ad_cloudx:
     path: ../packages/flutter_ad_cloudx
-  google_mobile_ads: ^9.2.0
+  flutter_fgbg: ^0.8.0
 
 dev_dependencies:
   flutter_test:

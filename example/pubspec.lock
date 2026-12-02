@@ -76,42 +76,50 @@ packages:
       path: "../packages/flutter_ad_admob"
       relative: true
     source: path
-    version: "0.2.2"
+    version: "0.3.0"
   flutter_ad_cloudx:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_cloudx"
       relative: true
     source: path
-    version: "0.2.2"
+    version: "0.3.0"
   flutter_ad_core:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_core"
       relative: true
     source: path
-    version: "0.2.2"
+    version: "0.3.0"
   flutter_ad_max:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_max"
       relative: true
     source: path
-    version: "0.2.2"
+    version: "0.3.0"
   flutter_ad_pangle:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_pangle"
       relative: true
     source: path
-    version: "0.2.2"
+    version: "0.3.0"
   flutter_ad_topon:
     dependency: "direct main"
     description:
       path: "../packages/flutter_ad_topon"
       relative: true
     source: path
-    version: "0.2.2"
+    version: "0.3.0"
+  flutter_fgbg:
+    dependency: "direct main"
+    description:
+      name: flutter_fgbg
+      sha256: "8e6707b853f8c3b8d8688f28836f2d34754b9084252eb2a9903491289eb97ba9"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.8.0"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -126,7 +134,7 @@ packages:
     source: sdk
     version: "0.0.0"
   google_mobile_ads:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: google_mobile_ads
       sha256: "439e018d73b47565d1cf21410e893a8f46d5fb95110c41c266a6fb78449d7106"

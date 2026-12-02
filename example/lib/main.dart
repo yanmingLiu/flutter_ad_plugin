@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_ad_admob/flutter_ad_admob.dart' show AdmobPlatform;
-import 'package:flutter_ad_cloudx/flutter_ad_cloudx.dart' show CloudXPlatform;
 import 'package:flutter_ad_core/flutter_ad_core.dart';
-import 'package:flutter_ad_max/flutter_ad_max.dart' show MaxPlatform;
 import 'package:flutter_ad_pangle/flutter_ad_pangle.dart' show PanglePlatform;
-import 'package:flutter_ad_topon/flutter_ad_topon.dart' show TopOnPlatform;
 
 import 'demo_components.dart';
+import 'demo_menu_page.dart';
+import 'demo_platforms.dart';
 import 'integration_templates.dart';
 import 'platform_test_config.dart';
 import 'utils/ad_lifecycle.dart';
@@ -58,154 +56,77 @@ class AdObservationSnapshot {
 }
 
 // ─── 全局插件实例 ──────────────────────────────────────────────
-late final AdPlugin adPlugin;
-late final AdPlatform activePlatform;
-late final Future<bool> coldStartOpenPreload;
-late final Future<void> Function()? openPlatformDebugger;
+late AdPlugin adPlugin;
+final demoPlatforms = DemoPlatforms();
+PanglePlatform? businessPangle;
+Object? businessPangleError;
+Future<void>? businessInitialization;
+Future<void>? _businessDisposal;
 final ValueNotifier<AdObservationSnapshot> adObservation = ValueNotifier(
   const AdObservationSnapshot(),
 );
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(const AdPluginDemoApp());
+}
 
-  final platformTest = selectedPlatformTestConfig;
-  final missingValues = platformTest.missingRequiredValues;
-  if (missingValues.isNotEmpty) {
-    runApp(
-      PlatformConfigurationRequiredApp(
-        platformName: platformTest.displayName,
-        missingValues: missingValues,
-      ),
-    );
-    return;
+Future<void> _initializeBusinessDemo() async {
+  await _businessDisposal;
+  final admob = await demoPlatforms.initialize(AdTestPlatform.admob);
+  final pangleConfig = platformTestConfig(AdTestPlatform.pangle);
+  businessPangle = null;
+  final missing = pangleConfig.missingTestValues;
+  if (missing.isNotEmpty) {
+    businessPangleError = '缺少 ${missing.join('、')}';
+  } else {
+    try {
+      businessPangle =
+          await demoPlatforms.initialize(AdTestPlatform.pangle)
+              as PanglePlatform;
+      businessPangleError = null;
+    } catch (error) {
+      businessPangleError = error;
+    }
   }
 
-  final platform = switch (platformTest.platform) {
-    AdTestPlatform.admob => AdmobPlatform(),
-    AdTestPlatform.max => MaxPlatform(
-      sdkKey: platformTest.sdkKey,
-      testDeviceAdvertisingIds: platformTest.testDeviceAdvertisingIds,
-    ),
-    AdTestPlatform.topon => TopOnPlatform(
-      appId: platformTest.appId,
-      appKey: platformTest.appKey,
-      debugKey: platformTest.debugKey.trim().isEmpty
-          ? null
-          : platformTest.debugKey,
-    ),
-    AdTestPlatform.pangle => PanglePlatform(
-      appId: platformTest.appId,
-      logEnabled: true,
-    ),
-    AdTestPlatform.cloudx => CloudXPlatform(
-      appKey: platformTest.appKey,
-      logEnabled: true,
-    ),
-  };
-  activePlatform = platform;
-  openPlatformDebugger = switch (platform) {
-    MaxPlatform max => () async {
-      max.showMediationDebugger();
-    },
-    TopOnPlatform topon when platformTest.debugKey.trim().isNotEmpty =>
-      topon.showDebugger,
-    PanglePlatform pangle => () async {
-      final result = await pangle.showDebugger();
-      if (!result.supported) {
-        throw StateError(
-          result.message ?? 'Pangle visual debugger is not linked',
-        );
-      }
-    },
-    CloudXPlatform cloudx => () async {
-      final opened = await cloudx.showDebugger();
-      if (!opened) {
-        throw StateError(
-          'CloudX Mediation Debugger is unavailable before initialization',
-        );
-      }
-    },
-    _ => null,
-  };
-
-  adPlugin = AdPlugin(
-    config: localAdConfig,
-    platforms: [platform],
+  final engine = AdPlugin(
+    config: businessPangle == null
+        ? businessAdConfig(includePangle: false)
+        : localAdConfig,
+    platforms: [
+      DemoPlatformView(admob),
+      if (businessPangle case final pangle?) DemoPlatformView(pangle),
+    ],
     onEvent: (event) => adObservation.value = adObservation.value.apply(event),
     onAdNotReady: _onAdNotReady,
     verboseLogging: true,
   );
-
-  await adPlugin.init();
-
-  // open 的预加载会并发处理 level_h 和 open，启动页等待该链路后再展示。
-  coldStartOpenPreload = platform is CloudXPlatform
-      ? Future.value(false)
-      : adPlugin.preload(openPlacement, eventName: 'cold_start');
-
-  if (platform.inlineAdapters.isNotEmpty) {
-    // 其他广告位继续后台预加载，不阻塞冷启动开屏链路。
-    unawaited(
-      adPlugin.preloadPlacements(coldStartPlacements, eventName: 'cold_start'),
-    );
-    for (final cacheId in homeCacheIds) {
-      unawaited(
-        adPlugin.loadNative(
-          homePlacement,
-          eventName: 'cold_start',
-          cacheId: cacheId,
-        ),
-      );
-    }
-    unawaited(adPlugin.preload(playMiddlePlacement, eventName: 'cold_start'));
-    unawaited(
-      adPlugin.loadNative(
-        playMiddlePlacement,
-        eventName: 'cold_start',
-        cacheId: 'demo',
-      ),
-    );
-  } else {
-    unawaited(adPlugin.preload(behaviorPlacement, eventName: 'cold_start'));
-  }
-
-  runApp(const AdPluginDemoApp());
+  await engine.init();
+  adPlugin = engine;
 }
 
-class PlatformConfigurationRequiredApp extends StatelessWidget {
-  const PlatformConfigurationRequiredApp({
-    super.key,
-    required this.platformName,
-    required this.missingValues,
-  });
-
-  final String platformName;
-  final List<String> missingValues;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        appBar: AppBar(title: Text('$platformName 测试配置')),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            const Text('缺少以下 --dart-define 参数：'),
-            const SizedBox(height: 12),
-            for (final value in missingValues)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.close),
-                title: Text(value),
-              ),
-          ],
-        ),
+void _preloadBusinessPlacements() {
+  unawaited(
+    adPlugin.preloadPlacements(coldStartPlacements, eventName: 'cold_start'),
+  );
+  for (final cacheId in homeCacheIds) {
+    unawaited(
+      adPlugin.loadNative(
+        homePlacement,
+        eventName: 'cold_start',
+        cacheId: cacheId,
       ),
     );
   }
+  unawaited(adPlugin.preload(playMiddlePlacement, eventName: 'cold_start'));
+  unawaited(
+    adPlugin.loadNative(
+      playMiddlePlacement,
+      eventName: 'cold_start',
+      cacheId: 'demo',
+    ),
+  );
 }
 
 void _onAdNotReady(AdNotReadyEvent event) {
@@ -226,7 +147,10 @@ class AdPluginDemoApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF6F7F4),
         useMaterial3: true,
       ),
-      home: const LaunchGatePage(),
+      home: DemoMenuPage(
+        platforms: demoPlatforms,
+        businessPage: (_) => const LaunchGatePage(),
+      ),
     );
   }
 }
@@ -241,6 +165,7 @@ class LaunchGatePage extends StatefulWidget {
 
 class _LaunchGatePageState extends State<LaunchGatePage> {
   String _status = '正在初始化...';
+  bool _initializationFailed = false;
 
   @override
   void initState() {
@@ -249,21 +174,32 @@ class _LaunchGatePageState extends State<LaunchGatePage> {
   }
 
   Future<void> _enterApp() async {
-    if (activePlatform is! CloudXPlatform) {
-      setState(() => _status = '正在加载冷启动开屏广告...');
-      await coldStartOpenPreload;
-      if (!mounted) return;
-
-      setState(() => _status = '正在展示冷启动开屏广告...');
-      await adPlugin.show(
-        openPlacement,
-        context: context,
-        eventName: 'open_cold',
-      );
-    } else {
-      await WidgetsBinding.instance.endOfFrame;
+    try {
+      await (businessInitialization ??= _initializeBusinessDemo());
+    } catch (error) {
+      businessInitialization = null;
+      if (mounted) {
+        setState(() {
+          _status = '广告初始化失败：$error';
+          _initializationFailed = true;
+        });
+      }
+      return;
     }
+    if (!mounted) return;
 
+    setState(() => _status = '正在加载冷启动开屏广告...');
+    final preload = adPlugin.preload(openPlacement, eventName: 'cold_start');
+    _preloadBusinessPlacements();
+    await preload;
+    if (!mounted) return;
+
+    setState(() => _status = '正在展示冷启动开屏广告...');
+    await adPlugin.show(
+      openPlacement,
+      context: context,
+      eventName: 'open_cold',
+    );
     if (!mounted) return;
     Navigator.of(
       context,
@@ -273,11 +209,12 @@ class _LaunchGatePageState extends State<LaunchGatePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(title: const Text('混合业务测试')),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(),
+            if (!_initializationFailed) const CircularProgressIndicator(),
             const SizedBox(height: 24),
             Text(_status, style: Theme.of(context).textTheme.bodyLarge),
           ],
@@ -334,18 +271,16 @@ class _DemoHomePageState extends State<DemoHomePage> {
   void initState() {
     super.initState();
 
-    // 热启动开屏：回到前台自动展示
-    if (activePlatform is! CloudXPlatform) {
-      _lifecycle = AdLifecycle(
-        onForeground: () =>
-            _showFullscreen(openPlacement, eventName: 'open_hot'),
-      )..start();
-    }
+    // 热启动开屏仅在业务页可见时触发。
+    _lifecycle = AdLifecycle(
+      onForeground: () {
+        if (mounted && ModalRoute.isCurrentOf(context) == true) {
+          unawaited(_showFullscreen(openPlacement, eventName: 'open_hot'));
+        }
+      },
+    )..start();
 
-    // 冷启动已发起全量预加载，这里只把 Banner 缓存绑定到页面。
-    if (activePlatform.inlineAdapters.isNotEmpty) {
-      unawaited(_initBannerAd());
-    }
+    unawaited(_initBannerAd());
   }
 
   @override
@@ -377,9 +312,12 @@ class _DemoHomePageState extends State<DemoHomePage> {
       eventName: eventName ?? p,
       closePassThroughPercent: 0,
     );
+    if (!mounted) return;
     setState(() {
       _showingFullscreen = false;
-      _fsStatus = shown.shown ? '广告已关闭 ✓' : '无广告可展示 ✗';
+      _fsStatus = shown.shown
+          ? '${shown.sourceName ?? '广告'} 已关闭 ✓'
+          : '无广告可展示 ✗';
     });
   }
 
@@ -473,21 +411,12 @@ class _DemoHomePageState extends State<DemoHomePage> {
   // ── UI ───────────────────────────────────────────────────
 
   String _initializationSummary() {
-    final status = adPlugin.initializationStatus(activePlatform.source);
-    final base =
-        'init=${status?.state.name ?? 'unknown'}'
-        '${status?.error == null ? '' : ' (${status!.error})'}';
-    final platform = activePlatform;
-    if (platform is PanglePlatform) {
-      final info = platform.initializationInfo;
-      return '$base · sdk=${info?.sdkVersion ?? '-'} '
-          'mediation=${info?.mediationVersion ?? '-'} '
-          'workable=${info?.isMediationWorkable ?? false}';
-    }
-    if (platform is CloudXPlatform) {
-      return '$base · sdk=${platform.sdkVersion ?? '-'}';
-    }
-    return base;
+    final admobStatus = adPlugin.initializationStatus(AdSource.admob);
+    final info = businessPangle?.initializationInfo;
+    final pangleStatus = businessPangleError == null
+        ? 'Pangle SDK ${info?.sdkVersion ?? '-'}'
+        : 'Pangle 不可用：$businessPangleError';
+    return 'AdMob ${admobStatus?.state.name ?? 'unknown'} · $pangleStatus';
   }
 
   String _formatMicros(double? micros) {
@@ -498,24 +427,11 @@ class _DemoHomePageState extends State<DemoHomePage> {
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
-    final hasInlineAdapters = activePlatform.inlineAdapters.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('广告插件演示 · ${selectedPlatformTestConfig.displayName}'),
+        title: const Text('混合业务测试'),
         actions: [
-          if (openPlatformDebugger != null)
-            IconButton(
-              tooltip: '平台调试工具',
-              icon: const Icon(Icons.bug_report_outlined),
-              onPressed: () async {
-                try {
-                  await openPlatformDebugger!();
-                } catch (error) {
-                  _toastMessage('打开平台调试工具失败：$error');
-                }
-              },
-            ),
           IconButton(
             tooltip: '健康度指标',
             icon: const Icon(Icons.analytics_outlined),
@@ -563,6 +479,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
                             event == null
                                 ? '最近事件：等待事件'
                                 : '最近事件：${event.eventType?.name} · ${event.eventName}'
+                                      '${event.sourceName == null ? '' : ' · ${event.sourceName}'}'
                                       '${event.adType == null ? '' : ' · ${event.adType!.name}'}'
                                       '${event.errorReason == null ? '' : ' · ${event.errorReason}'}',
                             style: tt.bodySmall,
@@ -586,20 +503,19 @@ class _DemoHomePageState extends State<DemoHomePage> {
               ),
               const SizedBox(height: 8),
               _sectionHeader('全屏广告', tt),
-              if (activePlatform is! CloudXPlatform)
-                _fullscreenFormatCard(
-                  title: '开屏广告（$openPlacement）',
-                  description: '加载或展示开屏广告，检验冷/热启动链路。',
-                  loading: _loadingFullscreen || _showingFullscreen,
-                  onLoad: () => _loadFullscreen(
-                    openPlacement,
-                    eventName: 'manual_open_load',
-                  ),
-                  onShow: () => _showFullscreen(
-                    openPlacement,
-                    eventName: 'manual_open_show',
-                  ),
+              _fullscreenFormatCard(
+                title: '开屏广告（$openPlacement）',
+                description: '加载或展示开屏广告，检验冷/热启动链路。',
+                loading: _loadingFullscreen || _showingFullscreen,
+                onLoad: () => _loadFullscreen(
+                  openPlacement,
+                  eventName: 'manual_open_load',
                 ),
+                onShow: () => _showFullscreen(
+                  openPlacement,
+                  eventName: 'manual_open_show',
+                ),
+              ),
               _fullscreenFormatCard(
                 title: '插屏广告（$behaviorPlacement）',
                 description: '统一入口：优先展示 level_h，无高价缓存时展示 behavior 插屏缓存。',
@@ -626,15 +542,14 @@ class _DemoHomePageState extends State<DemoHomePage> {
                   eventName: 'manual_rewarded_show',
                 ),
               ),
-              if (activePlatform is! CloudXPlatform)
-                _demoCard(
-                  '连续全屏广告',
-                  '按 behavior、behavior2 双轮策略展示，每轮都优先检查 level_h。',
-                  onPress: _showFullscreenSequence,
-                  label: '连续展示全屏广告',
-                  status: _fsStatus,
-                  loading: _showingFullscreen,
-                ),
+              _demoCard(
+                '连续全屏广告',
+                '按 behavior、behavior2 双轮策略展示，每轮都优先检查 level_h。',
+                onPress: _showFullscreenSequence,
+                label: '连续展示全屏广告',
+                status: _fsStatus,
+                loading: _showingFullscreen,
+              ),
               const SizedBox(height: 8),
               Text(
                 '全屏状态：$_fsStatus · 无缓存时上报 no_cache 并异步补载；CD 时间内上报 in_cd。',
@@ -643,7 +558,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
                 ),
               ),
 
-              if (hasInlineAdapters) ...[
+              ...[
                 const SizedBox(height: 24),
                 _sectionHeader('Home 多场景独立缓存', tt),
                 const HomeCacheTabsDemo(),
@@ -713,18 +628,28 @@ class _DemoHomePageState extends State<DemoHomePage> {
               ],
 
               const SizedBox(height: 24),
+              const SizedBox(height: 24),
               _sectionHeader('插件生命周期', tt),
               _demoCard(
-                '销毁插件',
-                '释放所有定时器、缓存和进行中的加载。销毁后需重启 App 才能再次使用。',
-                onPress: () async {
-                  await adPlugin.dispose();
-                  _toastMessage('插件已销毁。请重启 App 再次使用。');
-                },
+                '销毁业务广告缓存',
+                '释放业务页的广告和定时器，并返回测试入口。',
+                onPress: _loadingFullscreen || _showingFullscreen
+                    ? null
+                    : () async {
+                        _lifecycle?.dispose();
+                        final route = ModalRoute.of(context)!;
+                        final engine = adPlugin;
+                        businessInitialization = null;
+                        _businessDisposal = route.completed.then((_) async {
+                          await engine.dispose();
+                          adObservation.value = const AdObservationSnapshot();
+                        });
+                        Navigator.of(context).pop();
+                        await _businessDisposal;
+                      },
                 label: '销毁',
                 destructive: true,
               ),
-
               const SizedBox(height: 40),
             ],
           ),

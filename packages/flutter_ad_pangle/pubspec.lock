@@ -60,7 +60,7 @@ packages:
       path: "../flutter_ad_core"
       relative: true
     source: path
-    version: "0.2.2"
+    version: "0.3.0"
   flutter_lints:
     dependency: "direct dev"
     description:
