@@ -99,10 +99,10 @@ PODS:
     - VungleAds (= 7.7.8)
   - FBAudienceNetwork (6.22.0)
   - Flutter (1.0.0)
-  - flutter_ad_pangle (0.3.1):
+  - flutter_ad_pangle (0.4.0):
     - Ads-Global-M (= 8.5.6.2)
     - Flutter
-  - flutter_ad_topon (0.3.1):
+  - flutter_ad_topon (0.4.0):
     - Flutter
     - TPNiOS (= 6.5.82)
   - flutter_fgbg (0.0.1):
@@ -507,8 +507,8 @@ SPEC CHECKSUMS:
   CloudXVungleAdapter: b50417b5dbbcda87d295d062c97c52e2712f9a2c
   FBAudienceNetwork: b05c65487114aa3bf3a68e865c60937a9fb03b69
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_ad_pangle: aeb71bc8f6968b9ca1ee7394ef4989e6f75d13db
-  flutter_ad_topon: d5cfea9e6c04f5c147511a4a416e6e9f04b345a7
+  flutter_ad_pangle: 180f29bac6bcc3e54d96930c175f99d12bdd70c2
+  flutter_ad_topon: cc0ab2dc593705c4b6424c440f412672ef8c0c2f
   flutter_fgbg: 65d9c114e19ee02d6ac57321e83d44ca54fded8f
   Fyber_Marketplace_SDK: 94fcbc9e2e19c74f94f7178750353661e4f556f8
   Google-Mobile-Ads-SDK: 09d0868abe43b9f851b7b340a245679f0eafc96c

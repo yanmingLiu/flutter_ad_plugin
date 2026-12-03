@@ -1,6 +1,6 @@
 # 🚀 flutter_ad_plugin
 
-![Version](https://img.shields.io/badge/version-0.3.1-blue.svg)
+![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)
 ![Dart](https://img.shields.io/badge/Dart-%5E3.10.0-0175C2.svg)
 ![Flutter](https://img.shields.io/badge/Flutter-%3E%3D3.24.0-02569B.svg)
 ![Platforms](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-success.svg)
@@ -92,30 +92,30 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_admob
-      ref: v0.3.1
+      ref: v0.4.0
 
   flutter_ad_max:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_max
-      ref: v0.3.1
+      ref: v0.4.0
 
   # 如需 TopOn / Pangle Mediation / CloudX，按需取消注释：
   # flutter_ad_topon:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_topon
-  #     ref: v0.3.1
+  #     ref: v0.4.0
   # flutter_ad_pangle:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_pangle
-  #     ref: v0.3.1
+  #     ref: v0.4.0
   # flutter_ad_cloudx:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_cloudx
-  #     ref: v0.3.1
+  #     ref: v0.4.0
 
 flutter:
   config:
@@ -128,7 +128,7 @@ flutter:
 
 1. 如需在业务文件中直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`，请显式添加 `flutter_ad_core` 依赖，使用相同 `git.url` 与 `git.path: packages/flutter_ad_core`，并把 `git.ref` 设为 tag 对应的完整 commit SHA：
    ```shell
-   git ls-remote https://github.com/yanmingLiu/flutter_ad_plugin.git 'refs/tags/v0.3.1^{}'
+   git ls-remote https://github.com/yanmingLiu/flutter_ad_plugin.git 'refs/tags/v0.4.0^{}'
    ```
 2. **从旧根包迁移**：移除旧的 `flutter_ad_plugin` 依赖，按上表声明所需平台分包即可；`AdPlugin` 及公共模型可从已安装分包入口或显式依赖的 `flutter_ad_core` 导入。
 

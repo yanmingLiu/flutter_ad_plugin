@@ -1,6 +1,6 @@
 # 🤖 AI 辅助全流程集成指南（flutter_ad_plugin）
 
-![Version](https://img.shields.io/badge/version-0.3.1-blue.svg)
+![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)
 ![Platforms](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-success.svg)
 ![Mode](https://img.shields.io/badge/Mode-Full%20%7C%20Partial%20On--Demand-orange.svg)
 
@@ -13,7 +13,7 @@
 
 ### 模板 1：全量集成（5 大聚合平台 + 13 个广告源）
 ```text
-请严格按照 `AI_INTEGRATION_GUIDE.md` 为当前 Flutter 工程集成 `flutter_ad_plugin`（v0.3.1）：
+请严格按照 `AI_INTEGRATION_GUIDE.md` 为当前 Flutter 工程集成 `flutter_ad_plugin`（v0.4.0）：
 - 聚合平台：AdMob、AppLovin MAX、TopOn、Pangle Mediation、CloudX 全量集成
 - 广告源：admob、applovin、meta、pangle、liftoff、mintegral、unity、ironSource、inmobi、dt exchange、moloco、bid machine、bigo
 - iOS 同步配置 ATT 与对应 SKAdNetworkItems / AdAttributionKit 归因
@@ -22,7 +22,7 @@
 
 ### 模板 2：按需集成（部分聚合平台 + 指定广告源）
 ```text
-请严格按照 `AI_INTEGRATION_GUIDE.md` 为当前 Flutter 工程按需集成 `flutter_ad_plugin`（v0.3.1）：
+请严格按照 `AI_INTEGRATION_GUIDE.md` 为当前 Flutter 工程按需集成 `flutter_ad_plugin`（v0.4.0）：
 - 聚合平台：只集成【AdMob + AppLovin MAX】（按实际需要替换）
 - 广告源：只集成【admob、applovin、meta、pangle、mintegral、liftoff】（按实际需要替换）
 - iOS 同步配置 ATT 与已选广告源对应的 SKAdNetworkItems
@@ -65,7 +65,7 @@
 
 ### 1. 分包与原生底座对照表
 
-| 分包 | 路径 | 绑定的原生核心 SDK（v0.3.1） | 支持的广告格式 |
+| 分包 | 路径 | 绑定的原生核心 SDK（v0.4.0） | 支持的广告格式 |
 | --- | --- | --- | --- |
 | `flutter_ad_core` | `packages/flutter_ad_core` | 无（纯 Dart 编排引擎） | 编排抽象层 |
 | `flutter_ad_admob` | `packages/flutter_ad_admob` | `google_mobile_ads ^9.2.0`（Android `play-services-ads:25.5.0` / iOS `13.11.0`） | `open`、`interstitial`、`rewarded`、`rewarded_interstitial`、`native`、`double_native`、`banner` |
@@ -88,27 +88,27 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_admob
-      ref: v0.3.1
+      ref: v0.4.0
   flutter_ad_max:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_max
-      ref: v0.3.1
+      ref: v0.4.0
   flutter_ad_topon:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_topon
-      ref: v0.3.1
+      ref: v0.4.0
   flutter_ad_pangle:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_pangle
-      ref: v0.3.1
+      ref: v0.4.0
   flutter_ad_cloudx:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_cloudx
-      ref: v0.3.1
+      ref: v0.4.0
 
 flutter:
   config:

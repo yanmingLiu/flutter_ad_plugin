@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-03
 
 - **工程与包规范（Dart Pub Workspace + `flutter_lints ^6.0.0`）**：新增根目录 `pubspec.yaml` 启用 Pub Workspace，统一全仓 Dart/Flutter 依赖与单一 `pubspec.lock`；升级 7 个子工程 `flutter_lints` 至 `^6.0.0` 并启用 `unawaited_futures`、`directives_ordering`、`cancel_subscriptions`、`close_sinks`、`avoid_print` 等严格检查；清理 `flutter_ad_admob` 与 `flutter_ad_max` 残留无效 `ios/` 目录，并补齐 6 个子包独立的 `README.md`、`CHANGELOG.md`、`LICENSE`。
 - **Core 与平台模块架构重构（`lib/src/` + 统一 `FullscreenShowSession`）**：

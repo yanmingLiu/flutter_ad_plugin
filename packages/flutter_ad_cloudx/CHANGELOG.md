@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- 移除 `part / part of` 改为标准 `lib/src/` 模块导入，接入 Pub Workspace 与 `flutter_lints: ^6.0.0`，全包 DartDoc 注释统一中文化。
+
 ## 0.3.1
 
 - 修复连续多次展示同一广告位时缺失 placement 标识导致回调路由丢失的问题。

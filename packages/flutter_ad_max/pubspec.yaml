@@ -1,6 +1,6 @@
 name: flutter_ad_max
 description: "AppLovin MAX adapter for flutter_ad orchestration engine."
-version: 0.3.1
+version: 0.4.0
 publish_to: 'none'
 resolution: workspace
 
