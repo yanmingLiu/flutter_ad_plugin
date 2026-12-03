@@ -90,22 +90,25 @@ void main() {
     expect(AdSource.cloudx.toString(), 'cloudx');
   });
 
-  test('AdLoadResult defaults estimatedRevenue to null on success and failure', () {
-    const legacySuccess = AdLoadResult.success(
-      ad: 'ad',
-      type: AdType.interstitial,
-      adUnitId: 'unit_legacy',
-      network: 'AdMob',
-    );
-    expect(legacySuccess.estimatedRevenue, isNull);
+  test(
+    'AdLoadResult defaults estimatedRevenue to null on success and failure',
+    () {
+      const legacySuccess = AdLoadResult.success(
+        ad: 'ad',
+        type: AdType.interstitial,
+        adUnitId: 'unit_legacy',
+        network: 'AdMob',
+      );
+      expect(legacySuccess.estimatedRevenue, isNull);
 
-    const failure = AdLoadResult<Object>.failure(
-      type: AdType.interstitial,
-      adUnitId: 'unit_fail',
-      error: 'failed',
-    );
-    expect(failure.estimatedRevenue, isNull);
-  });
+      const failure = AdLoadResult<Object>.failure(
+        type: AdType.interstitial,
+        adUnitId: 'unit_fail',
+        error: 'failed',
+      );
+      expect(failure.estimatedRevenue, isNull);
+    },
+  );
 
   test(
     'AdLoaderService forwards AdLoadResult.estimatedRevenue to loadSucceeded event',

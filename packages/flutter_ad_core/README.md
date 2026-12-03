@@ -18,6 +18,6 @@ dependencies:
       ref: v0.4.0
 ```
 
-> 说明：业务工程通常直接引入对应聚合平台分包（已自动导出 `flutter_ad_core`）；仅当需要显式 `import 'package:flutter_ad_core/flutter_ad_core.dart';` 时单独声明本包。
+> 说明：业务工程通常直接引入对应聚合平台分包（已自动导出 `flutter_ad_core`），无需单独声明本包。若在已引入任意平台分包的工程中仍需显式声明 `flutter_ad_core`，必须将 `git.ref` 改为 `v0.4.0` 对应的完整 40 位 commit SHA（避免与平台包的相对路径依赖冲突），不可填 `ref: v0.4.0`。
 
 完整架构、JSON 配置、AI 自动集成及旧版升级指引，请参考 [README.md](../../README.md)、[AI_INTEGRATION_GUIDE.md](../../AI_INTEGRATION_GUIDE.md) 与 [MIGRATION.md](../../MIGRATION.md)。

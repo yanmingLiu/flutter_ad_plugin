@@ -108,8 +108,7 @@ class AdConfig {
   Iterable<PlacementType> get configuredPlacements => placements.keys;
 
   /// 判断指定广告位是否至少包含一个单元配置。
-  bool hasPlacement(PlacementType placement) =>
-      getUnits(placement).isNotEmpty;
+  bool hasPlacement(PlacementType placement) => getUnits(placement).isNotEmpty;
 }
 
 /// 单个广告单元配置。

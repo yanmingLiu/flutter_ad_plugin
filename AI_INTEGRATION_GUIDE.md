@@ -37,7 +37,7 @@
 ### 模板 4：旧版本宿主工程一键升级至 v0.4.0
 ```text
 当前宿主工程已接入旧版 `flutter_ad_plugin`（0.1.x–0.3.x），请严格参照仓库中的 `MIGRATION.md` 和 `AI_INTEGRATION_GUIDE.md` 将宿主升级到 v0.4.0：
-- 统一 `pubspec.yaml` 中所有分包 `ref: v0.4.0`（移除旧根包或已失效的旧导入路径）
+- 平台分包统一用 `ref: v0.4.0`（移除旧根包或已失效的旧导入路径）；默认省略 `flutter_ad_core` 改从平台包导入，若必须显式声明 `flutter_ad_core` 则通过 `git ls-remote --tags` 获取 `v0.4.0` 的完整 40 位 commit SHA 填入其 `git.ref`（不可填 tag 名）
 - 将 `flutter_ad_core/{ad_plugin,engine,models,platform}.dart` 及内部引擎/适配器调用迁移为平台包主入口与 `AdPlugin` / `*Platform`
 - 检查 Android ProGuard / 配置中 `com.example.flutter_ad_{pangle,topon}` 是否已改为 `io.github.yanmingliu.*`
 完成后运行 `flutter pub get` 与 `flutter analyze` 验证零告警通过。
@@ -85,7 +85,7 @@
 
 ### 2. 按需 / 全量声明模板
 
-> 平台分包已自动间接依赖并导出 `flutter_ad_core`（统一遵循 `lib/src/` 规范与 `flutter_lints ^6.0.0`）。若业务代码需直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`，请额外显式声明 `flutter_ad_core`。另外，本仓库源码态本身采用 **Dart Pub Workspace**（根目录 `pubspec.yaml` + `resolution: workspace`），若在本地修改本仓库可直接于根目录执行 `flutter pub get` 与 `dart analyze packages example`。
+> 平台分包已自动间接依赖并导出 `flutter_ad_core`（统一遵循 `lib/src/` 规范与 `flutter_lints ^6.0.0`），默认无需再显式声明 `flutter_ad_core`。若确实需要与平台分包同时显式声明 `flutter_ad_core`，其 `git.ref` **必须填 `v0.4.0` 对应的完整 40 位 commit SHA**（不可填 `ref: v0.4.0`，避免与平台包相对路径依赖解析出的 SHA 冲突；可用 `git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.0 'refs/tags/v0.4.0^{}' | tail -n 1 | awk '{print $1}'` 查询）。另外，本仓库源码态本身采用 **Dart Pub Workspace**（根目录 `pubspec.yaml` + `resolution: workspace`），若在本地修改本仓库可直接于根目录执行 `flutter pub get` 与 `dart analyze packages example`。
 
 ```yaml
 dependencies:

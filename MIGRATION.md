@@ -10,7 +10,7 @@
 
 ```text
 请严格按照 flutter_ad_plugin 仓库的 MIGRATION.md（v0.4.0）和 AI_INTEGRATION_GUIDE.md 升级当前宿主工程：
-1. 更新 pubspec.yaml：移除旧根包 flutter_ad_plugin（若存在），按实际使用的平台声明对应子包并将所有 git ref 统一升级为 v0.4.0。
+1. 更新 pubspec.yaml：移除旧根包 flutter_ad_plugin（若存在），按实际使用的平台声明对应子包并将平台分包 git ref 设为 v0.4.0；默认直接从平台包主入口导入 Core 符号，若仍需显式声明 flutter_ad_core，须将其 git ref 设为 v0.4.0 对应的完整 commit SHA（不可填 tag 名）。
 2. 统一导入：将 flutter_ad_core/{ad_plugin,engine,models,platform}.dart 或旧包导入替换为已引入的平台包主入口（或 package:flutter_ad_core/flutter_ad_core.dart）。
 3. 清理私有符号：将直接调用 Core 内部引擎类与平台内部 Adapter/EventHub/Handle/View/Options 的代码收敛到 AdPlugin 与各平台 *Platform。
 4. 检查 Android 混淆及配置中的旧包名 com.example.flutter_ad_{pangle,topon}，替换为 io.github.yanmingliu.flutter_ad_{pangle,topon}。
@@ -22,14 +22,16 @@
 ## 1. 依赖与版本统一（`pubspec.yaml`）
 
 1. 移除旧单包依赖 `flutter_ad_plugin`（若仍在 `0.1.x`）。
-2. 所有子包统一锁定为 `ref: v0.4.0`（或标签对应同一 commit SHA）：
-   - `packages/flutter_ad_core`（仅当业务直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';` 时显式声明）
+2. 所有已选**平台分包**统一使用 `ref: v0.4.0`（它们均已自动依赖并重导出 `flutter_ad_core`，宿主**默认无需显式声明 `flutter_ad_core`**）：
    - `packages/flutter_ad_admob`
    - `packages/flutter_ad_max`
    - `packages/flutter_ad_topon`
    - `packages/flutter_ad_pangle`
    - `packages/flutter_ad_cloudx`
-3. 平台包均已重导出 `flutter_ad_core`，一般只导入所选平台包主入口即可。
+3. **显式声明 `flutter_ad_core` 规则（重要）**：若业务代码需直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';` 而在宿主 `pubspec.yaml` 显式添加 `flutter_ad_core`，其 `git.ref` **必须填 `v0.4.0` 对应的完整 40 位 commit SHA**，不能写 `ref: v0.4.0`（否则与平台包相对路径 `../flutter_ad_core` 解析出的 commit SHA 冲突，导致 `flutter pub get` 失败）：
+   ```shell
+   git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.0 'refs/tags/v0.4.0^{}' | tail -n 1 | awk '{print $1}'
+   ```
 4. 若 iOS 通过 CocoaPods 引入任意广告源适配器，保持 `flutter.config.enable-swift-package-manager: false`。
 
 ---
@@ -41,7 +43,7 @@
 | 旧写法（已移除） | 新写法（`v0.4.0`） |
 | --- | --- |
 | `import 'package:flutter_ad_core/ad_plugin.dart';`<br>`import 'package:flutter_ad_core/models.dart';`<br>`import 'package:flutter_ad_core/platform.dart';` | 统一改用 `import 'package:flutter_ad_core/flutter_ad_core.dart';`（或直接导入对应平台包主入口） |
-| `import 'package:flutter_ad_core/engine.dart';` 及内部引擎类型：`AdCacheService`、`AdDisplayGuard`、`AdGuardBlockReason`、`AdGuardResult`、`AdEventMapper`、`AdLoaderService`、`AdPresenter` | 已收归 `lib/src/engine/` 私有实现，不再对外导出；业务侧统一通过 `AdPlugin`（`init` / `preload` / `show` / `showInSequence` / `canShow` / `bannerWidget` / `nativeWidget` / `dispose`）调用 |
+| `import 'package:flutter_ad_core/engine.dart';` 及内部引擎类型：`AdCacheService`、`AdDisplayGuard`、`AdGuardBlockReason`、`AdGuardResult`、`AdEventMapper`、`AdLoaderService`、`AdPresenter` | 已收归 `lib/src/engine/` 私有实现，不再对外导出；业务侧统一通过 `AdPlugin`（`init` / `updateConfig` / `preload` / `preloadPlacements` / `show` / `showSequence` / `loadBanner` / `loadNative` / `bannerWidget` / `nativeWidget` / `dispose`）调用 |
 
 > **Core 保留公开符号**：`AdPlugin`、配置/事件/标识/结果模型（`AdConfig`、`AdConfigParser`、`AdConfigRepository`、`AdUnitConfig`、`PlacementPolicy`、`AdEvent`、`AdEventReporter`、`AdEventType`、`AdNotReadyCallback`、`AdNotReadyEvent`、`AdInitializationState`、`AdInitializationStatus`、`AdSource`、`AdType`、`PlacementType`、`AdAttribution`、`AdLoadResult`、`AdSequenceShowResult`、`AdShowResult`、`AdSlotFailed`、`AdSlotLoaded`、`AdSlotState`）以及自定义平台扩展协议（`AdPlatform`、`AdAdapterRegistry`、`AdAdapter`、`FullscreenAdAdapter`、`FullscreenAdPresenter`、`InlineAdAdapter`、`AdRawCallback` 等回调类型、`AppLogger`/`log`、`CancellationToken`、`CommonLoaderMixin`、`FullscreenShowSession`）。
 
