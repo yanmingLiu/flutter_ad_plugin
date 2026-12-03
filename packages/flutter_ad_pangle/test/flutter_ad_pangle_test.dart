@@ -1271,5 +1271,50 @@ void main() {
         expect(income.revenue, 3000.0);
       },
     );
+
+    test(
+      'show() returns failure immediately if platform is disposed while awaiting isReady',
+      () async {
+        final harness = _PangleTestHarness(binding);
+        addTearDown(harness.dispose);
+
+        final isReadyCompleter = Completer<bool>();
+        harness.methodHandlers['isReady'] = (_) => isReadyCompleter.future;
+
+        final platform = PanglePlatform(appId: 'app-1');
+        await platform.init();
+
+        final adapter = platform.fullscreenAdapters.singleWhere(
+          (a) => a.type == AdType.interstitial,
+        );
+        final loadResult = await adapter.load(
+          placement: const PlacementType('behavior'),
+          unit: const AdUnitConfig(
+            source: AdSource.pangle,
+            weight: 1,
+            type: AdType.interstitial,
+            id: 'slot-1',
+          ),
+          timeout: const Duration(seconds: 5),
+          eventName: 'test_load',
+        );
+        expect(loadResult.isSuccess, isTrue);
+
+        final showFuture = adapter.show(
+          placement: const PlacementType('behavior'),
+          eventName: 'test_show',
+          ad: loadResult.ad!,
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        platform.dispose();
+        isReadyCompleter.complete(true);
+
+        final showResult = await showFuture;
+        expect(showResult.shown, isFalse);
+        expect(showResult.errorReason, 'invalid_pangle_fullscreen_handle');
+        expect(harness.calls.where((c) => c.method == 'showAd'), isEmpty);
+      },
+    );
   });
 }

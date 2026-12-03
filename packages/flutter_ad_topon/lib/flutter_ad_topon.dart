@@ -67,17 +67,31 @@ class TopOnPlatform implements AdPlatform {
     return _debuggerChannel.invokeMethod<void>('open', key);
   }
 
+  /// Releases the host show session after confirming this ad was dismissed.
+  ///
+  /// The placement remains reserved until the SDK sends a terminal event.
+  bool recoverDismissedShow(String placementId) =>
+      _eventHub.recoverDismissedShow(placementId);
+
   @override
   AdSource get source => AdSource.topon;
 
   @override
   Future<void> init() async {
     _eventHub.install();
-    // secmtp_sdk 1.0.18 does not reply to setLogEnabled on Android.
+    final configureLogging = ATInitManger.setLogEnabled(logEnabled: logEnabled);
     if (defaultTargetPlatform == TargetPlatform.android) {
-      await _debuggerChannel.invokeMethod<void>('setLogEnabled', logEnabled);
+      // secmtp_sdk 1.0.18 applies the setting on Android without replying.
+      unawaited(
+        configureLogging.then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stackTrace) {
+            _logger.v('[topon] Failed to set SDK logging: $error');
+          },
+        ),
+      );
     } else {
-      await ATInitManger.setLogEnabled(logEnabled: logEnabled);
+      await configureLogging;
     }
     final result = await ATInitManger.initSDK(
       appidStr: appId,

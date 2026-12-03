@@ -96,6 +96,9 @@ class MaxFullscreenHandle {
   void Function(MaxAd ad)? onLoaded;
   void Function(MaxError error)? onLoadFailed;
   void Function(MaxAd ad)? onDisplayed;
+  VoidCallback? _recoverDismissedShow;
+  VoidCallback? _onShowDisposed;
+  bool _awaitingShowTermination = false;
   void Function(MaxAd ad, MaxError error)? onDisplayFailed;
   void Function(MaxAd ad)? onHidden;
   void Function(MaxReward reward)? onRewarded;
@@ -107,7 +110,7 @@ class MaxFullscreenHandle {
     if (disposed || ready) return;
     loadFailed = false;
     lastAd = ad;
-    estimatedRevenue = ad.revenue * 1000000;
+    estimatedRevenue = _maxRevenueMicros(ad.revenue);
     ready = true;
     onLoaded?.call(ad);
   }
@@ -147,10 +150,12 @@ class MaxFullscreenHandle {
   void emitPaid(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
+    final revenueMicros = _maxRevenueMicros(ad.revenue);
+    if (revenueMicros == null) return;
     onCallback?.call(
       AdPaidCallback(
         this,
-        ad.revenue * 1000000,
+        revenueMicros,
         'USD',
         ad.networkName,
         estimatedRevenue: estimatedRevenue,
@@ -167,6 +172,8 @@ class MaxFullscreenHandle {
   void dispose() {
     if (disposed) return;
     disposed = true;
+    final onShowDisposed = _onShowDisposed;
+    _onShowDisposed = null;
     ready = false;
     loadFailed = false;
     lastAd = null;
@@ -174,9 +181,12 @@ class MaxFullscreenHandle {
     onLoaded = null;
     onLoadFailed = null;
     onDisplayed = null;
+    _recoverDismissedShow = null;
+    _awaitingShowTermination = false;
     onDisplayFailed = null;
     onHidden = null;
     onRewarded = null;
+    onShowDisposed?.call();
   }
 }
 
@@ -222,7 +232,7 @@ class MaxBannerHandle {
     loaded = true;
     failed = false;
     lastAd = ad;
-    estimatedRevenue = ad.revenue * 1000000;
+    estimatedRevenue = _maxRevenueMicros(ad.revenue);
     onLoaded?.call(ad);
   }
 
@@ -235,10 +245,12 @@ class MaxBannerHandle {
   void emitPaid(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
+    final revenueMicros = _maxRevenueMicros(ad.revenue);
+    if (revenueMicros == null) return;
     onCallback?.call(
       AdPaidCallback(
         this,
-        ad.revenue * 1000000,
+        revenueMicros,
         'USD',
         ad.networkName,
         estimatedRevenue: estimatedRevenue,
@@ -308,7 +320,7 @@ class MaxNativeHandle {
     failed = false;
     loaded = true;
     lastAd = ad;
-    estimatedRevenue = ad.revenue * 1000000;
+    estimatedRevenue = _maxRevenueMicros(ad.revenue);
     onLoaded?.call(ad);
   }
 
@@ -322,10 +334,12 @@ class MaxNativeHandle {
   void emitPaid(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
+    final revenueMicros = _maxRevenueMicros(ad.revenue);
+    if (revenueMicros == null) return;
     onCallback?.call(
       AdPaidCallback(
         this,
-        ad.revenue * 1000000,
+        revenueMicros,
         'USD',
         ad.networkName,
         estimatedRevenue: estimatedRevenue,
@@ -350,6 +364,11 @@ class MaxNativeHandle {
     onLoadFailed = null;
     controller.dispose();
   }
+}
+
+double? _maxRevenueMicros(double revenue) {
+  if (!revenue.isFinite || revenue < 0) return null;
+  return revenue * 1000000;
 }
 
 String? maxStringOption(Map<String, Object?> options, String key) {
@@ -469,6 +488,15 @@ class MaxEventHub {
     );
 
     _logger.v('✅ [max] global listeners installed');
+  }
+
+  bool recoverDismissedShow(AdType type, String adUnitId) {
+    final recover = _registry
+        .fullscreenFor(type, adUnitId)
+        ?._recoverDismissedShow;
+    if (recover == null) return false;
+    recover();
+    return true;
   }
 
   MaxRequestRegistry get registry => _registry;

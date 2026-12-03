@@ -498,12 +498,12 @@ class FlutterAdPanglePlugin :
 
     private fun handleShowDebugger(result: OnceResult) {
         runOnMain {
-            val targetContext: Context? = validActivity() ?: applicationContext
-            if (targetContext == null) {
+            val activity = validActivity()
+            if (activity == null) {
                 result.success(
                     mapOf(
                         "supported" to false,
-                        "message" to "No Context available for PAGMTestSuite",
+                        "message" to "NO_ACTIVITY: No active Activity available for PAGMTestSuite",
                     ),
                 )
                 return@runOnMain
@@ -511,7 +511,7 @@ class FlutterAdPanglePlugin :
             try {
                 val clazz = Class.forName(TEST_SUITE_CLASS)
                 val method = clazz.getMethod("launchTestSuite", Context::class.java)
-                method.invoke(null, targetContext)
+                method.invoke(null, activity)
                 result.success(
                     mapOf(
                         "supported" to true,

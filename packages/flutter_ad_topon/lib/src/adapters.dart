@@ -12,6 +12,7 @@ AdLoadResult<Object> _placementUnavailable(AdType type, String id) =>
 mixin _TopOnLoader<T extends TopOnCallbackHandle> on CommonLoaderMixin<T> {
   AdType get type;
   AdSource get source;
+  TopOnEventHub get _eventHub;
   AppLogger get _logger;
 
   Future<AdLoadResult<Object>> _loadHandle({
@@ -24,6 +25,8 @@ mixin _TopOnLoader<T extends TopOnCallbackHandle> on CommonLoaderMixin<T> {
     required void Function(T) release,
     required Future<void> Function() loadSdk,
   }) async {
+    Stopwatch? timeSinceTimeout;
+    var loadStarted = false;
     final result = await loadWithCompleter(
       unit: unit,
       timeout: timeout,
@@ -33,8 +36,12 @@ mixin _TopOnLoader<T extends TopOnCallbackHandle> on CommonLoaderMixin<T> {
       logger: _logger,
       cancellationToken: cancellationToken,
       networkOf: (ad) => ad._loadedNetwork,
+      estimatedRevenueOf: (ad) => ad.estimatedRevenue,
       onLateAdLoaded: (lateHandle) {
-        if (onLateAdLoaded != null) {
+        final elapsed = timeSinceTimeout?.elapsed;
+        if (cancellationToken?.isCancelled != true &&
+            onLateAdLoaded != null &&
+            (elapsed == null || elapsed < _eventHub.lateLoadRetention)) {
           onLateAdLoaded(lateHandle, type, unit.id);
         } else {
           release(lateHandle);
@@ -49,12 +56,26 @@ mixin _TopOnLoader<T extends TopOnCallbackHandle> on CommonLoaderMixin<T> {
           onFailed(error);
           release(handle);
         };
-        await loadSdk();
+        // secmtp_sdk 1.0.18 does not reply to Android load* calls; fire without
+        // awaiting so loadWithCompleter is never deadlocked while still
+        // forwarding synchronous or platform-channel errors to onFailed.
+        loadStarted = true;
+        unawaited(
+          Future<void>.sync(loadSdk).catchError((Object error, StackTrace _) {
+            handle.emitLoadFailed(error);
+          }),
+        );
       },
     );
 
-    if (!result.isSuccess && result.error is! TimeoutException) {
-      release(handle);
+    if (!result.isSuccess) {
+      if (result.error is TimeoutException) {
+        // The SDK does not identify requests within a placement. Keep its
+        // owner until a terminal callback, even after cache eligibility ends.
+        timeSinceTimeout = Stopwatch()..start();
+      } else if (!(loadStarted && result.error == 'cancelled')) {
+        release(handle);
+      }
     }
     return result;
   }
@@ -70,12 +91,17 @@ class TopOnFullscreenAdapter
     required this.type,
     required TopOnEventHub eventHub,
     AppLogger? logger,
-  }) : _eventHub = eventHub,
+    Duration showTimeout = const Duration(seconds: 10),
+  }) : _showTimeout = showTimeout,
+       _eventHub = eventHub,
        _logger = logger ?? log;
+
+  final Duration _showTimeout;
 
   @override
   final AdType type;
 
+  @override
   final TopOnEventHub _eventHub;
   @override
   final AppLogger _logger;
@@ -129,7 +155,11 @@ class TopOnFullscreenAdapter
     int closePassThroughPercent = 0,
     void Function(AdRawCallback callback)? onCallback,
   }) async {
-    if (ad is! TopOnFullscreenHandle || ad.disposed || !ad.ready) {
+    if (ad is! TopOnFullscreenHandle ||
+        ad.disposed ||
+        !ad.ready ||
+        ad._onShowDisposed != null ||
+        ad._awaitingShowTermination) {
       return AdShowResult.failure(
         error: StateError('Invalid or not ready TopOn fullscreen handle'),
         errorReason: 'invalid_topon_fullscreen_handle',
@@ -138,18 +168,36 @@ class TopOnFullscreenAdapter
 
     final handle = ad;
     final completer = Completer<AdShowResult>();
+    Timer? startTimer;
+    var recoveredDismissal = false;
 
-    void complete(AdShowResult result) {
+    void complete(AdShowResult result, {bool awaitNativeTermination = false}) {
       if (completer.isCompleted) return;
-      _eventHub.releaseFullscreen(handle);
+      startTimer?.cancel();
+      handle._onShowDisposed = null;
+      handle._recoverDismissedShow = null;
       completer.complete(result);
+      if (awaitNativeTermination) {
+        handle._awaitingShowTermination = true;
+        handle.onCallback = null;
+        handle.onDisplayed = null;
+      } else {
+        _eventHub.releaseFullscreen(handle);
+      }
     }
 
-    void fail(Object error) {
+    void fail(
+      Object error, {
+      String? reason,
+      bool awaitNativeTermination = false,
+    }) {
       if (completer.isCompleted) return;
-      final reason = error.toString();
-      onCallback?.call(AdShowFailedCallback(handle, null, reason, null));
-      complete(AdShowResult.failure(error: error, errorReason: reason));
+      final errorReason = reason ?? error.toString();
+      complete(
+        AdShowResult.failure(error: error, errorReason: errorReason),
+        awaitNativeTermination: awaitNativeTermination,
+      );
+      onCallback?.call(AdShowFailedCallback(handle, null, errorReason, null));
     }
 
     String? networkFor(Object response) {
@@ -166,30 +214,72 @@ class TopOnFullscreenAdapter
     if (!_eventHub.registerFullscreen(handle)) {
       return AdShowResult.failure(errorReason: 'topon_placement_unavailable');
     }
+    handle._onShowDisposed = () {
+      startTimer?.cancel();
+      if (!completer.isCompleted) {
+        completer.complete(
+          AdShowResult.failure(errorReason: 'topon_show_disposed'),
+        );
+      }
+    };
     handle.onCallback = onCallback;
     handle.onDisplayed = (response) {
+      startTimer?.cancel();
+      final network = networkFor(response);
+      handle._recoverDismissedShow = () {
+        recoveredDismissal = true;
+        complete(AdShowResult.success(), awaitNativeTermination: true);
+        onCallback?.call(AdClosedCallback(handle, network));
+      };
       onAdShowed?.call();
-      onCallback?.call(AdShowedCallback(handle, networkFor(response)));
+      onCallback?.call(AdShowedCallback(handle, network));
     };
-    handle.onDisplayFailed = fail;
-    handle.onClosed = (response) {
-      onClosed?.call();
-      onCallback?.call(AdClosedCallback(handle, networkFor(response)));
-      complete(AdShowResult.success());
-    };
-
-    try {
-      await _showSdkAd(handle);
-    } catch (error) {
+    handle.onDisplayFailed = (error) {
+      if (handle._awaitingShowTermination) {
+        _eventHub.releaseFullscreen(handle);
+        return;
+      }
       fail(error);
-    }
+    };
+    handle.onClosed = (response) {
+      if (handle._awaitingShowTermination) {
+        final recovered = recoveredDismissal;
+        _eventHub.releaseFullscreen(handle);
+        if (recovered) onClosed?.call();
+        return;
+      }
+      final network = networkFor(response);
+      complete(AdShowResult.success());
+      onCallback?.call(AdClosedCallback(handle, network));
+      onClosed?.call();
+    };
+    startTimer = Timer(_showTimeout, () {
+      fail(
+        TimeoutException('TopOn fullscreen show timeout'),
+        reason: 'show_timeout',
+        awaitNativeTermination: true,
+      );
+    });
+
+    // secmtp_sdk 1.0.18 does not reply to Android show* calls; fire without
+    // awaiting so show() returns completer.future and finishes on didClose.
+    unawaited(
+      Future<void>.sync(() => _showSdkAd(handle)).catchError((
+        Object error,
+        StackTrace _,
+      ) {
+        if (!handle.displayed) handle.emitDisplayFailed(error);
+      }),
+    );
 
     return completer.future;
   }
 
   @override
   void dispose(Object ad) {
-    if (ad is TopOnFullscreenHandle) _eventHub.releaseFullscreen(ad);
+    if (ad is TopOnFullscreenHandle && !ad._awaitingShowTermination) {
+      _eventHub.releaseFullscreen(ad);
+    }
   }
 
   Future<void> _loadSdkAd(TopOnFullscreenHandle handle) async {
@@ -273,6 +363,7 @@ abstract class _TopOnInlineAdapter<T extends TopOnInlineHandle>
   @override
   final AdType type;
 
+  @override
   final TopOnEventHub _eventHub;
   @override
   final AppLogger _logger;

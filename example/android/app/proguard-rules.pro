@@ -1,4 +1,6 @@
 -keep class com.example.flutter_ad_plugin_example.** { *; }
 -keep class io.flutter.plugins.googlemobileads.** { *; }
+-keep class com.google.ads.mediation.** { *; }
+-keep class com.bytedance.sdk.openadsdk.mediation.adapter.** { *; }
 -dontwarn com.amazon.**
 -dontwarn org.slf4j.impl.**

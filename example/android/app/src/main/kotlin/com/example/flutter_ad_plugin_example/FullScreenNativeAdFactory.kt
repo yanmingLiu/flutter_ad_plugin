@@ -57,7 +57,7 @@ class FullScreenNativeAdFactory(private val context: Context) : NativeAdFactory 
         if (advertiser.isNullOrBlank()) {
             advertiserView.visibility = View.GONE
         } else {
-            advertiserView.visibility = View.GONE
+            advertiserView.visibility = View.VISIBLE
             advertiserView.text = advertiser
         }
 

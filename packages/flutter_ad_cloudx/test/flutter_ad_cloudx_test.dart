@@ -910,6 +910,74 @@ void main() {
       expect(handle.loadedNetwork, 'vungle');
       expect(handle.estimatedRevenue, 5000.0);
     });
+
+    testWidgets(
+      'second show without callback placement still delivers reward, revenue and hidden',
+      (tester) async {
+        final gateway = _FakeCloudXGateway();
+        final platform = _platform(
+          gateway,
+          retention: const Duration(seconds: 1),
+          watchdog: const Duration(seconds: 3),
+        );
+        addTearDown(platform.dispose);
+        await platform.init();
+        final adapter = _adapter(platform, AdType.rewarded);
+
+        Future<CloudXAdHandle> loadRewarded() async {
+          final future = adapter.load(
+            placement: const PlacementType('level_h'),
+            unit: _unit(AdType.rewarded, 'unit-r'),
+            timeout: const Duration(seconds: 2),
+            eventName: 'test',
+          );
+          await tester.pump();
+          gateway.emitRewardedLoaded('unit-r');
+          return (await future).ad! as CloudXAdHandle;
+        }
+
+        // First show settles normally (including revenue).
+        final firstHandle = await loadRewarded();
+        final firstShow = adapter.show(
+          placement: const PlacementType('level_h'),
+          eventName: 'show_1',
+          ad: firstHandle,
+        );
+        await tester.pump();
+        final firstPlacement = gateway.shownPlacements['unit-r'];
+        gateway.emitRewardedDisplayed('unit-r', placement: firstPlacement);
+        gateway.emitRewardedRevenue('unit-r', placement: firstPlacement);
+        gateway.emitRewardedHidden('unit-r', placement: firstPlacement);
+        expect((await firstShow).shown, isTrue);
+
+        // Second show receives callbacks with null placement (omitted by SDK/adapter).
+        final secondHandle = await loadRewarded();
+        final secondCallbacks = <AdRawCallback>[];
+        final secondShow = adapter.show(
+          placement: const PlacementType('level_h'),
+          eventName: 'show_2',
+          ad: secondHandle,
+          onCallback: secondCallbacks.add,
+        );
+        await tester.pump();
+        gateway.emitRewardedDisplayed('unit-r');
+        gateway.emitRewardedReward('unit-r', amount: 25, label: 'gems');
+        gateway.emitRewardedRevenue('unit-r', revenue: 0.006);
+        gateway.emitRewardedHidden('unit-r');
+
+        expect((await secondShow).shown, isTrue);
+        expect(secondCallbacks.whereType<AdShowedCallback>(), hasLength(1));
+        final reward = secondCallbacks.whereType<AdRewardedCallback>().single;
+        expect(reward.amount, 25);
+        expect(reward.label, 'gems');
+        expect(
+          secondCallbacks.whereType<AdPaidCallback>().single.valueMicros,
+          6000.0,
+        );
+        expect(secondCallbacks.whereType<AdClosedCallback>(), hasLength(1));
+        await tester.pump(const Duration(seconds: 2));
+      },
+    );
   });
 
   group('CloudX AdPlugin integration', () {

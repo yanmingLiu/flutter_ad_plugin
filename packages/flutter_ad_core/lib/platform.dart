@@ -117,7 +117,7 @@ abstract interface class AdAdapter {
 /// Implementations must keep `show()` pending until the SDK reports that the
 /// fullscreen content was dismissed or failed to display. A successful load
 /// returns a ready SDK object that can be cached and shown later.
-abstract interface class FullscreenAdAdapter implements AdAdapter {
+abstract interface class FullscreenAdAdapter implements FullscreenAdPresenter {
   /// Loads an ad and returns the ready SDK object.
   ///
   /// [onCallback] receives lifecycle events such as impression, click, paid,
@@ -132,7 +132,10 @@ abstract interface class FullscreenAdAdapter implements AdAdapter {
     void Function(AdRawCallback callback)? onCallback,
     void Function(Object ad, AdType type, String adUnitId)? onLateAdLoaded,
   });
+}
 
+/// Presents a ready ad through an SDK or a full-screen Flutter route.
+abstract interface class FullscreenAdPresenter implements AdAdapter {
   /// Shows a ready SDK object.
   Future<AdShowResult> show({
     required PlacementType placement,
@@ -284,6 +287,7 @@ mixin CommonLoaderMixin<TAd extends Object> {
     CancellationToken? cancellationToken,
     void Function(TAd ad)? onLateAdLoaded,
     String? Function(TAd ad)? networkOf,
+    double? Function(TAd ad)? estimatedRevenueOf,
   }) async {
     final effectiveLogger = logger ?? log;
     final completer = Completer<AdLoadResult<Object>>();
@@ -344,6 +348,7 @@ mixin CommonLoaderMixin<TAd extends Object> {
               AdLoadResult.success(
                 ad: ad,
                 network: networkOf?.call(ad),
+                estimatedRevenue: estimatedRevenueOf?.call(ad),
                 type: AdType(unit.type.name),
                 adUnitId: unit.id,
               ),

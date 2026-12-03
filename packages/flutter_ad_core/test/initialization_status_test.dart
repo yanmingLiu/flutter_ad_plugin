@@ -5,16 +5,23 @@ import 'package:flutter_ad_core/flutter_ad_core.dart';
 import 'package:flutter_ad_core/platform.dart';
 
 class _Platform extends AdPlatform {
-  _Platform(this.source, this.initialize);
+  _Platform(this.source, this.initialize, {this.onDispose});
   @override
   final AdSource source;
   final Future<void> Function() initialize;
+  final void Function()? onDispose;
+  int disposeCalls = 0;
   @override
   Future<void> init() => initialize();
   @override
   List<FullscreenAdAdapter> get fullscreenAdapters => [];
   @override
   List<InlineAdAdapter> get inlineAdapters => [];
+  @override
+  void dispose() {
+    disposeCalls++;
+    onDispose?.call();
+  }
 }
 
 void main() {
@@ -82,6 +89,67 @@ void main() {
       );
       expect(ads.initializationStatus(AdSource.topon)?.error, isNull);
       await ads.dispose();
+    },
+  );
+
+  test('dispose releases platforms after initialization has failed', () async {
+    final first = _Platform(AdSource.admob, () async {});
+    final second = _Platform(AdSource.topon, () async {
+      throw StateError('SDK failure');
+    });
+    final ads = AdPlugin(config: {}, platforms: [first, second]);
+
+    await expectLater(ads.init(), throwsStateError);
+    expect([first.disposeCalls, second.disposeCalls], [0, 0]);
+
+    await ads.dispose();
+    await ads.dispose();
+    expect([first.disposeCalls, second.disposeCalls], [1, 1]);
+  });
+
+  test(
+    'init failure does not dispose platforms so retry succeeds; dispose stops remaining platforms',
+    () async {
+      var failSecond = true;
+      var firstDisposed = false;
+      final first = _Platform(AdSource.admob, () async {
+        if (firstDisposed) {
+          throw StateError('platform disposed before retry');
+        }
+      }, onDispose: () => firstDisposed = true);
+      final second = _Platform(AdSource.topon, () async {
+        if (failSecond) throw StateError('transient failure');
+      });
+      final ads = AdPlugin(config: {}, platforms: [first, second]);
+
+      await expectLater(ads.init(), throwsStateError);
+      expect(first.disposeCalls, 0);
+      expect(second.disposeCalls, 0);
+
+      failSecond = false;
+      await ads.init();
+      expect(ads.isInitialized, isTrue);
+      expect(first.disposeCalls, 0);
+
+      await ads.dispose();
+      expect(first.disposeCalls, 1);
+      expect(second.disposeCalls, 1);
+
+      final gate = Completer<void>();
+      var trailingInitCalls = 0;
+      final slow = _Platform(AdSource.admob, () => gate.future);
+      final trailing = _Platform(AdSource.max, () async {
+        trailingInitCalls++;
+      });
+      final cancelledAds = AdPlugin(config: {}, platforms: [slow, trailing]);
+      final pendingInit = cancelledAds.init();
+      final pendingDispose = cancelledAds.dispose();
+      gate.complete();
+      await pendingInit;
+      await pendingDispose;
+      expect(trailingInitCalls, 0);
+      expect(slow.disposeCalls, 1);
+      expect(trailing.disposeCalls, 1);
     },
   );
 }

@@ -203,6 +203,12 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
     final handle = ad;
     try {
       final ready = await _eventHub.isReady(handle.adHandle);
+      if (_eventHub.isDisposed || handle.disposed) {
+        return AdShowResult.failure(
+          error: StateError('Invalid or disposed Pangle fullscreen handle'),
+          errorReason: 'invalid_pangle_fullscreen_handle',
+        );
+      }
       if (!ready) {
         const message = 'Pangle ad is not ready';
         handle.onCallback = onCallback;
@@ -218,6 +224,12 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
         );
       }
     } catch (error) {
+      if (_eventHub.isDisposed || handle.disposed) {
+        return AdShowResult.failure(
+          error: StateError('Invalid or disposed Pangle fullscreen handle'),
+          errorReason: 'invalid_pangle_fullscreen_handle',
+        );
+      }
       handle.onCallback = onCallback;
       final reason = error is PlatformException
           ? (error.message ?? error.code)

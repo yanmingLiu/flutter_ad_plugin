@@ -1,0 +1,6 @@
+framework module PAGMAdmobAdapter {
+  umbrella header "PAGMAdmobAdapter.h"
+
+  export *
+  module * { export * }
+}

@@ -52,6 +52,7 @@ void main() {
     );
     expect(result.isSuccess, isTrue);
     expect(result.network, 'Pangle');
+    expect(result.estimatedRevenue, 2500.0);
     expect((result.ad as TopOnFullscreenHandle).estimatedRevenue, 2500);
   });
 

@@ -2,7 +2,7 @@ source 'https://cdn.cocoapods.org/'
 
 platform :ios, '15.0'
 
-# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+# CocoaPods 统计上报会同步发送网络请求，影响 flutter 构建延迟，这里禁用统计。
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 
 project 'Runner', {
@@ -33,6 +33,85 @@ target 'Runner' do
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
+
+  # 五大聚合平台共享同一套底层原生广告 SDK 版本，避免跨平台版本冲突与符号重复。
+  # Runner/Frameworks 下的 4 个本地静态库用于规避 Pangle 双 SDK 冲突及补齐官方未发布的 Pod：
+  #   - AdMob -> Pangle：PangleAdapter.xcframework（绕开官方 Pod 强依赖普通版 Ads-Global）
+  #   - MAX -> Pangle：AppLovinMediationByteDanceAdapter.xcframework（绕开官方 Pod 强依赖 Ads-Global）
+  #   - TopOn -> Pangle：AnyThinkPangleAdapter.xcframework（绕开官方 Pod 强依赖 Ads-Global）
+  #   - Pangle Mediation -> AdMob：PAGMAdmobAdapter.xcframework（Pangle 官方未发布该方向的 CocoaPods）
+  # LocalPodspecs 下的本地 podspec 用于覆写存在传递依赖冲突的官方 Pod：
+  #   - TPNMediationApplovinAdapter：放宽 AppLovinSDK 限制以复用 applovin_max 锁定的 13.6.3
+  #   - CloudXPangleAdapter：将普通版 Ads-Global 替换为聚合版 Ads-Global-M
+
+  # AdMob（Pangle 源通过本地 Runner/Frameworks/PangleAdapter.xcframework 引入）
+  pod 'GoogleMobileAdsMediationAppLovin', '13.6.3.0'
+  pod 'GoogleMobileAdsMediationFacebook', '6.22.0.0'
+  pod 'GoogleMobileAdsMediationVungle', '7.7.8.0'
+  pod 'GoogleMobileAdsMediationMintegral', '8.1.6.0'
+  pod 'GoogleMobileAdsMediationUnity', '4.20.1.0'
+  pod 'GoogleMobileAdsMediationIronSource', '9.6.1.0.0'
+  pod 'GoogleMobileAdsMediationInMobi', '11.5.0.0'
+  pod 'GoogleMobileAdsMediationFyber', '8.5.1.0'
+  pod 'GoogleMobileAdsMediationMoloco', '4.11.1.0'
+  pod 'GoogleMobileAdsMediationBidMachine', '3.8.2.0'
+  pod 'GoogleMobileAdsMediationBigo', '6.1.0.0'
+
+  # MAX（Pangle 源通过本地 Runner/Frameworks/AppLovinMediationByteDanceAdapter.xcframework 引入）
+  pod 'AppLovinMediationGoogleAdapter', '13.11.0.0'
+  pod 'AppLovinMediationFacebookAdapter', '6.22.0.4'
+  pod 'AppLovinMediationVungleAdapter', '7.7.8.0'
+  pod 'AppLovinMediationMintegralAdapter', '8.1.6.0.0'
+  pod 'AppLovinMediationUnityAdsAdapter', '4.20.1.0'
+  pod 'AppLovinMediationIronSourceAdapter', '9.6.1.0.0'
+  pod 'AppLovinMediationInMobiAdapter', '11.5.0.0'
+  pod 'AppLovinMediationFyberAdapter', '8.5.1.0'
+  pod 'AppLovinMediationMolocoAdapter', '4.11.1.1'
+  pod 'AppLovinMediationBidMachineAdapter', '3.8.2.0.0'
+  pod 'AppLovinMediationBigoAdsAdapter', '6.1.0.1'
+
+  # TopOn（Pangle 源通过本地 Runner/Frameworks/AnyThinkPangleAdapter.xcframework 引入）
+  pod 'TPNMediationAdmobAdapter', '13.11.0.2.0'
+  # 本地 podspec：放宽 AppLovinSDK = 13.6.4 的限制以共享 13.6.3
+  pod 'TPNMediationApplovinAdapter', :podspec => 'LocalPodspecs/TPNMediationApplovinAdapter.podspec'
+  pod 'TPNMediationFacebookAdapter', '6.22.0.2.1'
+  pod 'TPNMediationVungleAdapter', '7.7.8.2.0'
+  pod 'TPNMediationMintegralAdapter', '8.1.6.2.0'
+  pod 'TPNMediationUnityAdsAdapter', '4.20.1.2.0'
+  pod 'TPNMediationIronSourceAdapter', '9.6.1.0.2.0'
+  pod 'TPNMediationInmobiAdapter', '11.5.0.2.0'
+  pod 'TPNMediationFyberAdapter', '8.5.1.2.1'
+  pod 'TPNMediationMolocoAdapter', '4.11.1.2.0'
+  pod 'TPNMediationBidMachineAdapter', '3.8.2.2.1'
+  pod 'TPNMediationBigoAdapter', '6.1.0.2.0'
+
+  # Pangle Mediation（AdMob 源通过本地 Runner/Frameworks/PAGMAdmobAdapter.xcframework 引入；Meta 与 BidMachine 官方暂未提供）
+  pod 'PAGMAppLovinAdapter', '13.6.3.0'
+  pod 'PAGMVungleAdapter', '7.7.8.0'
+  pod 'PAGMMintegralAdapter', '8.1.6.0'
+  pod 'PAGMUnityAdapter', '4.20.1.0'
+  pod 'PAGMIronSourceAdapter', '9.6.1.0'
+  pod 'PAGMInMobiAdapter', '11.5.0.0'
+  # 使用 /Custom subspec，复用全局对齐的 Fyber_Marketplace_SDK 8.5.1 与 MolocoSDKiOS 4.11.1
+  pod 'PAGMDTExchangeAdapter/Custom', '8.5.0.0'
+  pod 'PAGMMolocoAdapter/Custom', '4.12.0.0'
+  pod 'PAGMBigoAdapter', '6.1.0.0'
+
+  # CloudX（ironSource / LevelPlay 的 iOS Adapter 官方暂未发布）
+  pod 'CloudXGoogleWaterfallAdapter', '13.11.0.0'
+  pod 'CloudXAppLovinAdapter', '13.6.3.1'
+  pod 'CloudXMetaAdapter', '6.22.0.1'
+  # 本地 podspec：剥离普通版 Ads-Global，改为复用 Ads-Global-M
+  pod 'CloudXPangleAdapter', :podspec => 'LocalPodspecs/CloudXPangleAdapter.podspec'
+  pod 'CloudXVungleAdapter', '7.7.8.0'
+  pod 'CloudXMintegralAdapter', '8.1.6.1'
+  pod 'CloudXUnityAdsAdapter', '4.20.1.1'
+  pod 'CloudXInMobiAdapter', '11.5.0.0'
+  pod 'CloudXDigitalTurbineAdapter', '8.5.1.0'
+  pod 'CloudXMolocoAdapter', '4.11.1.1'
+  pod 'CloudXBidMachineAdapter', '3.8.2.1'
+  pod 'CloudXBigoAdapter', '6.1.0.0'
+
   target 'RunnerTests' do
     inherit! :search_paths
   end
@@ -43,5 +122,22 @@ post_install do |installer|
   flutter_ad_topon_configure_secmtp_sdk(installer)
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    # 清理 BigoADS 遗留的 Xcode 12 模拟器排除 arm64 构建设置
+    if target.name == 'BigoADS' || target.name == 'BigoADS-BigoADS'
+      target.build_configurations.each do |config|
+        config.build_settings.delete_if { |k, _| k.start_with?('EXCLUDED_ARCHS__EFFECTIVE_PLATFORM_SUFFIX_') }
+        config.build_settings.delete('EXCLUDED_ARCHS')
+      end
+    end
+  end
+end
+
+# 在 CocoaPods 写盘所有 xcconfig 之后清理 BigoADS.*.xcconfig 中残留的 Xcode 12 模拟器排除 arm64 配置
+# （BigoADS.xcframework 已原生包含 arm64 模拟器切片），避免 Flutter 误判导致 iOS 26+ 模拟器构建失败。
+post_integrate do |installer|
+  Dir.glob(File.join(installer.sandbox.root.to_s, 'Target Support Files', 'BigoADS', 'BigoADS.*.xcconfig')).each do |xcconfig_path|
+    content = File.read(xcconfig_path)
+    cleaned = content.lines.reject { |line| line.start_with?('EXCLUDED_ARCHS') }.join
+    File.write(xcconfig_path, cleaned) if cleaned != content
   end
 end

@@ -5,13 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'models.dart';
 import 'platform.dart';
 
-/// Generic ad cache service managing ad slots per placement.
-///
-/// Replaces the old three `_AdPoolStore` instances with a single service.
-/// Handles slot CRUD, deduplication by cache key, loading state, and
-/// attribution tracking (replacing adapter-level static maps).
-///
-/// ---
 /// 泛型广告缓存服务，每个 placement 管理广告槽位。
 /// 替代旧的三个 `_AdPoolStore`，统一处理槽位增删查、
 /// cacheKey 去重、加载状态和 attribution 管理。
@@ -382,18 +375,20 @@ class AdGuardResult {
 /// - 跨广告位冷却：刚展示过其他全屏 placement 后，`ad_cd` 秒内展示当前 placement 会被拦截
 /// - 全屏互斥：同一时间只允许一个全屏广告展示
 class AdDisplayGuard {
+  AdDisplayGuard({@visibleForTesting DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
   final Map<PlacementType, DateTime> _lastShownByPlacement = {};
   DateTime? _lastGlobalShownAt;
   PlacementType? _lastGlobalPlacement;
   Object? _session;
-  bool _isFullscreenShowing = false;
 
   void resetForTesting() {
     _session = null;
     _lastShownByPlacement.clear();
     _lastGlobalShownAt = null;
     _lastGlobalPlacement = null;
-    _isFullscreenShowing = false;
   }
 
   /// 检查是否可以展示指定广告位的广告。
@@ -429,17 +424,13 @@ class AdDisplayGuard {
       return const AdGuardResult.allowed();
     }
 
-    if (_isFullscreenShowing) {
-      return const AdGuardResult.blocked(
-        reason: AdGuardBlockReason.fullscreenShowing,
-      );
-    }
-
-    final now = DateTime.now();
+    final now = _now();
     final last = _lastShownByPlacement[placement];
     if (last != null) {
       final elapsed = now.difference(last).inSeconds;
-      if (elapsed < config.adCdSeconds) {
+      if (elapsed < 0) {
+        _lastShownByPlacement.remove(placement);
+      } else if (elapsed < config.adCdSeconds) {
         return AdGuardResult.blocked(
           reason: AdGuardBlockReason.samePlacementCooldown,
           retryAfterSeconds: config.adCdSeconds - elapsed,
@@ -450,43 +441,31 @@ class AdDisplayGuard {
 
     final lastGlobalShownAt = _lastGlobalShownAt;
     final lastGlobalPlacement = _lastGlobalPlacement;
-    if (lastGlobalShownAt != null &&
-        lastGlobalPlacement != null &&
-        lastGlobalPlacement != placement &&
-        now.difference(lastGlobalShownAt).inSeconds < config.adCdSeconds) {
+    if (lastGlobalShownAt != null && lastGlobalPlacement != null) {
       final elapsed = now.difference(lastGlobalShownAt).inSeconds;
-      return AdGuardResult.blocked(
-        reason: AdGuardBlockReason.differentPlacementCooldown,
-        retryAfterSeconds: config.adCdSeconds - elapsed,
-        relatedPlacement: lastGlobalPlacement,
-      );
+      if (elapsed < 0) {
+        _lastGlobalShownAt = null;
+        _lastGlobalPlacement = null;
+      } else if (lastGlobalPlacement != placement &&
+          elapsed < config.adCdSeconds) {
+        return AdGuardResult.blocked(
+          reason: AdGuardBlockReason.differentPlacementCooldown,
+          retryAfterSeconds: config.adCdSeconds - elapsed,
+          relatedPlacement: lastGlobalPlacement,
+        );
+      }
     }
 
     return const AdGuardResult.allowed();
   }
 
-  /// 广告开始展示时调用，标记全屏互斥状态。
-  void markShowStarted(PlacementType placement, PlacementPolicy policy) {
-    if (policy.isFullscreen) {
-      _isFullscreenShowing = true;
-    }
-  }
-
-  /// 广告正常关闭时调用，记录 CD 时间并清除互斥标记。
+  /// 广告正常关闭时调用，记录 CD 时间。
   void markShowCompleted(PlacementType placement) {
-    final now = DateTime.now();
+    final now = _now();
     _lastShownByPlacement[placement] = now;
 
     _lastGlobalShownAt = now;
     _lastGlobalPlacement = placement;
-    _isFullscreenShowing = false;
-  }
-
-  /// 广告展示失败时调用，仅清除互斥标记，不记录 CD 时间。
-  void markShowFailed(PlacementType placement, PlacementPolicy policy) {
-    if (policy.isFullscreen) {
-      _isFullscreenShowing = false;
-    }
   }
 }
 
@@ -738,6 +717,12 @@ class AdLoaderService {
                   u.type.isFullscreen ||
                   (policy.isFullscreen && u.type == AdType.native),
             )
+            .where(
+              (u) =>
+                  u.type != AdType.native ||
+                  _adapterRegistry.tryGet(u.source, u.type)
+                      is FullscreenAdPresenter,
+            )
             .where((u) => !_cache.hasSlotWithKey(placement, u.cacheKey));
       },
       adapterTypeFor: (u) => u.type.isNative ? AdType.native : u.type,
@@ -753,7 +738,7 @@ class AdLoaderService {
       placement: placement,
       eventName: eventName,
       isFullscreen: false,
-      targetCountFor: (c) => c.cacheSizeFor(placement),
+      targetCountFor: (c) => c.nativeCacheSizeFor(placement),
       unitFilter: (config) {
         final policy = config.getPolicy(placement);
         return config
@@ -1687,9 +1672,20 @@ class AdPresenter {
       requestedPlacement: showPlacement,
     );
 
-    if (adapter is! FullscreenAdAdapter) {
+    if (adapter is! FullscreenAdPresenter) {
       _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
       _cache.removeAttribution(slot.ad);
+      _reportEvent(
+        AdEventType.showFail,
+        slot.placement,
+        slot.type,
+        slot.source,
+        slot.adUnitId,
+        requestedPlacement: showPlacement,
+        eventName: eventName,
+        extras: extras,
+        errorReason: 'unsupported_fullscreen_adapter',
+      );
       return _slotFailure(
         slot,
         showPlacement,
@@ -1743,6 +1739,21 @@ class AdPresenter {
     if (result.shown) {
       _guard.markShowCompleted(slot.placement);
     } else {
+      _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
+      if (!reportedShowFailure) {
+        _reportEvent(
+          AdEventType.showFail,
+          slot.placement,
+          slot.type,
+          slot.source,
+          slot.adUnitId,
+          requestedPlacement: showPlacement,
+          eventName: eventName,
+          extras: extras,
+          errorReason:
+              result.errorReason ?? result.error?.toString() ?? 'show_failed',
+        );
+      }
       _logger.v(
         '❌ [show] failed: showPlacement=${showPlacement.name} '
         'cachePlacement=${slot.placement.name} id=${slot.adUnitId} '

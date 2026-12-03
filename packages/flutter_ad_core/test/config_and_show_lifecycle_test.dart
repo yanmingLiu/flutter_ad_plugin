@@ -211,4 +211,58 @@ void main() {
       );
     },
   );
+
+  test(
+    'non-throwing failure returns report showFail and dispose the ad once',
+    () async {
+      final load = plugin.preload('behavior', eventName: 'load');
+      await tick();
+      final req = platform.loads.single;
+      req.succeed();
+      await load;
+
+      final show = plugin.show('behavior', eventName: 'fail_return');
+      await tick();
+      platform.presentations.single.complete(
+        AdShowResult.failure(errorReason: 'adapter_busy'),
+      );
+      final result = await show;
+      expect(result.shown, isFalse);
+      expect(result.errorReason, 'adapter_busy');
+      expect(platform.disposed, [req.ad]);
+      final showFail = events
+          .where((e) => e.eventType == AdEventType.showFail)
+          .single;
+      expect(showFail.errorReason, 'adapter_busy');
+    },
+  );
+
+  test('AdDisplayGuard resets cooldown when system clock moves backwards', () {
+    var clock = DateTime(2026, 6, 1, 12, 0, 0);
+    final guard = AdDisplayGuard(now: () => clock);
+    final adConfig = AdConfigParser().parse(config('A', cooldown: 30));
+    const behavior = PlacementType('behavior');
+    const behavior2 = PlacementType('behavior2');
+
+    guard.markShowCompleted(behavior);
+    clock = clock.add(const Duration(seconds: 10));
+    expect(
+      guard.tryAcquire(behavior, adConfig, Object()).reason,
+      AdGuardBlockReason.samePlacementCooldown,
+    );
+    expect(
+      guard.tryAcquire(behavior2, adConfig, Object()).reason,
+      AdGuardBlockReason.differentPlacementCooldown,
+    );
+
+    // Move system clock backwards by 1 hour.
+    clock = clock.subtract(const Duration(hours: 1));
+    final session1 = Object();
+    expect(guard.tryAcquire(behavior, adConfig, session1).allowed, isTrue);
+    guard.release(session1);
+
+    final session2 = Object();
+    expect(guard.tryAcquire(behavior2, adConfig, session2).allowed, isTrue);
+    guard.release(session2);
+  });
 }

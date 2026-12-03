@@ -62,6 +62,12 @@ class MaxPlatform implements AdPlatform {
     ).invokeMethod<void>('showMediationDebugger');
   }
 
+  /// Releases the host show session after confirming the MAX ad is closed.
+  ///
+  /// The unit remains reserved until the SDK sends its terminal callback.
+  bool recoverDismissedShow({required AdType type, required String adUnitId}) =>
+      _eventHub.recoverDismissedShow(type, adUnitId);
+
   @override
   Future<void> init() async {
     final testDeviceIds = testDeviceAdvertisingIds

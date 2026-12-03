@@ -213,9 +213,6 @@ class _CloudXUnitState {
   CloudXAdHandle? active;
   AdType? nativeType;
 
-  // Later shows for a unit require their unique placement in SDK callbacks.
-  int showCount = 0;
-
   bool get isOccupied => pending != null || active != null;
 }
 
@@ -305,7 +302,6 @@ class _CloudXEventHub {
   }
 
   void showSdk(CloudXAdHandle handle, String placement) {
-    _units[handle.adUnitId]!.showCount++;
     if (handle.type == AdType.interstitial) {
       _gateway.showInterstitial(
         adUnitId: handle.adUnitId,
@@ -415,14 +411,20 @@ class _CloudXEventHub {
 
   void _onPaid(AdType type, CloudXAd ad) {
     final placement = _normalizedString(ad.placement);
-    final retained = _retainedByPlacement[placement];
-    if (retained != null &&
-        retained.adUnitId == ad.adUnitId &&
-        retained.type == type) {
-      retained.emitPaid(ad);
-      return;
+    if (placement != null) {
+      final retained = _retainedByPlacement[placement];
+      if (retained != null &&
+          retained.adUnitId == ad.adUnitId &&
+          retained.type == type) {
+        retained.emitPaid(ad);
+        return;
+      }
     }
-    _activeFor(type, ad)?.emitPaid(ad);
+    _activeFor(
+      type,
+      ad,
+      allowMissingPlacement: !_hasUnpaidRetainedForUnit(type, ad.adUnitId),
+    )?.emitPaid(ad);
   }
 
   void _onRewarded(CloudXAd ad, CloudXReward reward) {
@@ -486,7 +488,21 @@ class _CloudXEventHub {
 
   // --- Handle bookkeeping ---
 
-  CloudXAdHandle? _activeFor(AdType type, CloudXAd ad) {
+  bool _hasUnpaidRetainedForUnit(AdType type, String adUnitId) {
+    return _retainedByPlacement.values.any(
+      (handle) =>
+          !handle.disposed &&
+          !handle.paid &&
+          handle.type == type &&
+          handle.adUnitId == adUnitId,
+    );
+  }
+
+  CloudXAdHandle? _activeFor(
+    AdType type,
+    CloudXAd ad, {
+    bool allowMissingPlacement = true,
+  }) {
     final state = _units[ad.adUnitId];
     final handle = state?.active;
     if (handle == null || handle.disposed || handle.type != type) return null;
@@ -494,7 +510,7 @@ class _CloudXEventHub {
     final expected = handle.showPlacement;
     if (expected == null) return null;
     if (eventPlacement == expected) return handle;
-    if (eventPlacement == null && (state?.showCount ?? 0) <= 1) {
+    if (eventPlacement == null && allowMissingPlacement) {
       return handle;
     }
     _logger.v(
@@ -508,7 +524,7 @@ class _CloudXEventHub {
     if (state == null || (!force && state.isOccupied)) return;
     final type = state.nativeType;
     state.nativeType = null;
-    if (state.showCount == 0 && !state.isOccupied) _units.remove(unitId);
+    if (!state.isOccupied) _units.remove(unitId);
     if (type == null) return;
     try {
       if (type == AdType.interstitial) {

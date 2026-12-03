@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ad_admob/flutter_ad_admob.dart';
 import 'package:flutter_ad_core/platform.dart' show InlineAdAdapter;
@@ -31,6 +32,11 @@ class _RewardedAd extends Fake implements RewardedAd {
 
   @override
   Future<void> dispose() async => disposed = true;
+}
+
+class _InitializedAdmobPlatform extends AdmobPlatform {
+  @override
+  Future<void> init() async {}
 }
 
 void main() {
@@ -80,8 +86,86 @@ void main() {
     }
   });
 
+  testWidgets(
+    'fullscreen Native uses the full-screen factory and disposes after closing',
+    (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final channel = instanceManager.channel;
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      late BuildContext context;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (value) {
+              context = value;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      final events = <AdEvent>[];
+      final plugin = AdPlugin(
+        config: {
+          'behavior2': [
+            {'source': 'admob', 'type': 'native', 'ad_id': 'unit', 'weight': 1},
+          ],
+        },
+        platforms: [_InitializedAdmobPlatform()],
+        onEvent: events.add,
+      );
+      addTearDown(plugin.dispose);
+      await plugin.init();
+      final pending = plugin.preload('behavior2', eventName: 'test');
+      await tester.pump();
+      final load = calls.singleWhere((call) => call.method == 'loadNativeAd');
+      expect(load.arguments['factoryId'], 'fullScreenNative');
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(
+          MethodCall('onAdEvent', {
+            'adId': load.arguments['adId'],
+            'eventName': 'onAdLoaded',
+          }),
+        ),
+        (_) {},
+      );
+      expect(await pending, isTrue);
+      final showing = plugin.show(
+        'behavior2',
+        context: context,
+        eventName: 'test',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NativeAdView), findsOneWidget);
+      expect(
+        events.where((event) => event.eventType == AdEventType.close),
+        isEmpty,
+      );
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+
+      expect((await showing).shown, isTrue);
+      expect(
+        events.where((event) => event.eventType == AdEventType.close),
+        hasLength(1),
+      );
+      expect(find.byType(NativeAdView), findsNothing);
+      expect(calls.where((call) => call.method == 'disposeAd'), hasLength(1));
+      await plugin.dispose();
+      await tester.pump();
+    },
+  );
+
   test(
-    'registers test IDs before initialization and keeps existing IDs',
+    'registers test IDs before initialization and preserves existing config',
     () async {
       final binding = TestWidgetsFlutterBinding.ensureInitialized();
       final messenger = binding.defaultBinaryMessenger;
@@ -93,8 +177,31 @@ void main() {
         methods.add(call.method);
         switch (call.method) {
           case 'MobileAds#getRequestConfiguration':
-            return RequestConfiguration(testDeviceIds: ['existing']);
+            return RequestConfiguration(
+              maxAdContentRating: MaxAdContentRating.pg,
+              // ignore: deprecated_member_use
+              tagForChildDirectedTreatment: TagForChildDirectedTreatment.yes,
+              // ignore: deprecated_member_use
+              tagForUnderAgeOfConsent: TagForUnderAgeOfConsent.no,
+              ageRestrictedTreatment: AgeRestrictedTreatment.teen,
+              testDeviceIds: ['existing'],
+            );
           case 'MobileAds#updateRequestConfiguration':
+            expect(call.arguments['maxAdContentRating'], MaxAdContentRating.pg);
+            expect(
+              call.arguments['tagForChildDirectedTreatment'],
+              // ignore: deprecated_member_use
+              TagForChildDirectedTreatment.yes,
+            );
+            expect(
+              call.arguments['tagForUnderAgeOfConsent'],
+              // ignore: deprecated_member_use
+              TagForUnderAgeOfConsent.no,
+            );
+            expect(
+              call.arguments['ageRestrictedTreatment'],
+              AgeRestrictedTreatment.teen.index,
+            );
             expect(call.arguments['testDeviceIds'], ['existing', 'new-id']);
             return null;
           case 'MobileAds#initialize':
@@ -117,7 +224,7 @@ void main() {
   );
 
   test(
-    'reward still reaches the caller after the SDK show Future returns',
+    'reward and paid events reach caller without hardcoded estimatedRevenue=0',
     () async {
       final ad = _RewardedAd();
       final callbacks = <AdRawCallback>[];
@@ -129,11 +236,16 @@ void main() {
       );
 
       await Future<void>.delayed(Duration.zero);
+      ad.onPaidEvent!(ad, 2500.0, PrecisionType.estimated, 'USD');
       ad.reward(ad, RewardItem(3, 'credits'));
       ad.fullScreenContentCallback!.onAdDismissedFullScreenContent!(ad);
 
       expect((await result).shown, isTrue);
       expect(ad.disposed, isTrue);
+      final paid = callbacks.whereType<AdPaidCallback>().single;
+      expect(paid.valueMicros, 2500.0);
+      expect(paid.currencyCode, 'USD');
+      expect(paid.estimatedRevenue, isNull);
       final reward = callbacks.whereType<AdRewardedCallback>().single;
       expect(reward.ad, same(ad));
       expect(reward.amount, 3);

@@ -17,6 +17,7 @@ public final class FlutterAdPanglePlugin: NSObject, FlutterPlugin, FlutterStream
     let ad: AnyObject
     let delegateProxy: AdDelegateProxy
     var network: String?
+    var isShown = false
     var isDismissed = false
     var isDisposed = false
     var retentionWorkItem: DispatchWorkItem?
@@ -92,6 +93,7 @@ public final class FlutterAdPanglePlugin: NSObject, FlutterPlugin, FlutterStream
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = FlutterAdPanglePlugin(messenger: registrar.messenger())
+    registrar.publish(instance)
     registrar.addMethodCallDelegate(instance, channel: instance.methodChannel)
     instance.eventChannel.setStreamHandler(instance)
   }
@@ -106,6 +108,22 @@ public final class FlutterAdPanglePlugin: NSObject, FlutterPlugin, FlutterStream
       binaryMessenger: messenger
     )
     super.init()
+  }
+
+  public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
+    methodChannel.setMethodCallHandler(nil)
+    eventChannel.setStreamHandler(nil)
+    runOnMain {
+      self.eventSink = nil
+      for key in self.inFlightLoadHandles {
+        self.cancelledLoadHandles.insert(key)
+      }
+      self.inFlightLoadHandles.removeAll()
+      let keys = Array(self.entries.keys)
+      for key in keys {
+        self.disposeEntry(forHandle: key)
+      }
+    }
   }
 
   public func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
@@ -305,7 +323,7 @@ public final class FlutterAdPanglePlugin: NSObject, FlutterPlugin, FlutterStream
       return
     }
     runOnMain {
-      guard let entry = self.entries[adHandle], !entry.isDisposed, !entry.isDismissed else {
+      guard let entry = self.entries[adHandle], !entry.isDisposed, !entry.isShown, !entry.isDismissed else {
         result(false)
         return
       }
@@ -321,6 +339,7 @@ public final class FlutterAdPanglePlugin: NSObject, FlutterPlugin, FlutterStream
     runOnMain {
       guard let entry = self.entries[adHandle],
             !entry.isDisposed,
+            !entry.isShown,
             !entry.isDismissed else {
         result(false)
         return
@@ -334,7 +353,12 @@ public final class FlutterAdPanglePlugin: NSObject, FlutterPlugin, FlutterStream
         result(false)
         return
       }
-      result(PAGMediationBridge.presentAd(entry.ad, from: presenter))
+      entry.isShown = true
+      let presented = PAGMediationBridge.presentAd(entry.ad, from: presenter)
+      if !presented {
+        entry.isShown = false
+      }
+      result(presented)
     }
   }
 

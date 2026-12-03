@@ -14,8 +14,6 @@ import 'package:flutter_ad_core/platform.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 
-///
-/// ---
 /// 一步注册全部 AdMob 适配器。宿主只需在 `platforms` 中放入
 /// `AdmobPlatform()`，无需手工拼装 Adapter。
 class AdmobPlatform implements AdPlatform {
@@ -41,6 +39,12 @@ class AdmobPlatform implements AdPlatform {
       final current = await mobileAds.getRequestConfiguration();
       await mobileAds.updateRequestConfiguration(
         RequestConfiguration(
+          maxAdContentRating: current.maxAdContentRating,
+          // ignore: deprecated_member_use
+          tagForChildDirectedTreatment: current.tagForChildDirectedTreatment,
+          // ignore: deprecated_member_use
+          tagForUnderAgeOfConsent: current.tagForUnderAgeOfConsent,
+          ageRestrictedTreatment: current.ageRestrictedTreatment,
           testDeviceIds: {...?current.testDeviceIds, ...configuredIds}.toList(),
         ),
       );
@@ -202,7 +206,6 @@ abstract class _AdmobFullscreenAdapter<TAd extends AdWithoutView>
           valueMicros,
           currencyCode,
           _networkName(fullscreenAd),
-          estimatedRevenue: 0,
         ),
       );
     };
@@ -447,7 +450,7 @@ class AdmobRewardedInterstitialAdapter
 ///
 /// No longer maintains static attribution maps. Attribution is managed by
 /// the engine's [AdCacheService]. Emits [AdRawCallback] via [onCallback].
-class AdmobNativeAdapter implements InlineAdAdapter {
+class AdmobNativeAdapter implements InlineAdAdapter, FullscreenAdPresenter {
   AdmobNativeAdapter({AppLogger? logger}) : _logger = logger ?? log;
 
   final AppLogger _logger;
@@ -500,18 +503,51 @@ class AdmobNativeAdapter implements InlineAdAdapter {
               onCallback?.call(AdImpressionCallback(ad, _networkName(ad))),
           onPaidEvent: (ad, valueMicros, precision, currencyCode) {
             onCallback?.call(
-              AdPaidCallback(
-                ad,
-                valueMicros,
-                currencyCode,
-                _networkName(ad),
-                estimatedRevenue: 0,
-              ),
+              AdPaidCallback(ad, valueMicros, currencyCode, _networkName(ad)),
             );
           },
         ),
       ),
     );
+  }
+
+  @override
+  Future<AdShowResult> show({
+    required PlacementType placement,
+    BuildContext? context,
+    required String eventName,
+    required Object ad,
+    VoidCallback? onAdShowed,
+    VoidCallback? onClosed,
+    int closePassThroughPercent = 0,
+    void Function(AdRawCallback callback)? onCallback,
+  }) async {
+    final navigator = context == null || !context.mounted
+        ? null
+        : Navigator.maybeOf(context, rootNavigator: true);
+    if (ad is! NativeAd || navigator == null) {
+      return AdShowResult.failure(
+        errorReason: 'native_fullscreen_presenter_unavailable',
+      );
+    }
+
+    final route = MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (context) => Scaffold(
+        appBar: AppBar(leading: const CloseButton()),
+        body: SafeArea(child: NativeAdView(ad: ad, expand: true)),
+      ),
+    );
+    final closed = navigator.push(route);
+    onCallback?.call(AdShowedCallback(ad, _networkName(ad)));
+    onAdShowed?.call();
+    await closed;
+    await route.completed;
+    final network = _networkName(ad);
+    await ad.dispose();
+    onCallback?.call(AdClosedCallback(ad, network));
+    onClosed?.call();
+    return AdShowResult.success();
   }
 
   @override
@@ -569,13 +605,7 @@ class AdmobBannerAdapter implements InlineAdAdapter {
               onCallback?.call(AdImpressionCallback(ad, _networkName(ad))),
           onPaidEvent: (ad, valueMicros, precision, currencyCode) {
             onCallback?.call(
-              AdPaidCallback(
-                ad,
-                valueMicros,
-                currencyCode,
-                _networkName(ad),
-                estimatedRevenue: 0,
-              ),
+              AdPaidCallback(ad, valueMicros, currencyCode, _networkName(ad)),
             );
           },
         ),

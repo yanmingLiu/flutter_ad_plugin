@@ -18,6 +18,8 @@ abstract class TopOnCallbackHandle {
   void Function(Object response)? onDisplayed;
   bool failed = false;
 
+  void emitLoadFailed(Object error);
+
   Future<void> _readLoadedAdInfo(AdType type) async {
     try {
       final query = switch (type) {
@@ -38,7 +40,9 @@ abstract class TopOnCallbackHandle {
         ),
         _ => throw UnsupportedError('TopOn does not support type=$type'),
       };
-      final ads = jsonDecode(await query);
+      final ads = jsonDecode(
+        await query.timeout(const Duration(milliseconds: 500)),
+      );
       if (disposed || ads is! List || ads.isEmpty) return;
       final firstAd = ads.first;
       if (firstAd is! Map) return;
@@ -103,6 +107,9 @@ class TopOnFullscreenHandle extends TopOnCallbackHandle {
 
   void Function(Object error)? onDisplayFailed;
   void Function(Object response)? onClosed;
+  VoidCallback? _onShowDisposed;
+  VoidCallback? _recoverDismissedShow;
+  bool _awaitingShowTermination = false;
 
   bool ready = false;
   bool displayed = false;
@@ -114,6 +121,7 @@ class TopOnFullscreenHandle extends TopOnCallbackHandle {
     onLoaded?.call(response);
   }
 
+  @override
   void emitLoadFailed(Object error) {
     if (disposed || ready || failed) return;
     failed = true;
@@ -141,12 +149,16 @@ class TopOnFullscreenHandle extends TopOnCallbackHandle {
 
   void dispose() {
     if (disposed) return;
+    final onShowDisposed = _onShowDisposed;
+    _onShowDisposed = null;
+    _recoverDismissedShow = null;
     disposeCallbackHandle();
     ready = false;
     displayed = false;
     closed = false;
     onDisplayFailed = null;
     onClosed = null;
+    onShowDisposed?.call();
   }
 }
 
@@ -163,6 +175,7 @@ abstract class TopOnInlineHandle extends TopOnCallbackHandle {
     onLoaded?.call(response);
   }
 
+  @override
   void emitLoadFailed(Object error) {
     if (disposed || loaded || failed) return;
     failed = true;
@@ -243,8 +256,12 @@ class TopOnAdError {
 
 /// Owns TopOn's process-global event streams and routes callbacks by placement.
 class TopOnEventHub {
-  TopOnEventHub({AppLogger? logger}) : _logger = logger ?? log;
+  TopOnEventHub({
+    this.lateLoadRetention = const Duration(seconds: 30),
+    AppLogger? logger,
+  }) : _logger = logger ?? log;
 
+  final Duration lateLoadRetention;
   final AppLogger _logger;
   // Paid events identify the SDK placement without its format.
   final _handlesByPlacement = <String, TopOnCallbackHandle>{};
@@ -273,6 +290,16 @@ class TopOnEventHub {
     final owner = _handlesByPlacement[handle.placementId];
     if (owner != null && !identical(owner, handle)) return false;
     _handlesByPlacement[handle.placementId] = handle;
+    return true;
+  }
+
+  bool recoverDismissedShow(String placementId) {
+    final handle = _handlesByPlacement[placementId];
+    final recover = handle is TopOnFullscreenHandle
+        ? handle._recoverDismissedShow
+        : null;
+    if (recover == null) return false;
+    recover();
     return true;
   }
 

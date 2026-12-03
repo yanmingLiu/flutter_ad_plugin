@@ -150,6 +150,7 @@ class AdPlugin {
 
     try {
       for (final platform in _options.platforms) {
+        if (_disposed) return;
         _initializationStatuses[platform.source] = const AdInitializationStatus(
           state: AdInitializationState.initializing,
         );
@@ -180,7 +181,6 @@ class AdPlugin {
     } finally {
       if (!_initialized) {
         loader.dispose();
-        _disposePlatforms();
       }
     }
   }
@@ -194,17 +194,18 @@ class AdPlugin {
       try {
         await pending;
       } catch (_) {
-        // Initialization owns no published resources until it succeeds.
+        // An initialization failure does not prevent platform cleanup.
       }
     }
-    if (!_initialized) return;
-    _loader.dispose();
-    for (final slot in _cache.drainAll()) {
-      _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
+    if (_initialized) {
+      _loader.dispose();
+      for (final slot in _cache.drainAll()) {
+        _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
+      }
+      _guard.resetForTesting();
+      _initialized = false;
     }
-    _guard.resetForTesting();
     _disposePlatforms();
-    _initialized = false;
   }
 
   Future<bool> preload(Object placement, {required String eventName}) {

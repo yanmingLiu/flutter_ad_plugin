@@ -58,6 +58,13 @@ class _MaxNativeViewState extends State<MaxNativeView> {
 
   double _mediaAspectRatio = _defaultMediaAspectRatio;
 
+  static double _normalizeAspectRatio(double? ratio) {
+    if (ratio == null || !ratio.isFinite || ratio <= 0) {
+      return _defaultMediaAspectRatio;
+    }
+    return ratio;
+  }
+
   @override
   void didUpdateWidget(covariant MaxNativeView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -81,9 +88,9 @@ class _MaxNativeViewState extends State<MaxNativeView> {
         onAdLoadedCallback: (ad) {
           if (mounted) {
             setState(() {
-              _mediaAspectRatio =
-                  ad.nativeAd?.mediaContentAspectRatio ??
-                  _defaultMediaAspectRatio;
+              _mediaAspectRatio = _normalizeAspectRatio(
+                ad.nativeAd?.mediaContentAspectRatio,
+              );
             });
           }
           widget.handle.emitLoaded(ad);
@@ -157,7 +164,9 @@ class _MaxNativeAssetLayout extends StatelessWidget {
           Expanded(
             child: Center(
               child: AspectRatio(
-                aspectRatio: mediaAspectRatio,
+                aspectRatio: _MaxNativeViewState._normalizeAspectRatio(
+                  mediaAspectRatio,
+                ),
                 child: const MaxNativeAdMediaView(),
               ),
             ),

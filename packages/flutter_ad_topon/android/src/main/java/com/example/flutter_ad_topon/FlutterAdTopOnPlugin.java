@@ -3,7 +3,6 @@ package com.example.flutter_ad_topon;
 import android.app.Activity;
 import android.content.Context;
 
-import com.secmtp.sdk.core.api.ATSDK;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.embedding.engine.plugins.activity.ActivityAware;
@@ -52,11 +51,6 @@ public final class FlutterAdTopOnPlugin
 
     @Override
     public void onMethodCall(MethodCall call, MethodChannel.Result result) {
-        if (call.method.equals("setLogEnabled")) {
-            ATSDK.setNetworkLogDebug(Boolean.TRUE.equals(call.arguments));
-            result.success(null);
-            return;
-        }
         if (!call.method.equals("open")) {
             result.notImplemented();
             return;
@@ -78,7 +72,8 @@ public final class FlutterAdTopOnPlugin
         } catch (ClassNotFoundException error) {
             result.error("DEBUGGER_UNAVAILABLE", "TopOn Debugger UI requires a Debug build", null);
         } catch (InvocationTargetException error) {
-            result.error("DEBUGGER_FAILED", error.getTargetException().getMessage(), null);
+            Throwable cause = error.getTargetException();
+            result.error("DEBUGGER_FAILED", cause != null ? cause.getMessage() : error.getMessage(), null);
         } catch (ReflectiveOperationException | LinkageError error) {
             result.error("DEBUGGER_FAILED", error.getMessage(), null);
         }

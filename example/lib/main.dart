@@ -367,7 +367,9 @@ class _DemoHomePageState extends State<DemoHomePage> {
   }
 
   void _disposePlayMiddle() {
-    adPlugin.disposeNativeAd(playMiddlePlacement, cacheId: 'demo');
+    if (adPlugin.isInitialized) {
+      adPlugin.disposeNativeAd(playMiddlePlacement, cacheId: 'demo');
+    }
     setState(() => _playMiddleAds = const []);
   }
 
@@ -399,7 +401,9 @@ class _DemoHomePageState extends State<DemoHomePage> {
       _bannerReady = false;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      adPlugin.disposeBannerAd(bottomBannerPlacement);
+      if (adPlugin.isInitialized) {
+        adPlugin.disposeBannerAd(bottomBannerPlacement);
+      }
     });
     _toastMessage('全局 Banner 已销毁');
   }
@@ -895,7 +899,9 @@ class _HomeNativeSceneState extends State<_HomeNativeScene> {
 
   @override
   void dispose() {
-    adPlugin.disposeNativeAd(homePlacement, cacheId: widget.cacheId);
+    if (adPlugin.isInitialized) {
+      adPlugin.disposeNativeAd(homePlacement, cacheId: widget.cacheId);
+    }
     super.dispose();
   }
 
@@ -998,7 +1004,9 @@ class _InlineBannerDemoPageState extends State<InlineBannerDemoPage> {
   @override
   void dispose() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      adPlugin.disposeBannerAd(inlineBannerPlacement);
+      if (adPlugin.isInitialized) {
+        adPlugin.disposeBannerAd(inlineBannerPlacement);
+      }
     });
     super.dispose();
   }

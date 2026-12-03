@@ -7,70 +7,566 @@ PODS:
     - Ads-Global-M/TikTokBusinessSDK
   - Ads-Global-M/Mediation (8.5.6.2):
     - Ads-Global-M/PangleSDK
+  - Ads-Global-M/MTestSuite (8.5.6.2):
+    - Ads-Global-M/Mediation
   - Ads-Global-M/PangleSDK (8.5.6.2)
   - Ads-Global-M/TikTokBusinessSDK (8.5.6.2)
   - applovin_max (4.6.4):
     - AppLovinSDK (= 13.6.3)
     - Flutter
+  - AppLovinMediationBidMachineAdapter (3.8.2.0.0):
+    - AppLovinSDK (>= 13.0.0)
+    - BidMachine (= 3.8.2)
+  - AppLovinMediationBigoAdsAdapter (6.1.0.1):
+    - AppLovinSDK (>= 12.4.1)
+    - BigoADS (= 6.1.0)
+  - AppLovinMediationFacebookAdapter (6.22.0.4):
+    - AppLovinSDK (>= 13.0.0)
+    - FBAudienceNetwork (= 6.22.0)
+  - AppLovinMediationFyberAdapter (8.5.1.0):
+    - AppLovinSDK (>= 13.0.0)
+    - Fyber_Marketplace_SDK (= 8.5.1)
+  - AppLovinMediationGoogleAdapter (13.11.0.0):
+    - AppLovinSDK (>= 13.0.0)
+    - Google-Mobile-Ads-SDK (= 13.11.0)
+  - AppLovinMediationInMobiAdapter (11.5.0.0):
+    - AppLovinSDK (>= 13.0.0)
+    - InMobiSDK (= 11.5.0)
+  - AppLovinMediationIronSourceAdapter (9.6.1.0.0):
+    - AppLovinSDK (>= 13.0.0)
+    - IronSourceSDK/Ads (= 9.6.1.0)
+  - AppLovinMediationMintegralAdapter (8.1.6.0.0):
+    - AppLovinSDK (>= 13.0.0)
+    - MintegralAdSDK (= 8.1.6)
+    - MintegralAdSDK/BidSplashAd (= 8.1.6)
+  - AppLovinMediationMolocoAdapter (4.11.1.1):
+    - AppLovinSDK (>= 13.0.0)
+    - MolocoSDKiOS (= 4.11.1)
+  - AppLovinMediationUnityAdsAdapter (4.20.1.0):
+    - AppLovinSDK (>= 13.0.0)
+    - UnityAds (= 4.20.1)
+  - AppLovinMediationVungleAdapter (7.7.8.0):
+    - AppLovinSDK (>= 13.0.0)
+    - VungleAds (= 7.7.8)
   - AppLovinSDK (13.6.3)
+  - BidMachine (3.8.2):
+    - BidMachine/Static (= 3.8.2)
+  - BidMachine/Static (3.8.2):
+    - OMSDK_Appodeal/Static (= 1.6.3.1)
+  - BigoADS (6.1.0)
   - cloudx_flutter (3.13.0):
     - CloudXCore (~> 3.13.0)
     - Flutter
+  - CloudXAppLovinAdapter (13.6.3.1):
+    - AppLovinSDK (= 13.6.3)
+    - CloudXCore (>= 3.11.0)
+  - CloudXBidMachineAdapter (3.8.2.1):
+    - BidMachine (= 3.8.2)
+    - CloudXCore (>= 3.12.0)
+  - CloudXBigoAdapter (6.1.0.0):
+    - BigoADS (= 6.1.0)
+    - CloudXCore (>= 3.9.0)
   - CloudXCore (3.13.0)
+  - CloudXDigitalTurbineAdapter (8.5.1.0):
+    - CloudXCore (>= 3.5.0)
+    - Fyber_Marketplace_SDK (= 8.5.1)
+  - CloudXGoogleWaterfallAdapter (13.11.0.0):
+    - CloudXCore (>= 3.7.0)
+    - Google-Mobile-Ads-SDK (= 13.11.0)
+  - CloudXInMobiAdapter (11.5.0.0):
+    - CloudXCore (>= 3.5.0)
+    - InMobiSDK (= 11.5.0)
+  - CloudXMetaAdapter (6.22.0.1):
+    - CloudXCore (>= 3.5.0)
+    - FBAudienceNetwork (= 6.22.0)
+  - CloudXMintegralAdapter (8.1.6.1):
+    - CloudXCore (>= 3.5.0)
+    - MintegralAdSDK (= 8.1.6)
+    - MintegralAdSDK/BidBannerAd (= 8.1.6)
+    - MintegralAdSDK/BidNativeAdvancedAd (= 8.1.6)
+    - MintegralAdSDK/BidNewInterstitialAd (= 8.1.6)
+    - MintegralAdSDK/BidRewardVideoAd (= 8.1.6)
+    - MintegralAdSDK/BidSplashAd (= 8.1.6)
+  - CloudXMolocoAdapter (4.11.1.1):
+    - CloudXCore (>= 3.5.0)
+    - MolocoSDKiOS (= 4.11.1)
+  - CloudXPangleAdapter (8.3.0.9.0):
+    - Ads-Global-M
+    - CloudXCore (>= 3.5.0)
+  - CloudXUnityAdsAdapter (4.20.1.1):
+    - CloudXCore (>= 3.5.0)
+    - UnityAds (= 4.20.1)
+  - CloudXVungleAdapter (7.7.8.0):
+    - CloudXCore (>= 3.5.0)
+    - VungleAds (= 7.7.8)
+  - FBAudienceNetwork (6.22.0)
   - Flutter (1.0.0)
   - flutter_ad_pangle (0.3.1):
     - Ads-Global-M (= 8.5.6.2)
+    - Ads-Global-M/MTestSuite (= 8.5.6.2)
     - Flutter
   - flutter_ad_topon (0.3.1):
     - Flutter
+    - TPNDebugUISDK (= 1.0.8)
     - TPNiOS (= 6.5.82)
+  - flutter_fgbg (0.0.1):
+    - Flutter
+  - Fyber_Marketplace_SDK (8.5.1)
+  - Google-Mobile-Ads-SDK (13.11.0):
+    - GoogleUserMessagingPlatform (>= 1.1)
+  - google_mobile_ads (9.2.0):
+    - Flutter
+    - Google-Mobile-Ads-SDK (~> 13.11)
+    - webview_flutter_wkwebview
+  - GoogleMobileAdsMediationAppLovin (13.6.3.0):
+    - AppLovinSDK (= 13.6.3)
+    - Google-Mobile-Ads-SDK (~> 13.3)
+  - GoogleMobileAdsMediationBidMachine (3.8.2.0):
+    - BidMachine (= 3.8.2)
+    - Google-Mobile-Ads-SDK (~> 13.3)
+  - GoogleMobileAdsMediationBigo (6.1.0.0):
+    - BigoADS (= 6.1.0)
+    - Google-Mobile-Ads-SDK (~> 13.3)
+  - GoogleMobileAdsMediationFacebook (6.22.0.0):
+    - FBAudienceNetwork (= 6.22.0)
+    - Google-Mobile-Ads-SDK (~> 13.3)
+  - GoogleMobileAdsMediationFyber (8.5.1.0):
+    - Fyber_Marketplace_SDK (= 8.5.1)
+    - Google-Mobile-Ads-SDK (~> 13.3)
+  - GoogleMobileAdsMediationInMobi (11.5.0.0):
+    - Google-Mobile-Ads-SDK (~> 13.3)
+    - InMobiSDK (= 11.5.0)
+  - GoogleMobileAdsMediationIronSource (9.6.1.0.0):
+    - Google-Mobile-Ads-SDK (~> 13.3)
+    - IronSourceSDK (= 9.6.1.0)
+  - GoogleMobileAdsMediationMintegral (8.1.6.0):
+    - Google-Mobile-Ads-SDK (~> 13.3)
+    - MintegralAdSDK/All (= 8.1.6)
+  - GoogleMobileAdsMediationMoloco (4.11.1.0):
+    - Google-Mobile-Ads-SDK (~> 13.3)
+    - MolocoSDKiOS (= 4.11.1)
+  - GoogleMobileAdsMediationUnity (4.20.1.0):
+    - Google-Mobile-Ads-SDK (~> 13.3)
+    - UnityAds (= 4.20.1)
+  - GoogleMobileAdsMediationVungle (7.7.8.0):
+    - Google-Mobile-Ads-SDK (~> 13.3)
+    - VungleAds (= 7.7.8)
+  - GoogleUserMessagingPlatform (3.1.0)
+  - InMobiSDK (11.5.0)
+  - IronSourceAdQualitySDK (9.12.1)
+  - IronSourceSDK (9.6.1.0):
+    - IronSourceSDK/AdQuality (= 9.6.1.0)
+    - IronSourceSDK/Ads (= 9.6.1.0)
+  - IronSourceSDK/AdQuality (9.6.1.0):
+    - IronSourceAdQualitySDK (~> 9)
+  - IronSourceSDK/Ads (9.6.1.0)
+  - MintegralAdSDK (8.1.6):
+    - MintegralAdSDK/BannerAd (= 8.1.6)
+    - MintegralAdSDK/BidBannerAd (= 8.1.6)
+    - MintegralAdSDK/BidInterstitialVideoAd (= 8.1.6)
+    - MintegralAdSDK/BidNativeAd (= 8.1.6)
+    - MintegralAdSDK/BidNewInterstitialAd (= 8.1.6)
+    - MintegralAdSDK/BidRewardVideoAd (= 8.1.6)
+    - MintegralAdSDK/InterstitialVideoAd (= 8.1.6)
+    - MintegralAdSDK/NativeAd (= 8.1.6)
+    - MintegralAdSDK/NewInterstitialAd (= 8.1.6)
+    - MintegralAdSDK/RewardVideoAd (= 8.1.6)
+  - MintegralAdSDK/All (8.1.6):
+    - MintegralAdSDK/BannerAd
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/InterstitialVideoAd
+    - MintegralAdSDK/NativeAd
+    - MintegralAdSDK/NativeAdvancedAd
+    - MintegralAdSDK/NewInterstitialAd
+    - MintegralAdSDK/RewardVideoAd
+    - MintegralAdSDK/SplashAd
+  - MintegralAdSDK/BannerAd (8.1.6):
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/BidBannerAd (8.1.6):
+    - MintegralAdSDK/BannerAd
+    - MintegralAdSDK/BidNativeAd
+  - MintegralAdSDK/BidInterstitialVideoAd (8.1.6):
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/InterstitialVideoAd
+  - MintegralAdSDK/BidNativeAd (8.1.6):
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/BidNativeAdvancedAd (8.1.6):
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/NativeAdvancedAd
+  - MintegralAdSDK/BidNewInterstitialAd (8.1.6):
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/NewInterstitialAd
+  - MintegralAdSDK/BidRewardVideoAd (8.1.6):
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/RewardVideoAd
+  - MintegralAdSDK/BidSplashAd (8.1.6):
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/SplashAd
+  - MintegralAdSDK/InterstitialVideoAd (8.1.6):
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/NativeAd (8.1.6)
+  - MintegralAdSDK/NativeAdvancedAd (8.1.6):
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/NewInterstitialAd (8.1.6):
+    - MintegralAdSDK/InterstitialVideoAd
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/RewardVideoAd (8.1.6):
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/SplashAd (8.1.6):
+    - MintegralAdSDK/NativeAd
+  - MolocoSDKiOS (4.11.1)
+  - OMSDK_Appodeal/Static (1.6.3.1)
+  - PAGMAppLovinAdapter (13.6.3.0):
+    - PAGMAppLovinAdapter/Standard (= 13.6.3.0)
+  - PAGMAppLovinAdapter/Adapter (13.6.3.0)
+  - PAGMAppLovinAdapter/Standard (13.6.3.0):
+    - AppLovinSDK (= 13.6.3)
+    - PAGMAppLovinAdapter/Adapter
+  - PAGMBigoAdapter (6.1.0.0):
+    - PAGMBigoAdapter/Standard (= 6.1.0.0)
+  - PAGMBigoAdapter/Adapter (6.1.0.0)
+  - PAGMBigoAdapter/Standard (6.1.0.0):
+    - BigoADS (= 6.1.0)
+    - PAGMBigoAdapter/Adapter
+  - PAGMDTExchangeAdapter/Adapter (8.5.0.0)
+  - PAGMDTExchangeAdapter/Custom (8.5.0.0):
+    - PAGMDTExchangeAdapter/Adapter
+  - PAGMInMobiAdapter (11.5.0.0):
+    - PAGMInMobiAdapter/Standard (= 11.5.0.0)
+  - PAGMInMobiAdapter/Adapter (11.5.0.0)
+  - PAGMInMobiAdapter/Standard (11.5.0.0):
+    - InMobiSDK (= 11.5.0)
+    - PAGMInMobiAdapter/Adapter
+  - PAGMIronSourceAdapter (9.6.1.0):
+    - PAGMIronSourceAdapter/Standard (= 9.6.1.0)
+  - PAGMIronSourceAdapter/Adapter (9.6.1.0)
+  - PAGMIronSourceAdapter/Standard (9.6.1.0):
+    - IronSourceSDK/Ads (= 9.6.1.0)
+    - PAGMIronSourceAdapter/Adapter
+  - PAGMMintegralAdapter (8.1.6.0):
+    - PAGMMintegralAdapter/Standard (= 8.1.6.0)
+  - PAGMMintegralAdapter/Adapter (8.1.6.0)
+  - PAGMMintegralAdapter/Standard (8.1.6.0):
+    - MintegralAdSDK/All (= 8.1.6)
+    - PAGMMintegralAdapter/Adapter
+  - PAGMMolocoAdapter/Adapter (4.12.0.0)
+  - PAGMMolocoAdapter/Custom (4.12.0.0):
+    - PAGMMolocoAdapter/Adapter
+  - PAGMUnityAdapter (4.20.1.0):
+    - PAGMUnityAdapter/Standard (= 4.20.1.0)
+  - PAGMUnityAdapter/Adapter (4.20.1.0)
+  - PAGMUnityAdapter/Standard (4.20.1.0):
+    - PAGMUnityAdapter/Adapter
+    - UnityAds (= 4.20.1)
+  - PAGMVungleAdapter (7.7.8.0):
+    - PAGMVungleAdapter/Standard (= 7.7.8.0)
+  - PAGMVungleAdapter/Adapter (7.7.8.0)
+  - PAGMVungleAdapter/Standard (7.7.8.0):
+    - PAGMVungleAdapter/Adapter
+    - VungleAds (= 7.7.8)
   - secmtp_sdk (1.0.18):
     - Flutter
+  - TPNDebugUISDK (1.0.8):
+    - TPNiOS (>= 6.5.60)
   - TPNiOS (6.5.82):
     - TPNiOS/TPNSDK (= 6.5.82)
   - TPNiOS/TPNSDK (6.5.82)
+  - TPNMediationAdmobAdapter (13.11.0.2.0):
+    - Google-Mobile-Ads-SDK (= 13.11.0)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationApplovinAdapter (13.6.4.2.1):
+    - AppLovinSDK (>= 13.6.0)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationBidMachineAdapter (3.8.2.2.1):
+    - BidMachine (= 3.8.2)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationBigoAdapter (6.1.0.2.0):
+    - BigoADS (= 6.1.0)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationFacebookAdapter (6.22.0.2.1):
+    - FBAudienceNetwork (= 6.22.0)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationFyberAdapter (8.5.1.2.1):
+    - Fyber_Marketplace_SDK (= 8.5.1)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationInmobiAdapter (11.5.0.2.0):
+    - InMobiSDK (= 11.5.0)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationIronSourceAdapter (9.6.1.0.2.0):
+    - IronSourceSDK/Ads (= 9.6.1.0)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationMintegralAdapter (8.1.6.2.0):
+    - MintegralAdSDK/All (= 8.1.6)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationMolocoAdapter (4.11.1.2.0):
+    - MolocoSDKiOS (= 4.11.1)
+    - TPNiOS (>= 6.5.60)
+  - TPNMediationUnityAdsAdapter (4.20.1.2.0):
+    - TPNiOS (>= 6.5.60)
+    - UnityAds (= 4.20.1)
+  - TPNMediationVungleAdapter (7.7.8.2.0):
+    - TPNiOS (>= 6.5.60)
+    - VungleAds (= 7.7.8)
+  - UnityAds (4.20.1):
+    - UnityCoherenceLib (= 0.1.0)
+  - UnityCoherenceLib (0.1.0)
+  - VungleAds (7.7.8)
+  - webview_flutter_wkwebview (0.0.1):
+    - Flutter
+    - FlutterMacOS
 
 DEPENDENCIES:
   - applovin_max (from `.symlinks/plugins/applovin_max/ios`)
+  - AppLovinMediationBidMachineAdapter (= 3.8.2.0.0)
+  - AppLovinMediationBigoAdsAdapter (= 6.1.0.1)
+  - AppLovinMediationFacebookAdapter (= 6.22.0.4)
+  - AppLovinMediationFyberAdapter (= 8.5.1.0)
+  - AppLovinMediationGoogleAdapter (= 13.11.0.0)
+  - AppLovinMediationInMobiAdapter (= 11.5.0.0)
+  - AppLovinMediationIronSourceAdapter (= 9.6.1.0.0)
+  - AppLovinMediationMintegralAdapter (= 8.1.6.0.0)
+  - AppLovinMediationMolocoAdapter (= 4.11.1.1)
+  - AppLovinMediationUnityAdsAdapter (= 4.20.1.0)
+  - AppLovinMediationVungleAdapter (= 7.7.8.0)
   - cloudx_flutter (from `.symlinks/plugins/cloudx_flutter/ios`)
+  - CloudXAppLovinAdapter (= 13.6.3.1)
+  - CloudXBidMachineAdapter (= 3.8.2.1)
+  - CloudXBigoAdapter (= 6.1.0.0)
+  - CloudXDigitalTurbineAdapter (= 8.5.1.0)
+  - CloudXGoogleWaterfallAdapter (= 13.11.0.0)
+  - CloudXInMobiAdapter (= 11.5.0.0)
+  - CloudXMetaAdapter (= 6.22.0.1)
+  - CloudXMintegralAdapter (= 8.1.6.1)
+  - CloudXMolocoAdapter (= 4.11.1.1)
+  - CloudXPangleAdapter (from `LocalPodspecs/CloudXPangleAdapter.podspec`)
+  - CloudXUnityAdsAdapter (= 4.20.1.1)
+  - CloudXVungleAdapter (= 7.7.8.0)
   - Flutter (from `Flutter`)
   - flutter_ad_pangle (from `.symlinks/plugins/flutter_ad_pangle/ios`)
   - flutter_ad_topon (from `.symlinks/plugins/flutter_ad_topon/ios`)
+  - flutter_fgbg (from `.symlinks/plugins/flutter_fgbg/ios`)
+  - google_mobile_ads (from `.symlinks/plugins/google_mobile_ads/ios`)
+  - GoogleMobileAdsMediationAppLovin (= 13.6.3.0)
+  - GoogleMobileAdsMediationBidMachine (= 3.8.2.0)
+  - GoogleMobileAdsMediationBigo (= 6.1.0.0)
+  - GoogleMobileAdsMediationFacebook (= 6.22.0.0)
+  - GoogleMobileAdsMediationFyber (= 8.5.1.0)
+  - GoogleMobileAdsMediationInMobi (= 11.5.0.0)
+  - GoogleMobileAdsMediationIronSource (= 9.6.1.0.0)
+  - GoogleMobileAdsMediationMintegral (= 8.1.6.0)
+  - GoogleMobileAdsMediationMoloco (= 4.11.1.0)
+  - GoogleMobileAdsMediationUnity (= 4.20.1.0)
+  - GoogleMobileAdsMediationVungle (= 7.7.8.0)
+  - PAGMAppLovinAdapter (= 13.6.3.0)
+  - PAGMBigoAdapter (= 6.1.0.0)
+  - PAGMDTExchangeAdapter/Custom (= 8.5.0.0)
+  - PAGMInMobiAdapter (= 11.5.0.0)
+  - PAGMIronSourceAdapter (= 9.6.1.0)
+  - PAGMMintegralAdapter (= 8.1.6.0)
+  - PAGMMolocoAdapter/Custom (= 4.12.0.0)
+  - PAGMUnityAdapter (= 4.20.1.0)
+  - PAGMVungleAdapter (= 7.7.8.0)
   - secmtp_sdk (from `.symlinks/plugins/secmtp_sdk/ios`)
+  - TPNMediationAdmobAdapter (= 13.11.0.2.0)
+  - TPNMediationApplovinAdapter (from `LocalPodspecs/TPNMediationApplovinAdapter.podspec`)
+  - TPNMediationBidMachineAdapter (= 3.8.2.2.1)
+  - TPNMediationBigoAdapter (= 6.1.0.2.0)
+  - TPNMediationFacebookAdapter (= 6.22.0.2.1)
+  - TPNMediationFyberAdapter (= 8.5.1.2.1)
+  - TPNMediationInmobiAdapter (= 11.5.0.2.0)
+  - TPNMediationIronSourceAdapter (= 9.6.1.0.2.0)
+  - TPNMediationMintegralAdapter (= 8.1.6.2.0)
+  - TPNMediationMolocoAdapter (= 4.11.1.2.0)
+  - TPNMediationUnityAdsAdapter (= 4.20.1.2.0)
+  - TPNMediationVungleAdapter (= 7.7.8.2.0)
+  - webview_flutter_wkwebview (from `.symlinks/plugins/webview_flutter_wkwebview/darwin`)
 
 SPEC REPOS:
   trunk:
     - Ads-Global-M
+    - AppLovinMediationBidMachineAdapter
+    - AppLovinMediationBigoAdsAdapter
+    - AppLovinMediationFacebookAdapter
+    - AppLovinMediationFyberAdapter
+    - AppLovinMediationGoogleAdapter
+    - AppLovinMediationInMobiAdapter
+    - AppLovinMediationIronSourceAdapter
+    - AppLovinMediationMintegralAdapter
+    - AppLovinMediationMolocoAdapter
+    - AppLovinMediationUnityAdsAdapter
+    - AppLovinMediationVungleAdapter
     - AppLovinSDK
+    - BidMachine
+    - BigoADS
+    - CloudXAppLovinAdapter
+    - CloudXBidMachineAdapter
+    - CloudXBigoAdapter
     - CloudXCore
+    - CloudXDigitalTurbineAdapter
+    - CloudXGoogleWaterfallAdapter
+    - CloudXInMobiAdapter
+    - CloudXMetaAdapter
+    - CloudXMintegralAdapter
+    - CloudXMolocoAdapter
+    - CloudXUnityAdsAdapter
+    - CloudXVungleAdapter
+    - FBAudienceNetwork
+    - Fyber_Marketplace_SDK
+    - Google-Mobile-Ads-SDK
+    - GoogleMobileAdsMediationAppLovin
+    - GoogleMobileAdsMediationBidMachine
+    - GoogleMobileAdsMediationBigo
+    - GoogleMobileAdsMediationFacebook
+    - GoogleMobileAdsMediationFyber
+    - GoogleMobileAdsMediationInMobi
+    - GoogleMobileAdsMediationIronSource
+    - GoogleMobileAdsMediationMintegral
+    - GoogleMobileAdsMediationMoloco
+    - GoogleMobileAdsMediationUnity
+    - GoogleMobileAdsMediationVungle
+    - GoogleUserMessagingPlatform
+    - InMobiSDK
+    - IronSourceAdQualitySDK
+    - IronSourceSDK
+    - MintegralAdSDK
+    - MolocoSDKiOS
+    - OMSDK_Appodeal
+    - PAGMAppLovinAdapter
+    - PAGMBigoAdapter
+    - PAGMDTExchangeAdapter
+    - PAGMInMobiAdapter
+    - PAGMIronSourceAdapter
+    - PAGMMintegralAdapter
+    - PAGMMolocoAdapter
+    - PAGMUnityAdapter
+    - PAGMVungleAdapter
+    - TPNDebugUISDK
     - TPNiOS
+    - TPNMediationAdmobAdapter
+    - TPNMediationBidMachineAdapter
+    - TPNMediationBigoAdapter
+    - TPNMediationFacebookAdapter
+    - TPNMediationFyberAdapter
+    - TPNMediationInmobiAdapter
+    - TPNMediationIronSourceAdapter
+    - TPNMediationMintegralAdapter
+    - TPNMediationMolocoAdapter
+    - TPNMediationUnityAdsAdapter
+    - TPNMediationVungleAdapter
+    - UnityAds
+    - UnityCoherenceLib
+    - VungleAds
 
 EXTERNAL SOURCES:
   applovin_max:
     :path: ".symlinks/plugins/applovin_max/ios"
   cloudx_flutter:
     :path: ".symlinks/plugins/cloudx_flutter/ios"
+  CloudXPangleAdapter:
+    :podspec: LocalPodspecs/CloudXPangleAdapter.podspec
   Flutter:
     :path: Flutter
   flutter_ad_pangle:
     :path: ".symlinks/plugins/flutter_ad_pangle/ios"
   flutter_ad_topon:
     :path: ".symlinks/plugins/flutter_ad_topon/ios"
+  flutter_fgbg:
+    :path: ".symlinks/plugins/flutter_fgbg/ios"
+  google_mobile_ads:
+    :path: ".symlinks/plugins/google_mobile_ads/ios"
   secmtp_sdk:
     :path: ".symlinks/plugins/secmtp_sdk/ios"
+  TPNMediationApplovinAdapter:
+    :podspec: LocalPodspecs/TPNMediationApplovinAdapter.podspec
+  webview_flutter_wkwebview:
+    :path: ".symlinks/plugins/webview_flutter_wkwebview/darwin"
 
 SPEC CHECKSUMS:
   Ads-Global-M: a25c743bc44dc27a90b5aa5a45f3c811cdb39418
   applovin_max: 1347613044a72cbdf006bdbb6cf607cd6f32699f
+  AppLovinMediationBidMachineAdapter: 88edc73a9baf24ca8e3c3f3f96513edd6edfaac3
+  AppLovinMediationBigoAdsAdapter: 7793a30618d203944649cbe2be1aeffd72c58590
+  AppLovinMediationFacebookAdapter: 4955ca0a79005b48d88f088a78a9e80e44b391f8
+  AppLovinMediationFyberAdapter: c05cbfbdd3aee91981ef1a608f802b73ae08f61b
+  AppLovinMediationGoogleAdapter: b4217e1ad762adef8ae5e7ea60ab3dea3f1c18c5
+  AppLovinMediationInMobiAdapter: c04726d52afa485c4cf93e628ef69b8d4cb42d38
+  AppLovinMediationIronSourceAdapter: cb637017c0c5eb06ab983836af0c77f17979c934
+  AppLovinMediationMintegralAdapter: a34cfcf07adb052209885d2cfd2274cb34e7d534
+  AppLovinMediationMolocoAdapter: 820743d4adc4247c88c37f80a49f3be026d7accf
+  AppLovinMediationUnityAdsAdapter: 5c73bf45fb4a9610b8f83778bf27d74fdb34e2f8
+  AppLovinMediationVungleAdapter: 97d2772f4a6607c232216b92c91ad1086cd1bda5
   AppLovinSDK: f3da9503e8193d8c4badc1a9965d73a0779812fa
+  BidMachine: 635d477279887bf672eb4ea10bb9a4fe5bc3039b
+  BigoADS: 77e52c0881e33b1edd4893c40c7c0d118f06d88c
   cloudx_flutter: 02316a7124a4dc1373e6d5ad83d86c2cb7641313
+  CloudXAppLovinAdapter: 950dd336605d58c5d3675e8618ea659fbd3ec7e9
+  CloudXBidMachineAdapter: 5827ae501b0b4c8c969db43f40eacc6ff87c01bf
+  CloudXBigoAdapter: 3c1037e4ece5b21c1dda15f622d0abcfc78540b8
   CloudXCore: cad10fa4f763b370515d4ab90af6cc4c6692968f
+  CloudXDigitalTurbineAdapter: ac8212515cb4c9c75dbe9c91f7d2a5b7f58cc353
+  CloudXGoogleWaterfallAdapter: 635685e0b2712f7c12da2a5a5b69d2e2ad3bce55
+  CloudXInMobiAdapter: 107f6fe13c25512c00e9ec6d3d7bd52e51720f7c
+  CloudXMetaAdapter: 1031ce6f9d9897db138fc093b9485f99f14cf0a5
+  CloudXMintegralAdapter: ecefe8a74d9465da4c62b29faf132262a88b4d9d
+  CloudXMolocoAdapter: d55b70c921b3b96e770d0d326216882138dc90ac
+  CloudXPangleAdapter: 70cf2f3198a304bd2d129994c1c5b333bc1ab4d6
+  CloudXUnityAdsAdapter: 0c54e613795a26edeb96e633ebe20f07795f8dc9
+  CloudXVungleAdapter: b50417b5dbbcda87d295d062c97c52e2712f9a2c
+  FBAudienceNetwork: b05c65487114aa3bf3a68e865c60937a9fb03b69
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_ad_pangle: aeb71bc8f6968b9ca1ee7394ef4989e6f75d13db
-  flutter_ad_topon: a7b2f52ca10b07244b1617234f6ee1434e31f837
+  flutter_ad_pangle: b4f9f813abb2b098c9f6a4eb56bb3f6274a88a09
+  flutter_ad_topon: 4182ed2644da11602612a6da9b64acb12c6a3fb1
+  flutter_fgbg: 65d9c114e19ee02d6ac57321e83d44ca54fded8f
+  Fyber_Marketplace_SDK: 94fcbc9e2e19c74f94f7178750353661e4f556f8
+  Google-Mobile-Ads-SDK: 09d0868abe43b9f851b7b340a245679f0eafc96c
+  google_mobile_ads: c8f164ff415b8440e50b0102508d148c7fbea07f
+  GoogleMobileAdsMediationAppLovin: 8929ef5280829acc3e1e4c41f9c6cfd3f99ee7cd
+  GoogleMobileAdsMediationBidMachine: 21dc910e23685299c2d9694902af123ea25ea6ae
+  GoogleMobileAdsMediationBigo: 2d16a9ee78a2ad611a0964abc1d2d27f203ed4c8
+  GoogleMobileAdsMediationFacebook: 213c2a7cabd34f2e4115c3e7fa4780256043db42
+  GoogleMobileAdsMediationFyber: e51cbebf96ae8813feacdc98f83b2b6a1a91d0a4
+  GoogleMobileAdsMediationInMobi: cd21b189aa7f72945482fd990914fc5705a083d6
+  GoogleMobileAdsMediationIronSource: b11165321f51c390998ba56659980fb95e447980
+  GoogleMobileAdsMediationMintegral: d48168f90805dd508beea9230e39d0e24660a3d5
+  GoogleMobileAdsMediationMoloco: 06968a0d075a447ccb79ba8586a5a4cfb6a11d67
+  GoogleMobileAdsMediationUnity: cf8c4104b642d1829ce5ad7fd70184b9599bfc50
+  GoogleMobileAdsMediationVungle: b5657b29c8cd1f231bafc7e51e5e4f002aae16f1
+  GoogleUserMessagingPlatform: befe603da6501006420c206222acd449bba45a9c
+  InMobiSDK: ee7350ea87b96ace338bf4443a0fcb8f9b7b0af3
+  IronSourceAdQualitySDK: 76b97d962bd80f4c904c536766f320c59e2221cb
+  IronSourceSDK: 89e641e95136aa2a3868a0e3659564a6392fe607
+  MintegralAdSDK: b8fbfe18eacde1eb4f5c0e388c3769503ed5d4fa
+  MolocoSDKiOS: f55c53033aaf1ed43975ca14e76362efd8f96caa
+  OMSDK_Appodeal: a8140ec3e79872f39a3e52d3f279122fa9dfb245
+  PAGMAppLovinAdapter: 3b587dbf15c7ba15f77bf152bf803b77a51587ad
+  PAGMBigoAdapter: 289d7f2e19ce00faf74b515187fe66f6b4e87c4a
+  PAGMDTExchangeAdapter: 21d8b5c9f011b48de9e6856863f029fa52665007
+  PAGMInMobiAdapter: 363f21a25a87a25a561845797ee282a7540eb977
+  PAGMIronSourceAdapter: c0f6e142f1626adfd92a1cac4c427c9fd0fba010
+  PAGMMintegralAdapter: 9a185c5bef036057430285681c07d734b4f0a45b
+  PAGMMolocoAdapter: 213c74ee3461e3c56d6b4e80cdbbe15fba0f5d88
+  PAGMUnityAdapter: 920073668c63ad14dcc08c3e21daaf933cebe3ea
+  PAGMVungleAdapter: 353ced94b588c62ef23ab3bdf820d9e34672bd35
   secmtp_sdk: c5ba972a82dd96e8715169f3db13bd5e09498dd7
+  TPNDebugUISDK: 83b324d7a19c84c843e04c0d44d8a8f745bad941
   TPNiOS: a6875f8102e7fd618911659877cc5133f28571ad
+  TPNMediationAdmobAdapter: 30b2e470ea418bd1382a39a84ad6dd77156d689a
+  TPNMediationApplovinAdapter: 8a6f69c9ede393ddda70ea53655dbaf77512bbee
+  TPNMediationBidMachineAdapter: e5f46d0b867e4de19de95faeeacc034dfce8590d
+  TPNMediationBigoAdapter: 839f4870c6d94196d4995cb10b88f8123c5e0836
+  TPNMediationFacebookAdapter: b60d46e6b37e19e4a27266e6d0322639e8691f71
+  TPNMediationFyberAdapter: efa31790d1ddc2f29234086ecc5827820436fa1a
+  TPNMediationInmobiAdapter: 52a7c16dbd93f30758ddc33f90ce8eb79d252c01
+  TPNMediationIronSourceAdapter: bc3a9c70d47b9b71ff64e3900a526c72b0816955
+  TPNMediationMintegralAdapter: 32bfba2db3fd0cf004ef51160649b2bdbaf6e908
+  TPNMediationMolocoAdapter: ca3f232041965918955db0b81c175932869d6c34
+  TPNMediationUnityAdsAdapter: 7cb604fa154bd73126d9f974226f4eb3dca08320
+  TPNMediationVungleAdapter: a207d145307b4e4c5db42346f17185b03cf6c92f
+  UnityAds: 70ddc29f85c2e26967afca937e5379118f435747
+  UnityCoherenceLib: d9be08c5b9c2880cb220c7ecd643f97ebda422b7
+  VungleAds: b35408054cb252a1c1df22cedbd0275ed116d79e
+  webview_flutter_wkwebview: 29eb20d43355b48fe7d07113835b9128f84e3af4
 
-PODFILE CHECKSUM: f690302b31feeed5fe1470975feed9c1a1fdbc7f
+PODFILE CHECKSUM: 87a2d0a14f39ff13e49b4e3fa7a2b3366fe54a1c
 
 COCOAPODS: 1.16.2

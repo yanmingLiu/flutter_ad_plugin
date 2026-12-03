@@ -53,7 +53,7 @@ class HomeNativeAdFactory(private val context: Context) : NativeAdFactory {
         if (advertiser.isNullOrBlank()) {
             advertiserView.visibility = View.GONE
         } else {
-            advertiserView.visibility = View.GONE
+            advertiserView.visibility = View.VISIBLE
             advertiserView.text = advertiser
         }
 
@@ -79,7 +79,7 @@ class HomeNativeAdFactory(private val context: Context) : NativeAdFactory {
         if (starRating == null) {
             starRatingView.visibility = View.GONE
         } else {
-            starRatingView.visibility = View.GONE
+            starRatingView.visibility = View.VISIBLE
             starRatingView.rating = starRating.toFloat()
         }
 
