@@ -4,15 +4,20 @@
 
 ## 支持能力
 
-- 支持广告类型：支持抽象全屏（open / interstitial / rewarded / rewarded_interstitial）与内嵌（banner / native / double_native）适配器接口。
-- 说明：业务侧通常与具体的聚合平台分包（`flutter_ad_admob`、`flutter_ad_max`、`flutter_ad_topon`、`flutter_ad_pangle`、`flutter_ad_cloudx`）按需组合使用。
+- **支持广告类型**：抽象全屏（`open` / `interstitial` / `rewarded` / `rewarded_interstitial`）与内嵌（`banner` / `native` / `double_native`）适配器协议。
+- **公开 API 收口**：主入口 `package:flutter_ad_core/flutter_ad_core.dart` 仅导出主门面 `AdPlugin`、配置/事件/标识/结果模型与平台扩展协议（`AdPlatform`、`AdAdapter` 等）；业务侧无需直接引入内部引擎服务。
 
 ## 最小依赖示例
 
 ```yaml
 dependencies:
   flutter_ad_core:
-    path: packages/flutter_ad_core
+    git:
+      url: https://github.com/yanmingLiu/flutter_ad_plugin.git
+      path: packages/flutter_ad_core
+      ref: v0.4.0
 ```
 
-完整架构、JSON 配置说明及 5×13 多源聚合验证指南，请参考仓库根目录的 [README.md](../../README.md) 与 [AI_INTEGRATION_GUIDE.md](../../AI_INTEGRATION_GUIDE.md)。
+> 说明：业务工程通常直接引入对应聚合平台分包（已自动导出 `flutter_ad_core`）；仅当需要显式 `import 'package:flutter_ad_core/flutter_ad_core.dart';` 时单独声明本包。
+
+完整架构、JSON 配置、AI 自动集成及旧版升级指引，请参考 [README.md](../../README.md)、[AI_INTEGRATION_GUIDE.md](../../AI_INTEGRATION_GUIDE.md) 与 [MIGRATION.md](../../MIGRATION.md)。

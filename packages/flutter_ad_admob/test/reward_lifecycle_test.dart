@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ad_admob/flutter_ad_admob.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_admob/src/admob_fullscreen_adapters.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_admob/src/admob_inline_adapters.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 // ignore: implementation_imports

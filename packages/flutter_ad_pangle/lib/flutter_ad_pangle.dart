@@ -13,17 +13,12 @@ import 'src/fullscreen_adapter.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 
-export 'src/ad_callbacks.dart' show PangleAdHandle, PangleEventHub;
-export 'src/ad_metadata.dart' show parsePangleRevenueMicros;
 export 'src/configuration.dart'
     show
         PangleAdError,
         PangleDebuggerResult,
         PangleInitializationInfo,
-        PanglePrivacyConfig,
-        pangleEventChannelName,
-        pangleMethodChannelName;
-export 'src/fullscreen_adapter.dart' show PangleFullscreenAdapter;
+        PanglePrivacyConfig;
 
 /// Pangle Mediation 平台装配单元。
 ///

@@ -34,6 +34,15 @@
 当前工程已集成 `flutter_ad_plugin`，请按 `AI_INTEGRATION_GUIDE.md` 新增聚合平台【TopOn / CloudX】并补齐广告源【bid machine、bigo、moloco】，重点处理与已有 SDK（如 Ads-Global-M、AppLovinSDK、BidMachine）的冲突、iOS SKAdNetworkItems 增量去重以及 BigoADS 模拟器架构问题，完成后验证双端编译通过。
 ```
 
+### 模板 4：旧版本宿主工程一键升级至 v0.4.0
+```text
+当前宿主工程已接入旧版 `flutter_ad_plugin`（0.1.x–0.3.x），请严格参照仓库中的 `MIGRATION.md` 和 `AI_INTEGRATION_GUIDE.md` 将宿主升级到 v0.4.0：
+- 统一 `pubspec.yaml` 中所有分包 `ref: v0.4.0`（移除旧根包或已失效的旧导入路径）
+- 将 `flutter_ad_core/{ad_plugin,engine,models,platform}.dart` 及内部引擎/适配器调用迁移为平台包主入口与 `AdPlugin` / `*Platform`
+- 检查 Android ProGuard / 配置中 `com.example.flutter_ad_{pangle,topon}` 是否已改为 `io.github.yanmingliu.*`
+完成后运行 `flutter pub get` 与 `flutter analyze` 验证零告警通过。
+```
+
 ---
 
 ## 🚦 二、AI 执行前置协议（硬性规则）
@@ -54,7 +63,7 @@
 
 ### 2. 安全与架构红线
 - **严禁修改 `packages/*` 源码**：所有第三方聚合广告源依赖、冲突排除、SKAdNetwork 归因与 Native Factory 均在**宿主工程**完成，禁止向核心插件包硬编码第三方广告源 SDK。
-- **严格遵守公开入口导入规范**：全仓遵循 Flutter `lib/src/` 隐藏内部实现约定。宿主业务代码一律只导入平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）或 `package:flutter_ad_core/flutter_ad_core.dart`，**避免导入已标记 `@Deprecated` 的 `flutter_ad_core/{models,platform,engine,ad_plugin}.dart` 兼容转发文件或 `lib/src/` 内部实现（旧兼容入口将于 `0.5.0` 移除）**。
+- **严格遵守公开入口导入规范**：全仓遵循 Flutter `lib/src/` 隐藏内部实现约定，且 `0.4.0` 已移除旧顶层兼容文件与多余内部导出（旧工程升级见 [MIGRATION.md](MIGRATION.md)）。宿主业务代码一律只导入平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）或 `package:flutter_ad_core/flutter_ad_core.dart`，禁止导入任何 `lib/src/` 内部实现。
 - **原生插件底座约定**：`flutter_ad_pangle`（`io.github.yanmingliu.flutter_ad_pangle`）与 `flutter_ad_topon`（`io.github.yanmingliu.flutter_ad_topon`）均已统一为 Android Kotlin + iOS Swift 实现，混淆规则或原生引用不得再使用旧的 `com.example.flutter_ad_*` 命名空间。
 - **严禁保留未选平台的残留依赖**：按需集成时，`pubspec.yaml`、Android `build.gradle.kts`、iOS `Podfile` 与 `SKAdNetworkItems` 必须严格同步裁剪。
 - **iOS 只要使用 CocoaPods 管理任何广告源，必须禁用 SwiftPM**：`example/pubspec.yaml` 中声明 `enable-swift-package-manager: false`。

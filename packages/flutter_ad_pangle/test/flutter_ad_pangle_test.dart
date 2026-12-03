@@ -2,6 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_ad_pangle/flutter_ad_pangle.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_pangle/src/ad_callbacks.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_pangle/src/ad_metadata.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_pangle/src/configuration.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _MethodCallRecord {

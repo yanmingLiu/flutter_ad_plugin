@@ -2,6 +2,12 @@ import 'dart:async';
 
 import 'package:cloudx_flutter/cloudx.dart';
 import 'package:flutter_ad_cloudx/flutter_ad_cloudx.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_cloudx/src/ad_callbacks.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_cloudx/src/configuration.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_cloudx/src/gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeCloudXGateway implements CloudXGateway {

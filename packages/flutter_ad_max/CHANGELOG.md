@@ -2,7 +2,7 @@
 
 ## 0.4.0
 
-- 接入核心层 `FullscreenShowSession` 收口全屏展示超时、恢复解锁与原生终止排空保护；移除 `part / part of` 改为标准模块导入。
+- 接入核心层 `FullscreenShowSession` 收口全屏展示超时、恢复解锁与原生终止排空保护；移除 `part / part of` 并收口公开导出（仅公开 `MaxPlatform`）。
 - 清理残留无效 `ios/` 目录，接入 Pub Workspace 与 `flutter_lints: ^6.0.0`，全包 DartDoc 注释中文化。
 
 ## 0.3.1

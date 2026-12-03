@@ -2,7 +2,7 @@
 
 ## 0.4.0
 
-- 移除 `part / part of` 改为标准 `lib/src/` 模块导入，接入 Pub Workspace 与 `flutter_lints: ^6.0.0`，全包 DartDoc 注释统一中文化。
+- 移除 `part / part of` 改为标准 `lib/src/` 模块导入并收口公开导出（仅公开 `CloudXPlatform`、`CloudXPrivacyConfig`、`CloudXAdError`），接入 Pub Workspace 与 `flutter_lints: ^6.0.0`，全包 DartDoc 注释统一中文化。
 
 ## 0.3.1
 

@@ -14,10 +14,7 @@ import 'src/gateway.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 
-export 'src/ad_callbacks.dart' show CloudXAdHandle;
-export 'src/configuration.dart'
-    show CloudXAdError, CloudXPrivacyConfig, parseCloudXRevenueMicros;
-export 'src/gateway.dart' show CloudXGateway;
+export 'src/configuration.dart' show CloudXAdError, CloudXPrivacyConfig;
 
 /// CloudX 平台装配单元（目前支持插屏与激励视频）。
 ///

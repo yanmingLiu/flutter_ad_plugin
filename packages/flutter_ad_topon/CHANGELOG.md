@@ -2,8 +2,8 @@
 
 ## 0.4.0
 
-- **原生底座迁移与包名正式化**：Android 插件由 Java 迁移为 Kotlin 且包名变更为 `io.github.yanmingliu.flutter_ad_topon`，iOS 插件由 Objective-C 迁移为 Swift。
-- 接入核心层 `FullscreenShowSession` 统一全屏展示生命周期状态机；移除 `part / part of`，接入 Pub Workspace 与 `flutter_lints: ^6.0.0`，注释全面中文化。
+- **原生底座迁移与包名正式化**：Android 插件由 Java 迁移为 Kotlin 且包名变更为 `io.github.yanmingliu.flutter_ad_topon`（Gradle `version` 统一为 `0.4.0`），iOS 插件由 Objective-C 迁移为 Swift。
+- 接入核心层 `FullscreenShowSession` 统一全屏展示生命周期状态机；移除 `part / part of` 并收口公开导出（仅公开 `TopOnPlatform` 与 `TopOnAdError`），接入 Pub Workspace 与 `flutter_lints: ^6.0.0`，注释全面中文化。
 
 ## 0.3.1
 

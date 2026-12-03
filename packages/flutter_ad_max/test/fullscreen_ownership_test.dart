@@ -4,6 +4,12 @@ import 'package:applovin_max/applovin_max.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ad_max/flutter_ad_max.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_max/src/ad_callbacks.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_max/src/ad_views.dart';
+// ignore: implementation_imports
+import 'package:flutter_ad_max/src/adapters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

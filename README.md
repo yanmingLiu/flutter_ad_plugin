@@ -11,6 +11,8 @@
 > [!TIP]
 > **🤖 AI 一句话集成入口**：如果要让 AI Coding Agent 为新项目或已有项目全量/按需集成平台、广告源、iOS 归因与冲突消解，请直接将 [AI 辅助全流程集成指南](AI_INTEGRATION_GUIDE.md) 连同一句需求发给 AI。
 >
+> **🔄 旧版本升级迁移**：已接入 `0.1.x`–`0.3.x` 的宿主工程可直接参考 [迁移指南](MIGRATION.md) 或使用其中的 AI 升级 Prompt 完成迁移。
+>
 > **🧪 Demo 快速体验**：查看 [Demo 运行说明](example/README.md)，运行 `cd example && flutter run` 即可体验单平台测试、混合业务瀑布流及五大原生 Debug UI。
 
 > [!IMPORTANT]
@@ -66,7 +68,7 @@ flowchart LR
 本仓库采用**解耦子包 + Dart Pub Workspace** 架构（根目录 [pubspec.yaml](pubspec.yaml) 声明 Workspace，全仓统一 `flutter_lints: ^6.0.0` 及严格静态分析规则）。宿主工程按需引入所需聚合平台即可（例如只用 AdMob + MAX 时，无需打包 TopOn、Pangle 或 CloudX 的原生 SDK）。
 
 > [!NOTE]
-> **包边界与导出规范**：所有子包均遵循 Flutter 官方 `lib/` + `lib/src/` 目录约定，外部及测试代码请统一通过 `package:flutter_ad_core/flutter_ad_core.dart` 或对应平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）导入；旧的 `flutter_ad_core/{models,platform,engine,ad_plugin}.dart` 顶层路径在 `0.4.0` 中保留带 `@Deprecated` 提示的兼容转发入口，将于 `0.5.0` 移除。
+> **包边界与导出规范**：`0.4.0` 起所有子包均严格遵循 Flutter 官方 `lib/` + `lib/src/` 目录约定并彻底收口公开 API（不保留旧版顶层兼容入口）：外部代码一律只通过对应平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）或 `package:flutter_ad_core/flutter_ad_core.dart` 导入。旧项目升级对照详见 [MIGRATION.md](MIGRATION.md)。
 
 | 分包 | 路径 | 说明 |
 | --- | --- | --- |
@@ -124,13 +126,14 @@ flutter:
 ```
 
 <details>
-<summary>补充：显式导入 flutter_ad_core 与旧版根包迁移</summary>
+<summary>补充：显式导入 flutter_ad_core 与旧版宿主迁移</summary>
 
-1. 如需在业务文件中直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`，请显式添加 `flutter_ad_core` 依赖，使用相同 `git.url` 与 `git.path: packages/flutter_ad_core`，并把 `git.ref` 设为 tag 对应的完整 commit SHA：
+1. 如需在业务文件中直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`，请显式添加 `flutter_ad_core` 依赖，使用相同 `git.url` 与 `git.path: packages/flutter_ad_core`，并把 `git.ref` 统一设为 `v0.4.0`（或对应的完整 commit SHA：
    ```shell
    git ls-remote https://github.com/yanmingLiu/flutter_ad_plugin.git 'refs/tags/v0.4.0^{}'
    ```
-2. **从旧根包迁移**：移除旧的 `flutter_ad_plugin` 依赖，按上表声明所需平台分包即可；`AdPlugin` 及公共模型可从已安装分包入口或显式依赖的 `flutter_ad_core` 导入。
+   ）。
+2. **从旧版本迁移**：移除旧的 `flutter_ad_plugin` 根包或已删除的 `flutter_ad_core/{ad_plugin,engine,models,platform}.dart` 导入，按 [MIGRATION.md](MIGRATION.md) 统一收口到平台包主入口与 `AdPlugin`。
 
 </details>
 
@@ -891,9 +894,6 @@ flutter build ios --simulator --debug
 
 ### 整体架构与宿主边界
 
-> [!NOTE]
-> 交互式架构图：[plugin-architecture.html](plugin-architecture.html)（可在 GitHub 文件页下载后用浏览器打开缩放与查看节点详情）。事件链路说明：[EVENTBUS_ARCHITECTURE.md](EVENTBUS_ARCHITECTURE.md)。
-
 ```mermaid
 flowchart LR
   subgraph Host[宿主应用]
@@ -947,17 +947,17 @@ flowchart LR
 | 组件 | 职责 |
 | --- | --- |
 | `AdPlugin`（`lib/src/ad_plugin.dart`） | 对外唯一核心门面、依赖装配与实例生命周期 |
-| `AdLoaderService`（`lib/src/engine/`，`0.5.0` 将转私有） | 广告位解析、瀑布流、加载去重、超时和补载 |
-| `AdPresenter`（`lib/src/engine/`，`0.5.0` 将转私有） | 库存选择、高价替换、单次/双轮展示和结果组装 |
-| `AdDisplayGuard`（`lib/src/engine/`） | 全屏互斥和 `ad_cd` 冷却 |
-| `AdCacheService`（`lib/src/engine/`，`0.5.0` 将转私有） | 按 `(placement, cacheId)` 分离存储可用槽位与最近失败原因及归因上下文 |
+| `AdLoaderService`（`lib/src/engine/`，内部私有） | 广告位解析、瀑布流、加载去重、超时和补载 |
+| `AdPresenter`（`lib/src/engine/`，内部私有） | 库存选择、高价替换、单次/双轮展示和结果组装 |
+| `AdDisplayGuard`（`lib/src/engine/`，内部私有） | 全屏互斥和 `ad_cd` 冷却 |
+| `AdCacheService`（`lib/src/engine/`，内部私有） | 按 `(placement, cacheId)` 分离存储可用槽位与最近失败原因及归因上下文 |
 | `AdAdapterRegistry` / `FullscreenShowSession`（`lib/src/platform/`） | 适配器查找，以及统一全屏展示超时看门狗、恢复解锁与原生终止排空保护（MAX / TopOn 共享） |
-| `AdEventMapper`（`lib/src/engine/`，`0.5.0` 将转私有） | 将 SDK 原始回调转换为统一 `AdEvent` |
+| `AdEventMapper`（`lib/src/engine/`，内部私有） | 将 SDK 原始回调转换为统一 `AdEvent` |
 | `AdPlugin.nativeWidget()` / `bannerWidget()` | 由对应平台适配器构建内嵌广告 Widget |
 
 > **工程布局与原生统一说明**：
 > - 当前架构刻意不使用全局 EventBus，由当前 `AdPlugin` 实例沿显式回调上报 `AdEvent`；如需对接宿主业务 EventBus，可在自己的 `AdEventReporter.report()` 中转发。
-> - 6 个子包均严格采用 `lib/` 唯一 barrel 导出 + `lib/src/` 标准模块 `import`（已移除 `part / part of`）；`0.4.0` 为旧顶层路径与引擎服务提供过渡兼容导出，计划于 `0.5.0` 彻底收敛为内部实现。
+> - 6 个子包均严格采用 `lib/` 唯一 barrel 导出 + `lib/src/` 标准模块 `import`（已移除 `part / part of`、旧顶层兼容入口及内部引擎/适配器多余导出，详细对照见 [MIGRATION.md](MIGRATION.md)）。
 > - `flutter_ad_pangle` 与 `flutter_ad_topon` 均已统一使用 **Android Kotlin + iOS Swift** 原生桥接，Android 包名为 `io.github.yanmingliu.flutter_ad_pangle` 与 `io.github.yanmingliu.flutter_ad_topon`。
 
 #### 加载和展示主路径
