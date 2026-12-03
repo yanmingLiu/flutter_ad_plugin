@@ -1,30 +1,36 @@
-/// AppLovin MAX 平台实现。
-///
-/// 一个平台一个文件：SDK 初始化、广告适配器和 widget 渲染都在这里，
-/// 宿主只需要注册对应的 Platform 对象。
+/// AppLovin MAX 聚合平台适配器库。
 library;
-
-import 'dart:async';
 
 import 'package:applovin_max/applovin_max.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
 
-import 'package:flutter_ad_core/models.dart';
-import 'package:flutter_ad_core/platform.dart';
+import 'src/ad_callbacks.dart';
+import 'src/ad_views.dart';
+import 'src/adapters.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 
-part 'src/ad_callbacks.dart';
-part 'src/adapters.dart';
-part 'src/ad_views.dart';
+export 'src/ad_callbacks.dart'
+    show
+        MaxAdCallback,
+        MaxBannerHandle,
+        MaxEventHub,
+        MaxFullscreenHandle,
+        MaxFullscreenOptions,
+        MaxInlineOptions,
+        MaxNativeHandle,
+        MaxRequestRegistry;
+export 'src/ad_views.dart' show MaxBannerView, MaxNativeView;
+export 'src/adapters.dart'
+    show MaxBannerAdapter, MaxFullscreenAdapter, MaxNativeAdapter;
 
-/// AppLovin MAX platform bundle.
+/// AppLovin MAX 平台装配单元。
 ///
-/// MAX uses process-global listeners for fullscreen and preloaded widget ads.
-/// Only one live [MaxPlatform] may therefore exist in a process. Constructing
-/// a second live instance fails fast instead of silently stealing callbacks.
+/// MAX 在原生侧使用进程级全局监听，同一进程内仅允许存在一个活跃的 [MaxPlatform]。
 class MaxPlatform implements AdPlatform {
+  /// 创建 MAX 平台实例。
   MaxPlatform({
     required this.sdkKey,
     this.testDeviceAdvertisingIds = const [],
@@ -46,25 +52,28 @@ class MaxPlatform implements AdPlatform {
 
   static MaxPlatform? _active;
 
+  /// AppLovin MAX SDK Key。
   final String sdkKey;
+
+  /// 测试设备广告 ID 列表。
   final List<String> testDeviceAdvertisingIds;
+
   final AppLogger _logger;
   late final MaxEventHub _eventHub;
 
   @override
   AdSource get source => AdSource.max;
 
-  /// Opens the AppLovin MAX Mediation Debugger.
+  /// 打开 AppLovin MAX 官方 Mediation Debugger 调试面板。
   Future<void> showMediationDebugger() {
-    // The upstream Dart wrapper discards the Future from this native method.
     return const MethodChannel(
       'applovin_max',
     ).invokeMethod<void>('showMediationDebugger');
   }
 
-  /// Releases the host show session after confirming the MAX ad is closed.
+  /// 在确认原生广告已离开屏幕但迟未收到关闭回调时，主动恢复宿主展示会话。
   ///
-  /// The unit remains reserved until the SDK sends its terminal callback.
+  /// 广告单元归属仍将保留至原生下发最终终止回调后再彻底释放。
   bool recoverDismissedShow({required AdType type, required String adUnitId}) =>
       _eventHub.recoverDismissedShow(type, adUnitId);
 
@@ -110,16 +119,14 @@ class MaxPlatform implements AdPlatform {
   ];
 
   @override
-  Widget? bannerWidget(Object ad) {
-    return ad is MaxBannerHandle ? MaxBannerView(handle: ad) : null;
-  }
+  Widget? bannerWidget(Object ad) =>
+      ad is MaxBannerHandle ? MaxBannerView(handle: ad) : null;
 
   @override
-  Widget? nativeWidget(Object ad, {double height = 280, bool expand = false}) {
-    return ad is MaxNativeHandle
-        ? MaxNativeView(handle: ad, height: height, expand: expand)
-        : null;
-  }
+  Widget? nativeWidget(Object ad, {double height = 280, bool expand = false}) =>
+      ad is MaxNativeHandle
+      ? MaxNativeView(handle: ad, height: height, expand: expand)
+      : null;
 
   @override
   void dispose() {

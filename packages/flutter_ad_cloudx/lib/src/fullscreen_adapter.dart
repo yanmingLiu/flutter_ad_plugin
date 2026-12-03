@@ -1,9 +1,17 @@
-part of '../flutter_ad_cloudx.dart';
+import 'dart:async';
 
-class _CloudXFullscreenAdapter implements FullscreenAdAdapter {
-  _CloudXFullscreenAdapter({
+import 'package:flutter/widgets.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
+
+import 'ad_callbacks.dart';
+import 'configuration.dart';
+
+/// CloudX 全屏广告适配器（支持 `interstitial` 与 `rewarded`，包内使用）。
+class CloudXFullscreenAdapter implements FullscreenAdAdapter {
+  /// 创建 CloudX 全屏适配器。
+  CloudXFullscreenAdapter({
     required this.type,
-    required _CloudXEventHub eventHub,
+    required CloudXEventHub eventHub,
     AppLogger? logger,
   }) : _eventHub = eventHub,
        _logger = logger ?? log {
@@ -19,7 +27,7 @@ class _CloudXFullscreenAdapter implements FullscreenAdAdapter {
   @override
   final AdType type;
 
-  final _CloudXEventHub _eventHub;
+  final CloudXEventHub _eventHub;
   final AppLogger _logger;
 
   @override
@@ -48,7 +56,7 @@ class _CloudXFullscreenAdapter implements FullscreenAdAdapter {
         ),
       );
     }
-    if (_eventHub._disposed) {
+    if (_eventHub.isDisposed) {
       return AdLoadResult.failure(
         type: type,
         adUnitId: unit.id,
@@ -77,7 +85,7 @@ class _CloudXFullscreenAdapter implements FullscreenAdAdapter {
     final adHandle = _eventHub.nextHandleId(type);
     final completer = Completer<AdLoadResult<Object>>();
 
-    final pending = _CloudXPendingLoad(
+    final pending = CloudXPendingLoad(
       handleId: adHandle,
       type: type,
       unitId: unitId,
@@ -195,8 +203,7 @@ class _CloudXFullscreenAdapter implements FullscreenAdAdapter {
     }
 
     final completer = Completer<AdShowResult>();
-    // CloudX echoes this tracking field in its show callbacks. Core retains
-    // the original business placement independently.
+    // 通过带句柄后缀的追踪字段隔离 CloudX 全局展示回调，核心层仍保留原始业务广告位归因。
     final showPlacement = '${placement.name}:${handle.adHandle}';
     handle.showPlacement = showPlacement;
     handle.attachShow(

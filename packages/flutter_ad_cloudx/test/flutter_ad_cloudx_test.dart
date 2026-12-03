@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:cloudx_flutter/cloudx.dart';
 import 'package:flutter_ad_cloudx/flutter_ad_cloudx.dart';
-import 'package:flutter_ad_core/models.dart' show AdLoadResult;
-import 'package:flutter_ad_core/platform.dart' show FullscreenAdAdapter;
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeCloudXGateway implements CloudXGateway {

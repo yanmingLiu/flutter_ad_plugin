@@ -1,9 +1,14 @@
-part of '../flutter_ad_topon.dart';
+import 'package:flutter/widgets.dart';
+import 'package:secmtp_sdk/at_index.dart';
 
-/// Renders a TopOn banner handle returned by the banner adapter.
+import 'ad_callbacks.dart';
+
+/// 渲染 TopOn 横幅广告组件。
 class TopOnBannerView extends StatelessWidget {
+  /// 创建横幅视图。
   const TopOnBannerView({super.key, required this.handle});
 
+  /// 横幅广告句柄。
   final TopOnBannerHandle handle;
 
   @override
@@ -18,8 +23,9 @@ class TopOnBannerView extends StatelessWidget {
   }
 }
 
-/// Renders a TopOn native handle returned by the native adapter.
+/// 渲染 TopOn 原生信息流广告组件。
 class TopOnNativeView extends StatelessWidget {
+  /// 创建原生广告视图。
   const TopOnNativeView({
     super.key,
     required this.handle,
@@ -27,8 +33,13 @@ class TopOnNativeView extends StatelessWidget {
     this.expand = false,
   });
 
+  /// 原生广告句柄。
   final TopOnNativeHandle handle;
+
+  /// 固定高度。
   final double height;
+
+  /// 是否铺满父容器。
   final bool expand;
 
   @override

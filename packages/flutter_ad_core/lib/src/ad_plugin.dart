@@ -1,26 +1,23 @@
 import 'package:flutter/widgets.dart';
 
-import 'engine.dart';
-import 'models.dart';
-import 'platform.dart';
+import 'engine/ad_cache_service.dart';
+import 'engine/ad_display_guard.dart';
+import 'engine/ad_event_mapper.dart';
+import 'engine/ad_loader_service.dart';
+import 'engine/ad_presenter.dart';
+import 'models/ad_config.dart';
+import 'models/ad_events.dart';
+import 'models/ad_identifiers.dart';
+import 'models/ad_results.dart';
+import 'platform/ad_platform.dart';
+import 'platform/app_logger.dart';
 
-export 'models.dart'
-    show
-        AdSource,
-        AdInitializationState,
-        AdInitializationStatus,
-        AdEvent,
-        AdEventType,
-        AdNotReadyEvent,
-        AdShowResult,
-        AdSequenceShowResult;
-
-/// Main entry point for the ad plugin.
+/// 广告编排插件的统一门面。
 ///
-/// The host only supplies JSON-style ad config, platform instances and an
-/// optional event callback. All registry, adapter and engine details stay
-/// behind this class.
+/// 宿主只需提供广告 JSON 配置、已启用的平台实例及可选事件回调；所有适配器注册、
+/// 缓存管理、频次防护及归因上报细节均封装在本类内部。
 class AdPlugin {
+  /// 创建 [AdPlugin] 实例；[platforms] 不能为空。
   AdPlugin({
     required Map<String, dynamic> config,
     required List<AdPlatform> platforms,
@@ -28,14 +25,12 @@ class AdPlugin {
     void Function(AdEvent event)? onEvent,
     void Function(AdNotReadyEvent event)? onAdNotReady,
     bool verboseLogging = false,
-  }) : _options = _AdPluginOptions(
-         config: Map<String, dynamic>.unmodifiable(config),
-         configLoader: configLoader,
-         platforms: List<AdPlatform>.unmodifiable(platforms),
-         onEvent: onEvent,
-         onAdNotReady: onAdNotReady,
-         verboseLogging: verboseLogging,
-       ) {
+  }) : _config = Map<String, dynamic>.unmodifiable(config),
+       _configLoader = configLoader,
+       _platforms = List<AdPlatform>.unmodifiable(platforms),
+       _onEvent = onEvent,
+       _onAdNotReady = onAdNotReady,
+       _verboseLogging = verboseLogging {
     if (platforms.isEmpty) {
       throw ArgumentError.value(
         platforms,
@@ -45,7 +40,12 @@ class AdPlugin {
     }
   }
 
-  final _AdPluginOptions _options;
+  final Map<String, dynamic> _config;
+  final Future<Map<String, dynamic>> Function()? _configLoader;
+  final List<AdPlatform> _platforms;
+  final void Function(AdEvent event)? _onEvent;
+  final void Function(AdNotReadyEvent event)? _onAdNotReady;
+  final bool _verboseLogging;
 
   late final AdAdapterRegistry _adapterRegistry;
   late final AdCacheService _cache;
@@ -58,32 +58,30 @@ class AdPlugin {
   bool _disposed = false;
   Future<void>? _initializing;
 
+  /// 插件是否已完成初始化。
   bool get isInitialized => _initialized;
 
   final Map<AdSource, AdInitializationStatus> _initializationStatuses = {};
 
-  /// Returns null for an unregistered source (including null).
-  /// Success records completion of the platform initialization contract;
-  /// it does not guarantee ad fill or every mediated adapter being ready.
+  /// 查询指定聚合平台的初始化状态快照；未注册的平台（含 `null`）返回 `null`。
   AdInitializationStatus? initializationStatus(AdSource? source) {
-    if (!_options.platforms.any((platform) => platform.source == source)) {
+    if (!_platforms.any((platform) => platform.source == source)) {
       return null;
     }
     return _initializationStatuses[source] ??
         const AdInitializationStatus(state: AdInitializationState.notStarted);
   }
 
-  /// Immutable snapshot, suitable for reporting from an ad event callback.
+  /// 所有已注册平台初始化状态的不可变快照。
   Map<AdSource, AdInitializationStatus> get initializationStatuses =>
       Map.unmodifiable({
-        for (final platform in _options.platforms)
+        for (final platform in _platforms)
           platform.source: initializationStatus(platform.source)!,
       });
 
-  /// Updates the runtime ad configuration.
+  /// 动态更新运行时广告配置。
   ///
-  /// The new configuration is validated immediately. Loaded ads are released
-  /// because their placement and policy may no longer match the configuration.
+  /// 会立即校验并应用新配置，同时释放旧缓存中不再匹配新策略的广告实例。
   Future<void> updateConfig(Map<String, dynamic> config) async {
     _assertInitialized();
     _configRepository.updateConfig(config);
@@ -93,7 +91,7 @@ class AdPlugin {
     }
   }
 
-  /// Initializes SDKs, loads config and prepares the ad engine.
+  /// 初始化各注册平台 SDK 并准备核心编排引擎（并发重入时共享同一 Future）。
   Future<void> init() async {
     if (_initialized) return;
     if (_disposed) {
@@ -111,24 +109,20 @@ class AdPlugin {
   }
 
   Future<void> _initialize() async {
-    final logger = AppLogger(verboseEnabled: _options.verboseLogging);
+    final logger = AppLogger(verboseEnabled: _verboseLogging);
     final adapters = AdAdapterRegistry(
       fullscreenAdapters: [
-        for (final platform in _options.platforms)
-          ...platform.fullscreenAdapters,
+        for (final platform in _platforms) ...platform.fullscreenAdapters,
       ],
       inlineAdapters: [
-        for (final platform in _options.platforms) ...platform.inlineAdapters,
+        for (final platform in _platforms) ...platform.inlineAdapters,
       ],
     );
     final cache = AdCacheService();
     final guard = AdDisplayGuard();
     final eventMapper = AdEventMapper();
-    final reporter = _CallbackEventReporter(_options.onEvent);
-    final configRepository = _MapConfigRepository(
-      _options.config,
-      _options.configLoader,
-    );
+    final reporter = _CallbackEventReporter(_onEvent);
+    final configRepository = _MapConfigRepository(_config, _configLoader);
     final loader = AdLoaderService(
       configRepository: configRepository,
       adapterRegistry: adapters,
@@ -149,7 +143,7 @@ class AdPlugin {
     );
 
     try {
-      for (final platform in _options.platforms) {
+      for (final platform in _platforms) {
         if (_disposed) return;
         _initializationStatuses[platform.source] = const AdInitializationStatus(
           state: AdInitializationState.initializing,
@@ -185,7 +179,7 @@ class AdPlugin {
     }
   }
 
-  /// Releases SDK listeners, timers and cached ads.
+  /// 释放所有监听器、取消在途加载并清理已缓存的广告资源。
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
@@ -194,7 +188,7 @@ class AdPlugin {
       try {
         await pending;
       } catch (_) {
-        // An initialization failure does not prevent platform cleanup.
+        // 初始化失败时依然继续执行平台清理。
       }
     }
     if (_initialized) {
@@ -208,11 +202,13 @@ class AdPlugin {
     _disposePlatforms();
   }
 
+  /// 预加载指定全屏广告位对应的库存。
   Future<bool> preload(Object placement, {required String eventName}) {
     _assertInitialized();
     return _loader.preload(_placement(placement), eventName: eventName);
   }
 
+  /// 批量预加载多个广告位。
   Future<void> preloadPlacements(
     Iterable<Object> placements, {
     required String eventName,
@@ -224,6 +220,7 @@ class AdPlugin {
     );
   }
 
+  /// 展示一条全屏广告。
   Future<AdShowResult> show(
     Object placement, {
     BuildContext? context,
@@ -238,10 +235,11 @@ class AdPlugin {
       eventName: eventName,
       extras: extras,
       closePassThroughPercent: closePassThroughPercent,
-      onAdNotReady: _options.onAdNotReady,
+      onAdNotReady: _onAdNotReady,
     );
   }
 
+  /// 协同两个公共全屏库存位连续最多展示两条广告。
   Future<AdSequenceShowResult> showSequence(
     Object placement, {
     BuildContext? context,
@@ -256,10 +254,11 @@ class AdPlugin {
       eventName: eventName,
       extras: extras,
       closePassThroughPercent: closePassThroughPercent,
-      onAdNotReady: _options.onAdNotReady,
+      onAdNotReady: _onAdNotReady,
     );
   }
 
+  /// 加载指定原生信息流广告位。
   Future<bool> loadNative(
     Object placement, {
     required String eventName,
@@ -273,6 +272,7 @@ class AdPlugin {
     );
   }
 
+  /// 取出一条已缓存的原生广告实例。
   Object? getNativeAd(
     Object placement, {
     String? cacheId,
@@ -288,6 +288,7 @@ class AdPlugin {
     );
   }
 
+  /// 取出多条已缓存的原生广告实例。
   List<Object> getNativeAds(
     Object placement, {
     int count = 2,
@@ -305,11 +306,13 @@ class AdPlugin {
     );
   }
 
+  /// 加载横幅广告位。
   Future<bool> loadBanner(Object placement, {required String eventName}) {
     _assertInitialized();
     return _loader.preloadBanner(_placement(placement), eventName: eventName);
   }
 
+  /// 取出一条已缓存的横幅广告实例。
   Object? getBannerAd(
     Object placement, {
     required String eventName,
@@ -323,6 +326,7 @@ class AdPlugin {
     );
   }
 
+  /// 取出多条已缓存的横幅广告实例。
   List<Object> getBannerAds(
     Object placement, {
     int count = 2,
@@ -338,36 +342,40 @@ class AdPlugin {
     );
   }
 
+  /// 渲染横幅广告组件；若无对应归属平台返回空占位组件。
   Widget bannerWidget(Object ad) {
     _assertInitialized();
-    for (final platform in _options.platforms) {
+    for (final platform in _platforms) {
       final widget = platform.bannerWidget(ad);
       if (widget != null) return widget;
     }
     return const SizedBox.shrink();
   }
 
+  /// 渲染原生广告组件；若无对应归属平台返回空占位组件。
   Widget nativeWidget(Object ad, {double height = 280, bool expand = false}) {
     _assertInitialized();
-    for (final platform in _options.platforms) {
+    for (final platform in _platforms) {
       final widget = platform.nativeWidget(ad, height: height, expand: expand);
       if (widget != null) return widget;
     }
     return const SizedBox.shrink();
   }
 
+  /// 销毁并移除指定横幅广告位缓存。
   void disposeBannerAd(Object placement) {
     _assertInitialized();
     _presenter.disposeBannerAd(_placement(placement));
   }
 
+  /// 销毁并移除指定原生广告位缓存。
   void disposeNativeAd(Object placement, {String? cacheId}) {
     _assertInitialized();
     _presenter.disposeNativeAd(_placement(placement), cacheId: cacheId);
   }
 
   void _disposePlatforms() {
-    for (final platform in _options.platforms) {
+    for (final platform in _platforms) {
       platform.dispose();
     }
   }
@@ -379,27 +387,8 @@ class AdPlugin {
   }
 }
 
-PlacementType _placement(Object value) {
-  return value is PlacementType ? value : PlacementType(value.toString());
-}
-
-class _AdPluginOptions {
-  const _AdPluginOptions({
-    required this.config,
-    required this.platforms,
-    required this.configLoader,
-    required this.onEvent,
-    required this.onAdNotReady,
-    required this.verboseLogging,
-  });
-
-  final Map<String, dynamic> config;
-  final Future<Map<String, dynamic>> Function()? configLoader;
-  final List<AdPlatform> platforms;
-  final void Function(AdEvent event)? onEvent;
-  final void Function(AdNotReadyEvent event)? onAdNotReady;
-  final bool verboseLogging;
-}
+PlacementType _placement(Object value) =>
+    value is PlacementType ? value : PlacementType(value.toString());
 
 class _CallbackEventReporter implements AdEventReporter {
   const _CallbackEventReporter(this._onEvent);

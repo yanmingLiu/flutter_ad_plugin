@@ -1,28 +1,46 @@
-/// TopOn SDK initialization and adapter registration.
+/// TopOn（secmtp_sdk）聚合平台适配器库。
 library;
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_ad_core/models.dart';
-import 'package:flutter_ad_core/platform.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
 import 'package:secmtp_sdk/at_index.dart';
+
+import 'src/ad_callbacks.dart';
+import 'src/ad_views.dart';
+import 'src/adapters.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 
-part 'src/options.dart';
-part 'src/ad_callbacks.dart';
-part 'src/adapters.dart';
-part 'src/ad_views.dart';
+export 'src/ad_callbacks.dart'
+    show
+        TopOnAdCallback,
+        TopOnAdError,
+        TopOnBannerHandle,
+        TopOnCallbackHandle,
+        TopOnEventHub,
+        TopOnFullscreenHandle,
+        TopOnInlineHandle,
+        TopOnNativeHandle,
+        topOnPaidCallback;
+export 'src/ad_views.dart' show TopOnBannerView, TopOnNativeView;
+export 'src/adapters.dart'
+    show TopOnBannerAdapter, TopOnFullscreenAdapter, TopOnNativeAdapter;
+export 'src/options.dart'
+    show
+        TopOnBannerOptions,
+        TopOnFullscreenOptions,
+        TopOnNativeOptions,
+        topOnExtraMap;
 
-/// TopOn platform bundle.
+/// TopOn 平台装配单元。
 ///
-/// TopOn installs a process-global MethodChannel handler, so only one live
-/// [TopOnPlatform] may exist per process.
+/// TopOn 在进程内注册全局事件流处理，因此同一进程仅允许存在一个活跃的 [TopOnPlatform]。
 class TopOnPlatform implements AdPlatform {
+  /// 创建 TopOn 平台实例。
   TopOnPlatform({
     required this.appId,
     required this.appKey,
@@ -50,14 +68,22 @@ class TopOnPlatform implements AdPlatform {
   static TopOnPlatform? _active;
   static const _debuggerChannel = MethodChannel('flutter_ad_topon/debugger');
 
+  /// TopOn 应用 ID。
   final String appId;
+
+  /// TopOn 应用 Key。
   final String appKey;
+
+  /// TopOn 后台调试套件 Key（调用 [showDebugger] 时必填）。
   final String? debugKey;
+
+  /// 是否开启 TopOn 原生 SDK 日志开关。
   final bool logEnabled;
+
   final AppLogger _logger;
   late final TopOnEventHub _eventHub;
 
-  /// Opens the TopOn Debugger UI when a debug key is configured.
+  /// 打开 TopOn 官方 Debugger UI 调试面板。
   Future<void> showDebugger() {
     final key = debugKey?.trim();
     if (key == null || key.isEmpty) {
@@ -66,9 +92,7 @@ class TopOnPlatform implements AdPlatform {
     return _debuggerChannel.invokeMethod<void>('open', key);
   }
 
-  /// Releases the host show session after confirming this ad was dismissed.
-  ///
-  /// The placement remains reserved until the SDK sends a terminal event.
+  /// 在确认广告已退场但原生关闭回调迟到时，主动恢复宿主展示会话。
   bool recoverDismissedShow(String placementId) =>
       _eventHub.recoverDismissedShow(placementId);
 
@@ -80,7 +104,7 @@ class TopOnPlatform implements AdPlatform {
     _eventHub.install();
     final configureLogging = ATInitManger.setLogEnabled(logEnabled: logEnabled);
     if (defaultTargetPlatform == TargetPlatform.android) {
-      // secmtp_sdk 1.0.18 applies the setting on Android without replying.
+      // secmtp_sdk 1.0.18 在 Android 端设置日志开关后不会回传 MethodChannel 响应。
       unawaited(
         configureLogging.then<void>(
           (_) {},
@@ -96,8 +120,7 @@ class TopOnPlatform implements AdPlatform {
       appidStr: appId,
       appidkeyStr: appKey,
     );
-    // Android acknowledges the init call with an empty string; iOS returns
-    // 'succeed' or an error description through the same success channel.
+    // Android 成功初始化返回空字符串；iOS 返回 'succeed' 或具体错误信息。
     if (result.isNotEmpty && result != 'succeed') {
       throw StateError('TopOn initialization failed: $result');
     }
@@ -129,16 +152,14 @@ class TopOnPlatform implements AdPlatform {
   ];
 
   @override
-  Widget? bannerWidget(Object ad) {
-    return ad is TopOnBannerHandle ? TopOnBannerView(handle: ad) : null;
-  }
+  Widget? bannerWidget(Object ad) =>
+      ad is TopOnBannerHandle ? TopOnBannerView(handle: ad) : null;
 
   @override
-  Widget? nativeWidget(Object ad, {double height = 280, bool expand = false}) {
-    return ad is TopOnNativeHandle
-        ? TopOnNativeView(handle: ad, height: height, expand: expand)
-        : null;
-  }
+  Widget? nativeWidget(Object ad, {double height = 280, bool expand = false}) =>
+      ad is TopOnNativeHandle
+      ? TopOnNativeView(handle: ad, height: height, expand: expand)
+      : null;
 
   @override
   void dispose() {

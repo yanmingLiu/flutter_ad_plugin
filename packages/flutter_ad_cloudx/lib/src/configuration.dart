@@ -1,15 +1,15 @@
-part of '../flutter_ad_cloudx.dart';
-
-/// Normalized error surfaced by CloudX load, show, or initialization.
+/// CloudX 加载、展示或初始化失败的统一异常对象。
 class CloudXAdError implements Exception {
+  /// 创建 CloudX 异常。
   const CloudXAdError(this.message, {this.code, this.codeName});
 
-  /// Numeric CloudX error code when the SDK reported one.
+  /// SDK 上报的数字错误码（如有）。
   final int? code;
 
-  /// CloudX's own name for [code], such as `NO_FILL`.
+  /// SDK 错误码枚举名（如 `NO_FILL`）。
   final String? codeName;
 
+  /// 错误描述信息。
   final String message;
 
   @override
@@ -18,10 +18,9 @@ class CloudXAdError implements Exception {
       : 'CloudXAdError(${codeName == null ? code : '$codeName[$code]'}: $message)';
 }
 
-/// Parses a raw CloudX revenue value into micros (`raw * 1e6`).
+/// 将 CloudX 上报的美元收益（支持数字或字符串）换算为 micros（`raw * 1e6`）。
 ///
-/// CloudX reports revenue in USD. A valid `0` is preserved; `null`, empty
-/// strings, negative numbers, `NaN`, and `Infinity` return `null`.
+/// 合法的 `0` 保留返回 `0.0`；`null`、空字符串、负数、`NaN` 与 `Infinity` 返回 `null`。
 double? parseCloudXRevenueMicros(Object? raw) {
   final double? parsed;
   if (raw == null) {
@@ -45,20 +44,23 @@ double? parseCloudXRevenueMicros(Object? raw) {
   return parsed * 1000000.0;
 }
 
-String? _normalizedString(Object? value) {
+/// 去除首尾空白并在空串时返回 `null`（包内辅助方法）。
+String? cloudXNormalizedString(Object? value) {
   if (value is! String) return null;
   final trimmed = value.trim();
   return trimmed.isEmpty ? null : trimmed;
 }
 
-/// Optional privacy values forwarded to the CloudX SDK before initialization.
+/// CloudX 初始化前转发的可选隐私合规配置。
 ///
-/// A null field is left untouched; no consent value is hardcoded by this
-/// package. CloudX also reads IAB TCF/GPP/US Privacy strings written by the
-/// host's CMP.
+/// 为空字段保持原生默认行为，插件内部不硬编码任何合规同意值。
 class CloudXPrivacyConfig {
+  /// 创建隐私合规配置。
   const CloudXPrivacyConfig({this.hasUserConsent, this.doNotSell});
 
+  /// 是否获得用户广告隐私授权。
   final bool? hasUserConsent;
+
+  /// CCPA Do-Not-Sell 状态。
   final bool? doNotSell;
 }

@@ -1,9 +1,14 @@
-part of '../flutter_ad_max.dart';
+import 'package:applovin_max/applovin_max.dart';
+import 'package:flutter/widgets.dart';
 
-/// Renders a MAX banner or MREC handle returned by [MaxBannerAdapter].
+import 'ad_callbacks.dart';
+
+/// 渲染 MAX 横幅 / MREC 广告视图。
 class MaxBannerView extends StatelessWidget {
+  /// 创建横幅视图。
   const MaxBannerView({super.key, required this.handle});
 
+  /// 横幅广告句柄。
   final MaxBannerHandle handle;
 
   @override
@@ -32,12 +37,12 @@ class MaxBannerView extends StatelessWidget {
   }
 }
 
-/// Renders a MAX native ad handle.
+/// 渲染 MAX 原生信息流广告视图。
 ///
-/// MAX starts loading a native ad only after [MaxNativeAdView] is attached to
-/// the widget tree. The handle is therefore prepared by the adapter first and
-/// the real load state is reported by this widget's SDK listener.
+/// MAX 原生请求在 [MaxNativeAdView] 挂载至 Widget 树后才会触发，因此由本视图监听
+/// 真实加载状态并同步给 [handle]。
 class MaxNativeView extends StatefulWidget {
+  /// 创建原生广告视图。
   const MaxNativeView({
     super.key,
     required this.handle,
@@ -45,8 +50,13 @@ class MaxNativeView extends StatefulWidget {
     this.expand = false,
   });
 
+  /// 原生广告句柄。
   final MaxNativeHandle handle;
+
+  /// 固定高度。
   final double height;
+
+  /// 是否铺满父容器。
   final bool expand;
 
   @override

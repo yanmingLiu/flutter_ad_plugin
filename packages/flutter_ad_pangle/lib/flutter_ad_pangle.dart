@@ -1,29 +1,35 @@
-/// Pangle (Ads-Global-M / pag-sdk-m) platform implementation.
-///
-/// Wraps the native `flutter_ad_pangle/methods` MethodChannel and
-/// `flutter_ad_pangle/events` EventChannel into `flutter_ad_core`'s
-/// [AdPlatform] and [FullscreenAdAdapter] contracts.
+/// Pangle Mediation（Ads-Global-M / pag-sdk-m）聚合平台适配器库。
 library;
 
 import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_ad_core/models.dart';
-import 'package:flutter_ad_core/platform.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
+
+import 'src/ad_callbacks.dart';
+import 'src/configuration.dart';
+import 'src/fullscreen_adapter.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 
-part 'src/configuration.dart';
-part 'src/ad_metadata.dart';
-part 'src/ad_callbacks.dart';
-part 'src/fullscreen_adapter.dart';
+export 'src/ad_callbacks.dart' show PangleAdHandle, PangleEventHub;
+export 'src/ad_metadata.dart' show parsePangleRevenueMicros;
+export 'src/configuration.dart'
+    show
+        PangleAdError,
+        PangleDebuggerResult,
+        PangleInitializationInfo,
+        PanglePrivacyConfig,
+        pangleEventChannelName,
+        pangleMethodChannelName;
+export 'src/fullscreen_adapter.dart' show PangleFullscreenAdapter;
 
-/// Pangle platform bundle.
+/// Pangle Mediation 平台装配单元。
 ///
-/// Native `flutter_ad_pangle/methods` and `flutter_ad_pangle/events` channels
-/// are process-global, so only one live [PanglePlatform] may exist at a time.
+/// 原生通道在进程内全局注册，同一进程仅允许存在一个活跃的 [PanglePlatform]。
 class PanglePlatform implements AdPlatform {
+  /// 创建 Pangle 平台实例。
   PanglePlatform({
     required this.appId,
     this.logEnabled = false,
@@ -64,12 +70,19 @@ class PanglePlatform implements AdPlatform {
 
   static PanglePlatform? _active;
 
+  /// Pangle 应用 ID。
   final String appId;
-  final bool logEnabled;
-  final PanglePrivacyConfig? privacy;
-  final Duration lateRevenueRetention;
-  final AppLogger _logger;
 
+  /// 是否启用 Pangle 原生调试日志。
+  final bool logEnabled;
+
+  /// 可选隐私合规设置。
+  final PanglePrivacyConfig? privacy;
+
+  /// 展示关闭后保留句柄用于接收迟到收益事件的时间窗口。
+  final Duration lateRevenueRetention;
+
+  final AppLogger _logger;
   late final MethodChannel _methodChannel;
   late final EventChannel _eventChannel;
   late final PangleEventHub _eventHub;
@@ -81,19 +94,16 @@ class PanglePlatform implements AdPlatform {
   Future<void>? _initializing;
   bool _disposed = false;
 
-  /// Latest SDK initialization status.
+  /// 最近一次 SDK 初始化状态快照。
   AdInitializationStatus get initializationStatus => _initializationStatus;
 
-  /// Native SDK version and mediation metadata from the last successful [init].
+  /// 最近一次成功初始化返回的原生版本与聚合状态信息。
   PangleInitializationInfo? get initializationInfo => _initializationInfo;
 
   @override
   AdSource get source => AdSource.pangle;
 
-  /// Initializes the Pangle Mediation SDK.
-  ///
-  /// Failed attempts record [AdInitializationState.failed] with the error and
-  /// allow subsequent retries by calling [init] again.
+  /// 初始化 Pangle Mediation SDK（失败时允许后续重调用 [init] 重试）。
   @override
   Future<void> init() async {
     if (_disposed) {
@@ -101,13 +111,9 @@ class PanglePlatform implements AdPlatform {
         'PanglePlatform has been disposed and cannot be reused.',
       );
     }
-    if (_initializationStatus.isSuccess) {
-      return;
-    }
+    if (_initializationStatus.isSuccess) return;
     final pending = _initializing;
-    if (pending != null) {
-      return pending;
-    }
+    if (pending != null) return pending;
 
     final future = _performInit();
     _initializing = future;
@@ -152,7 +158,7 @@ class PanglePlatform implements AdPlatform {
     }
   }
 
-  /// Opens Pangle's native mediation visual debugger when linked in the host.
+  /// 打开 Pangle 原生 Mediation Test Suite 调试面板（需宿主已链接对应测试依赖）。
   Future<PangleDebuggerResult> showDebugger() async {
     if (_disposed) {
       throw StateError('PanglePlatform has been disposed.');
@@ -196,9 +202,7 @@ class PanglePlatform implements AdPlatform {
   @override
   void dispose() {
     if (_disposed) {
-      if (identical(_active, this)) {
-        _active = null;
-      }
+      if (identical(_active, this)) _active = null;
       return;
     }
     _disposed = true;
@@ -208,8 +212,6 @@ class PanglePlatform implements AdPlatform {
       state: AdInitializationState.notStarted,
     );
     _eventHub.dispose();
-    if (identical(_active, this)) {
-      _active = null;
-    }
+    if (identical(_active, this)) _active = null;
   }
 }

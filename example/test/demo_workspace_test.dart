@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_ad_core/flutter_ad_core.dart';
-import 'package:flutter_ad_core/platform.dart'
-    show FullscreenAdAdapter, InlineAdAdapter;
 import 'package:flutter_ad_plugin_example/demo_menu_page.dart';
 import 'package:flutter_ad_plugin_example/demo_platforms.dart';
 import 'package:flutter_ad_plugin_example/integration_templates.dart';

@@ -1,15 +1,24 @@
-part of '../flutter_ad_max.dart';
+import 'dart:async';
 
-/// Callback type used by MAX handles to emit SDK-agnostic lifecycle events.
+import 'package:applovin_max/applovin_max.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
+
+/// MAX 生命周期原始回调签名。
 typedef MaxAdCallback = void Function(AdRawCallback callback);
 
-/// Common fullscreen placement options read from [AdUnitConfig.options].
+/// 从 [AdUnitConfig.options] 读取的 MAX 全屏广告附加参数。
 class MaxFullscreenOptions {
+  /// 创建全屏参数。
   const MaxFullscreenOptions({this.placement, this.customData});
 
+  /// MAX 后台配置的子场景名。
   final String? placement;
+
+  /// MAX 自定义透传数据。
   final String? customData;
 
+  /// 从广告单元配置解析全屏参数。
   factory MaxFullscreenOptions.fromUnit(AdUnitConfig unit) {
     return MaxFullscreenOptions(
       placement: maxStringOption(unit.options, 'placement'),
@@ -18,8 +27,9 @@ class MaxFullscreenOptions {
   }
 }
 
-/// Common inline placement options read from [AdUnitConfig.options].
+/// 从 [AdUnitConfig.options] 读取的 MAX 内嵌广告附加参数。
 class MaxInlineOptions {
+  /// 创建内嵌参数。
   const MaxInlineOptions({
     required this.adFormat,
     this.placement,
@@ -32,16 +42,34 @@ class MaxInlineOptions {
     this.height,
   });
 
+  /// 横幅格式（Banner 或 MREC）。
   final AdFormat adFormat;
+
+  /// MAX 子场景名。
   final String? placement;
+
+  /// MAX 自定义透传数据。
   final String? customData;
+
+  /// 字符串额外参数。
   final Map<String, String?>? extraParameters;
+
+  /// 本地额外参数。
   final Map<String, dynamic>? localExtraParameters;
+
+  /// 是否启用自适应横幅。
   final bool isAdaptive;
+
+  /// 是否启用自动刷新。
   final bool autoRefresh;
+
+  /// 固定渲染宽度（可选）。
   final double? width;
+
+  /// 固定渲染高度（可选）。
   final double? height;
 
+  /// 从广告单元配置解析内嵌参数。
   factory MaxInlineOptions.fromUnit(AdUnitConfig unit) {
     final rawFormat = maxStringOption(unit.options, 'ad_format');
     return MaxInlineOptions(
@@ -71,13 +99,11 @@ class MaxInlineOptions {
   }
 }
 
-/// Handle returned by a MAX fullscreen load.
+/// MAX 全屏广告加载后返回并缓存的稳定句柄。
 ///
-/// MAX fullscreen events are addressed by `adUnitId`, not by a request id.
-/// This handle is the stable object cached by the core and later passed back to
-/// the fullscreen adapter's `show` method. The platform event hub uses it to
-/// bind SDK callbacks to the request that produced it.
+/// MAX 全屏全局监听只携带 `adUnitId`，因此由本句柄承载当次请求归属与生命周期回调。
 class MaxFullscreenHandle {
+  /// 创建全屏广告句柄。
   MaxFullscreenHandle({
     required this.type,
     required this.adUnitId,
@@ -85,27 +111,64 @@ class MaxFullscreenHandle {
     required this.customData,
   });
 
+  /// 广告形式。
   final AdType type;
+
+  /// MAX 广告单元 ID。
   final String adUnitId;
+
+  /// 子场景名。
   final String? placement;
+
+  /// 自定义透传数据。
   final String? customData;
 
+  /// 加载完成时上报的预估收益（micros）。
   double? estimatedRevenue;
+
+  /// 最近一次关联的底层 MAX 广告数据。
   MaxAd? lastAd;
+
+  /// 核心引擎注入的原始回调转发器。
   MaxAdCallback? onCallback;
+
+  /// 加载成功回调。
   void Function(MaxAd ad)? onLoaded;
+
+  /// 加载失败回调。
   void Function(MaxError error)? onLoadFailed;
+
+  /// 展示成功回调。
   void Function(MaxAd ad)? onDisplayed;
-  VoidCallback? _recoverDismissedShow;
-  VoidCallback? _onShowDisposed;
-  bool _awaitingShowTermination = false;
+
+  /// 展示失败回调。
   void Function(MaxAd ad, MaxError error)? onDisplayFailed;
+
+  /// 展示关闭回调。
   void Function(MaxAd ad)? onHidden;
+
+  /// 激励奖励回调。
   void Function(MaxReward reward)? onRewarded;
+
+  /// 前后台恢复兜底关闭触发器（包内使用）。
+  VoidCallback? recoverDismissedShow;
+
+  /// 展示期间句柄被销毁时的结算触发器（包内使用）。
+  VoidCallback? onShowDisposed;
+
+  /// 是否已向业务侧结算、正等待原生关闭/失败事件排空（包内使用）。
+  bool awaitingShowTermination = false;
+
+  /// 是否已加载就绪。
   bool ready = false;
+
+  /// 是否已加载失败。
   bool loadFailed = false;
+
+  /// 句柄是否已销毁。
   bool disposed = false;
 
+  /// 派发加载成功事件（保证单次加载幂等）。
   void emitLoaded(MaxAd ad) {
     if (disposed || ready) return;
     loadFailed = false;
@@ -115,6 +178,7 @@ class MaxFullscreenHandle {
     onLoaded?.call(ad);
   }
 
+  /// 派发加载失败事件。
   void emitLoadFailed(MaxError error) {
     if (disposed || loadFailed) return;
     loadFailed = true;
@@ -122,12 +186,14 @@ class MaxFullscreenHandle {
     onLoadFailed?.call(error);
   }
 
+  /// 派发展示成功事件。
   void emitDisplayed(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
     onDisplayed?.call(ad);
   }
 
+  /// 派发展示失败事件。
   void emitDisplayFailed(MaxAd ad, MaxError error) {
     if (disposed) return;
     ready = false;
@@ -135,6 +201,7 @@ class MaxFullscreenHandle {
     onDisplayFailed?.call(ad, error);
   }
 
+  /// 派发关闭事件。
   void emitHidden(MaxAd ad) {
     if (disposed) return;
     ready = false;
@@ -142,11 +209,13 @@ class MaxFullscreenHandle {
     onHidden?.call(ad);
   }
 
+  /// 派发激励奖励事件。
   void emitRewarded(MaxReward reward) {
     if (disposed) return;
     onRewarded?.call(reward);
   }
 
+  /// 派发收益事件，自动过滤负数或非有限数值。
   void emitPaid(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
@@ -163,17 +232,19 @@ class MaxFullscreenHandle {
     );
   }
 
+  /// 派发点击事件。
   void emitClicked(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
     onCallback?.call(AdClickedCallback(this, ad.networkName));
   }
 
+  /// 释放句柄及所有挂接回调；若展示正在等待中，同步触发销毁结算保护。
   void dispose() {
     if (disposed) return;
     disposed = true;
-    final onShowDisposed = _onShowDisposed;
-    _onShowDisposed = null;
+    final pendingShowDisposed = onShowDisposed;
+    onShowDisposed = null;
     ready = false;
     loadFailed = false;
     lastAd = null;
@@ -181,17 +252,18 @@ class MaxFullscreenHandle {
     onLoaded = null;
     onLoadFailed = null;
     onDisplayed = null;
-    _recoverDismissedShow = null;
-    _awaitingShowTermination = false;
+    recoverDismissedShow = null;
+    awaitingShowTermination = false;
     onDisplayFailed = null;
     onHidden = null;
     onRewarded = null;
-    onShowDisposed?.call();
+    pendingShowDisposed?.call();
   }
 }
 
-/// Handle returned by a MAX banner prepare call.
+/// MAX 横幅广告句柄。
 class MaxBannerHandle {
+  /// 创建横幅广告句柄。
   MaxBannerHandle({
     required this.adUnitId,
     required this.adFormat,
@@ -205,28 +277,81 @@ class MaxBannerHandle {
     required this.height,
   });
 
+  /// 广告单元 ID。
   final String adUnitId;
+
+  /// 横幅格式。
   final AdFormat adFormat;
+
+  /// 是否自适应尺寸。
   final bool isAdaptive;
+
+  /// 是否自动刷新。
   final bool autoRefresh;
+
+  /// 子场景名。
   final String? placement;
+
+  /// 自定义透传数据。
   final String? customData;
+
+  /// 额外参数。
   final Map<String, String?>? extraParameters;
+
+  /// 本地额外参数。
   final Map<String, dynamic>? localExtraParameters;
+
+  /// 固定宽度。
   final double? width;
+
+  /// 固定高度。
   final double? height;
 
-  final _earlyCallbacks = <AdViewId, void Function()>{};
+  final Map<AdViewId, void Function()> _earlyCallbacks = {};
+
+  /// 原生预加载返回的视图 ID。
   AdViewId? adViewId;
+
+  /// 预估收益（micros）。
   double? estimatedRevenue;
+
+  /// 最近一次底层广告数据。
   MaxAd? lastAd;
+
+  /// 生命周期回调转发器。
   MaxAdCallback? onCallback;
+
+  /// 加载成功回调。
   void Function(MaxAd ad)? onLoaded;
+
+  /// 加载失败回调。
   void Function(MaxError error)? onLoadFailed;
+
+  /// 是否已加载完成。
   bool loaded = false;
+
+  /// 是否已加载失败。
   bool failed = false;
+
+  /// 是否已销毁。
   bool disposed = false;
 
+  /// 记录在 `adViewId` 尚未返回前提前到达的原生回调。
+  void queueEarlyCallback(AdViewId id, void Function() callback) {
+    _earlyCallbacks.putIfAbsent(id, () => callback);
+  }
+
+  /// 执行并清理绑定后对应的早期回调。
+  void flushEarlyCallback(AdViewId id) {
+    final callback = _earlyCallbacks[id];
+    _earlyCallbacks.clear();
+    callback?.call();
+  }
+
+  /// 清空尚未消费的早期回调。
+  void clearEarlyCallbacks() => _earlyCallbacks.clear();
+
+  /// 派发加载成功事件。
   void emitLoaded(MaxAd ad) {
     if (disposed || loaded) return;
     loaded = true;
@@ -236,12 +361,14 @@ class MaxBannerHandle {
     onLoaded?.call(ad);
   }
 
+  /// 派发加载失败事件。
   void emitLoadFailed(MaxError error) {
     if (disposed || loaded || failed) return;
     failed = true;
     onLoadFailed?.call(error);
   }
 
+  /// 派发收益事件。
   void emitPaid(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
@@ -258,12 +385,14 @@ class MaxBannerHandle {
     );
   }
 
+  /// 派发点击事件。
   void emitClicked(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
     onCallback?.call(AdClickedCallback(this, ad.networkName));
   }
 
+  /// 释放原生视图并清理句柄。
   void dispose() {
     if (disposed) return;
     disposed = true;
@@ -281,15 +410,12 @@ class MaxBannerHandle {
   }
 }
 
-/// Handle returned by a MAX native prepare call.
+/// MAX 原生信息流句柄。
 ///
-/// MAX has no headless native load API. The actual request starts when
-/// [MaxNativeView] attaches the [MaxNativeAdViewController] to the widget tree.
-/// Consequently loading is reported through callbacks after the core already
-/// accepted this handle. This is an explicit platform capability limitation:
-/// MAX native ads cannot complete the core's `prepare -> loaded` contract
-/// before widget attachment.
+/// MAX 没有独立于 Widget 的无头原生加载 API，真实请求需等 `MaxNativeView`
+/// 挂载后由 `MaxNativeAdViewController` 发起，因此实际加载状态在视图回调中上报。
 class MaxNativeHandle {
+  /// 创建原生广告句柄。
   MaxNativeHandle({
     required this.adUnitId,
     required this.controller,
@@ -299,22 +425,49 @@ class MaxNativeHandle {
     required this.localExtraParameters,
   });
 
+  /// 广告单元 ID。
   final String adUnitId;
+
+  /// 原生广告视图控制器。
   final MaxNativeAdViewController controller;
+
+  /// 子场景名。
   final String? placement;
+
+  /// 自定义透传数据。
   final String? customData;
+
+  /// 额外参数。
   final Map<String, String?>? extraParameters;
+
+  /// 本地额外参数。
   final Map<String, dynamic>? localExtraParameters;
 
+  /// 生命周期回调转发器。
   MaxAdCallback? onCallback;
+
+  /// 加载成功回调。
   void Function(MaxAd ad)? onLoaded;
+
+  /// 加载失败回调。
   void Function(MaxError error)? onLoadFailed;
+
+  /// 预估收益（micros）。
   double? estimatedRevenue;
+
+  /// 最近一次底层广告数据。
   MaxAd? lastAd;
+
+  /// 是否已加载成功。
   bool loaded = false;
+
+  /// 是否已加载失败。
   bool failed = false;
+
+  /// 是否已销毁。
   bool disposed = false;
 
+  /// 派发加载成功事件。
   void emitLoaded(MaxAd ad) {
     if (disposed || loaded) return;
     failed = false;
@@ -324,6 +477,7 @@ class MaxNativeHandle {
     onLoaded?.call(ad);
   }
 
+  /// 派发加载失败事件。
   void emitLoadFailed(MaxError error) {
     if (disposed || failed) return;
     failed = true;
@@ -331,6 +485,7 @@ class MaxNativeHandle {
     onLoadFailed?.call(error);
   }
 
+  /// 派发收益事件。
   void emitPaid(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
@@ -347,12 +502,14 @@ class MaxNativeHandle {
     );
   }
 
+  /// 派发点击事件。
   void emitClicked(MaxAd ad) {
     if (disposed) return;
     lastAd = ad;
     onCallback?.call(AdClickedCallback(this, ad.networkName));
   }
 
+  /// 释放控制器与句柄。
   void dispose() {
     if (disposed) return;
     disposed = true;
@@ -371,6 +528,7 @@ double? _maxRevenueMicros(double revenue) {
   return revenue * 1000000;
 }
 
+/// 读取字符串配置项。
 String? maxStringOption(Map<String, Object?> options, String key) {
   final value = options[key];
   if (value is String && value.trim().isNotEmpty) {
@@ -379,6 +537,7 @@ String? maxStringOption(Map<String, Object?> options, String key) {
   return null;
 }
 
+/// 读取布尔配置项。
 bool maxBoolOption(
   Map<String, Object?> options,
   String key, {
@@ -388,6 +547,7 @@ bool maxBoolOption(
   return value is bool ? value : defaultValue;
 }
 
+/// 读取浮点数值配置项。
 double? maxDoubleOption(Map<String, Object?> options, String key) {
   final value = options[key];
   if (value is num) return value.toDouble();
@@ -419,12 +579,9 @@ Map<String, dynamic>? _dynamicMapOption(
   };
 }
 
-/// Owns MAX's process-global listeners and multiplexes them by request.
-///
-/// AppLovin MAX only permits one listener per ad class. The event hub is the
-/// platform-local equivalent of capsule's global maps, but it keeps generation
-/// and routing details out of the core package.
+/// 持有 MAX 进程级全局监听器，并通过 [MaxRequestRegistry] 将事件精确路由到各句柄。
 class MaxEventHub {
+  /// 创建 MAX 事件中心。
   MaxEventHub({AppLogger? logger}) : _logger = logger ?? log;
 
   final AppLogger _logger;
@@ -432,6 +589,7 @@ class MaxEventHub {
   bool _installed = false;
   bool _disposed = false;
 
+  /// 注册全屏与 Widget 预加载全局监听（幂等）。
   void install() {
     if (_installed || _disposed) return;
     _installed = true;
@@ -490,17 +648,20 @@ class MaxEventHub {
     _logger.v('✅ [max] global listeners installed');
   }
 
+  /// 当应用恢复前台且确认广告已退出、但 SDK 尚未回调关闭时，主动结算展示会话。
   bool recoverDismissedShow(AdType type, String adUnitId) {
     final recover = _registry
         .fullscreenFor(type, adUnitId)
-        ?._recoverDismissedShow;
+        ?.recoverDismissedShow;
     if (recover == null) return false;
     recover();
     return true;
   }
 
+  /// 获取请求句柄注册表。
   MaxRequestRegistry get registry => _registry;
 
+  /// 注销全部全局监听并释放现存句柄。
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -548,18 +709,14 @@ class MaxEventHub {
   }
 }
 
-/// Routes MAX callbacks to the request that owns the SDK event.
-///
-/// MAX fullscreen listeners are global and only carry an `adUnitId`. Widget
-/// preload listeners carry an `adViewId` after preload starts. This registry is
-/// the single place that translates those SDK identifiers back into our
-/// stable handles.
+/// 维护 MAX 单元 ID / 视图 ID 与平台句柄之间的归属映射。
 class MaxRequestRegistry {
   final Map<String, MaxFullscreenHandle> _fullscreen = {};
   final Map<AdViewId, MaxBannerHandle> _bannersById = {};
   final Map<String, MaxBannerHandle> _bannersByKey = {};
   bool _disposed = false;
 
+  /// 占用指定 `(type, adUnitId)` 的全屏归属槽位；已被其他句柄占用时返回 `false`。
   bool registerFullscreen(MaxFullscreenHandle handle) {
     if (_disposed) return false;
     final key = _fullscreenKey(handle.type, handle.adUnitId);
@@ -569,10 +726,11 @@ class MaxRequestRegistry {
     return true;
   }
 
-  MaxFullscreenHandle? fullscreenFor(AdType type, String adUnitId) {
-    return _fullscreen[_fullscreenKey(type, adUnitId)];
-  }
+  /// 查询当前占位的全屏句柄。
+  MaxFullscreenHandle? fullscreenFor(AdType type, String adUnitId) =>
+      _fullscreen[_fullscreenKey(type, adUnitId)];
 
+  /// 释放指定全屏句柄对单元的占用（仅当归属一致时移除）。
   void unregisterFullscreen(MaxFullscreenHandle handle) {
     final key = _fullscreenKey(handle.type, handle.adUnitId);
     if (identical(_fullscreen[key], handle)) {
@@ -580,6 +738,7 @@ class MaxRequestRegistry {
     }
   }
 
+  /// 登记待预加载的横幅句柄。
   bool registerBanner(MaxBannerHandle handle) {
     if (_disposed) return false;
     final key = _bannerKey(handle.adUnitId, handle.adFormat.value);
@@ -589,6 +748,7 @@ class MaxRequestRegistry {
     return true;
   }
 
+  /// 将异步返回的表层 `adViewId` 绑定到横幅句柄并触发早期回调。
   bool bindBannerId(MaxBannerHandle handle, AdViewId adViewId) {
     if (_disposed) return false;
     final key = _bannerKey(handle.adUnitId, handle.adFormat.value);
@@ -596,12 +756,11 @@ class MaxRequestRegistry {
     _bannersByKey.remove(key);
     _bannersById[adViewId] = handle;
     handle.adViewId = adViewId;
-    final callback = handle._earlyCallbacks[adViewId];
-    handle._earlyCallbacks.clear();
-    callback?.call();
+    handle.flushEarlyCallback(adViewId);
     return true;
   }
 
+  /// 根据 `MaxAd` 匹配所属横幅句柄。
   MaxBannerHandle? bannerForAd(MaxAd ad) {
     final adViewId = ad.adViewId;
     return adViewId == null
@@ -609,6 +768,7 @@ class MaxRequestRegistry {
         : _bannersById[adViewId];
   }
 
+  /// 根据加载失败信息匹配所属横幅句柄。
   MaxBannerHandle? bannerForFailure(String adUnitId, MaxError error) {
     final adViewId = error.adViewId;
     if (adViewId != null) return _bannersById[adViewId];
@@ -618,6 +778,7 @@ class MaxRequestRegistry {
     ].where((handle) => handle.adUnitId == adUnitId).singleOrNull;
   }
 
+  /// 分发横幅加载成功事件；若 `adViewId` 尚在绑定途中则暂存。
   void onBannerLoaded(MaxAd ad) {
     final owner = bannerForAd(ad);
     if (owner != null) {
@@ -627,14 +788,11 @@ class MaxRequestRegistry {
     final id = ad.adViewId;
     final pending = _bannersByKey[_bannerKey(ad.adUnitId, ad.adFormat)];
     if (id != null && pending != null) {
-      pending._earlyCallbacks.putIfAbsent(
-        id,
-        () =>
-            () => pending.emitLoaded(ad),
-      );
+      pending.queueEarlyCallback(id, () => pending.emitLoaded(ad));
     }
   }
 
+  /// 分发横幅加载失败事件。
   void onBannerLoadFailed(String adUnitId, MaxError error) {
     void fail(MaxBannerHandle handle) {
       unregisterBanner(handle);
@@ -648,19 +806,15 @@ class MaxRequestRegistry {
     }
     final id = error.adViewId;
     if (id == null) return;
-    // Native may send the event before preload returns its view ID.
-    // Match it only once the pending request binds that exact ID.
+    // 原生层可能在 preload 返回 viewId 之前就抛回失败事件，按 viewId 延迟精确匹配。
     for (final pending in _bannersByKey.values) {
       if (pending.adUnitId == adUnitId) {
-        pending._earlyCallbacks.putIfAbsent(
-          id,
-          () =>
-              () => fail(pending),
-        );
+        pending.queueEarlyCallback(id, () => fail(pending));
       }
     }
   }
 
+  /// 解除横幅句柄注册。
   void unregisterBanner(MaxBannerHandle handle) {
     final adViewId = handle.adViewId;
     if (adViewId != null && identical(_bannersById[adViewId], handle)) {
@@ -670,9 +824,10 @@ class MaxRequestRegistry {
     if (identical(_bannersByKey[key], handle)) {
       _bannersByKey.remove(key);
     }
-    handle._earlyCallbacks.clear();
+    handle.clearEarlyCallbacks();
   }
 
+  /// 释放所有现存句柄并清空注册表。
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -690,11 +845,8 @@ class MaxRequestRegistry {
     _bannersByKey.clear();
   }
 
-  String _fullscreenKey(AdType type, String adUnitId) {
-    return '${type.name}:$adUnitId';
-  }
+  String _fullscreenKey(AdType type, String adUnitId) =>
+      '${type.name}:$adUnitId';
 
-  String _bannerKey(String adUnitId, String adFormat) {
-    return '$adUnitId:$adFormat';
-  }
+  String _bannerKey(String adUnitId, String adFormat) => '$adUnitId:$adFormat';
 }

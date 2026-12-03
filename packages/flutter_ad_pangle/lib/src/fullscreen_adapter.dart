@@ -1,7 +1,16 @@
-part of '../flutter_ad_pangle.dart';
+import 'dart:async';
 
-/// Fullscreen adapter for Pangle `open`, `interstitial`, and `rewarded` ads.
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
+
+import 'ad_callbacks.dart';
+import 'ad_metadata.dart';
+import 'configuration.dart';
+
+/// Pangle 全屏广告适配器（支持 `open`、`interstitial` 与 `rewarded`）。
 class PangleFullscreenAdapter implements FullscreenAdAdapter {
+  /// 创建 Pangle 全屏适配器。
   PangleFullscreenAdapter({
     required this.type,
     required PangleEventHub eventHub,
@@ -119,11 +128,11 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
                 return;
               }
 
-              final network = _trimmedString(payload?['network']);
+              final network = pangleTrimmedString(payload?['network']);
               final estimatedMicros = parsePangleRevenueMicros(
                 payload?['revenue'],
               );
-              final currency = _trimmedString(payload?['currency']);
+              final currency = pangleTrimmedString(payload?['currency']);
 
               final handle = PangleAdHandle(
                 adHandle: adHandle,
@@ -203,6 +212,7 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
     final handle = ad;
     try {
       final ready = await _eventHub.isReady(handle.adHandle);
+      // 跨异步等待后必须二次校验销毁状态，防止平台在 isReady 返回前已释放。
       if (_eventHub.isDisposed || handle.disposed) {
         return AdShowResult.failure(
           error: StateError('Invalid or disposed Pangle fullscreen handle'),
@@ -212,7 +222,7 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
       if (!ready) {
         const message = 'Pangle ad is not ready';
         handle.onCallback = onCallback;
-        handle._emitShowFailed(
+        handle.emitShowFailed(
           errorCode: null,
           errorMessage: message,
           eventNetwork: null,
@@ -234,7 +244,7 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
       final reason = error is PlatformException
           ? (error.message ?? error.code)
           : error.toString();
-      handle._emitShowFailed(
+      handle.emitShowFailed(
         errorCode: null,
         errorMessage: reason,
         eventNetwork: null,
@@ -245,7 +255,7 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
 
     final completer = Completer<AdShowResult>();
 
-    handle._attachShow(
+    handle.attachShow(
       onCallback: onCallback,
       onAdShowed: onAdShowed,
       onClosed: onClosed,
@@ -272,7 +282,7 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
       final started = await _eventHub.showAd(handle.adHandle, type);
       if (!started && !completer.isCompleted) {
         const message = 'Pangle showAd returned false';
-        handle._emitShowFailed(
+        handle.emitShowFailed(
           errorCode: null,
           errorMessage: message,
           eventNetwork: null,
@@ -284,7 +294,7 @@ class PangleFullscreenAdapter implements FullscreenAdAdapter {
         final reason = error is PlatformException
             ? (error.message ?? error.code)
             : error.toString();
-        handle._emitShowFailed(
+        handle.emitShowFailed(
           errorCode: null,
           errorMessage: reason,
           eventNetwork: null,

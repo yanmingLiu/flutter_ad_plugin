@@ -1,7 +1,15 @@
-part of '../flutter_ad_pangle.dart';
+import 'dart:async';
 
-/// Handle representing one loaded Pangle ad instance isolated by [adHandle].
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
+
+import 'ad_metadata.dart';
+import 'configuration.dart';
+
+/// 单条 Pangle 已加载广告的稳定句柄，通过 [adHandle] 彻底隔离多请求归属。
 class PangleAdHandle {
+  /// 创建 Pangle 广告句柄。
   PangleAdHandle({
     required this.adHandle,
     required this.type,
@@ -11,39 +19,68 @@ class PangleAdHandle {
     this.loadedCurrency,
   });
 
+  /// 原生与 Dart 共享的唯一句柄标识。
   final String adHandle;
+
+  /// 广告形式。
   final AdType type;
+
+  /// Pangle 广告位 ID。
   final String slotId;
+
+  /// 加载成功时获取到的填充网络名。
   final String? loadedNetwork;
+
+  /// 加载成功时获取到的预估收益（micros）。
   final double? estimatedRevenue;
+
+  /// 加载成功时获取到的货币代码。
   final String? loadedCurrency;
 
   String? _latestNetwork;
+
+  /// 核心引擎注入的原始回调转发器。
   void Function(AdRawCallback callback)? onCallback;
+
+  /// 展示开始回调。
   VoidCallback? onAdShowed;
+
+  /// 关闭回调。
   VoidCallback? onClosed;
+
   void Function()? _onDismissedComplete;
   void Function(int? code, String? message)? _onShowFailedComplete;
 
+  /// 是否已触发展示。
   bool showed = false;
+
+  /// 是否已关闭。
   bool dismissed = false;
+
+  /// 是否已上报过展示收益（单条句柄防重）。
   bool paid = false;
+
+  /// 是否已发放过激励奖励。
   bool rewarded = false;
+
+  /// 是否已发生展示失败。
   bool showFailed = false;
+
+  /// 是否已销毁。
   bool disposed = false;
+
   Timer? _retentionTimer;
 
-  /// Uses the current SDK callback network when present, then falls back to
-  /// the latest network already known for this ad handle.
   String? _effectiveNetwork(Object? eventNetwork) {
-    final trimmed = _trimmedString(eventNetwork);
+    final trimmed = pangleTrimmedString(eventNetwork);
     if (trimmed != null) {
       _latestNetwork = trimmed;
     }
     return _latestNetwork ?? loadedNetwork;
   }
 
-  void _attachShow({
+  /// 绑定本次展示过程的回调完成处理器（包内使用）。
+  void attachShow({
     required void Function(AdRawCallback callback)? onCallback,
     required VoidCallback? onAdShowed,
     required VoidCallback? onClosed,
@@ -76,7 +113,7 @@ class PangleAdHandle {
   }) {
     if (disposed || showFailed || paid) return;
     final valueMicros = parsePangleRevenueMicros(rawRevenue);
-    final currency = _trimmedString(rawCurrency);
+    final currency = pangleTrimmedString(rawCurrency);
     if (valueMicros == null || valueMicros < 0 || currency == null) {
       return;
     }
@@ -99,8 +136,8 @@ class PangleAdHandle {
   }) {
     if (disposed || dismissed || showFailed || rewarded) return;
     rewarded = true;
-    final amount = _parseInt(rawAmount) ?? 0;
-    final label = _trimmedString(rawName);
+    final amount = pangleParseInt(rawAmount) ?? 0;
+    final label = pangleTrimmedString(rawName);
     onCallback?.call(
       AdRewardedCallback(this, amount, label, _effectiveNetwork(eventNetwork)),
     );
@@ -117,7 +154,8 @@ class PangleAdHandle {
     complete?.call();
   }
 
-  void _emitShowFailed({
+  /// 派发展示失败事件并触发失败完成回调（包内使用）。
+  void emitShowFailed({
     required int? errorCode,
     required String? errorMessage,
     required Object? eventNetwork,
@@ -150,9 +188,9 @@ class PangleAdHandle {
   }
 }
 
-/// Manages Pangle `MethodChannel`/`EventChannel` communication and routes
-/// events strictly by `adHandle`.
+/// 管理 Pangle `MethodChannel`/`EventChannel` 通信，严格按 `adHandle` 分发回调。
 class PangleEventHub {
+  /// 创建 Pangle 事件中心。
   PangleEventHub({
     required MethodChannel methodChannel,
     required EventChannel eventChannel,
@@ -164,23 +202,28 @@ class PangleEventHub {
 
   final MethodChannel _methodChannel;
   final EventChannel _eventChannel;
-  final Duration lateRevenueRetention;
-  final AppLogger _logger;
 
+  /// 关闭展示后保留句柄用于接收迟到收益事件的时间窗口。
+  final Duration lateRevenueRetention;
+
+  final AppLogger _logger;
   final Map<String, PangleAdHandle> _handles = {};
   StreamSubscription<dynamic>? _subscription;
   int _nextHandleSequence = 0;
   bool _disposed = false;
 
+  /// 事件中心是否已销毁。
   bool get isDisposed => _disposed;
 
-  /// Whether [adHandle] still has an active or retained routing context.
+  /// 检查指定 [adHandle] 是否仍处于活跃或迟到收益保留窗口中（仅供测试）。
   @visibleForTesting
   bool hasHandle(String adHandle) => _handles.containsKey(adHandle);
 
+  /// 生成下一个全局唯一句柄标识。
   String nextHandleId(AdType type) =>
       'pangle_${type.name}_${++_nextHandleSequence}';
 
+  /// 开始监听原生事件流（幂等）。
   void install() {
     if (_disposed || _subscription != null) return;
     _subscription = _eventChannel.receiveBroadcastStream().listen(
@@ -191,6 +234,7 @@ class PangleEventHub {
     );
   }
 
+  /// 调用原生 `loadAd` 加载广告。
   Future<Map<String, dynamic>?> invokeLoadAd({
     required String adHandle,
     required AdType type,
@@ -206,6 +250,7 @@ class PangleEventHub {
         });
   }
 
+  /// 查询原生句柄广告是否仍处于就绪状态。
   Future<bool> isReady(String adHandle) async {
     final ready = await _methodChannel.invokeMethod<bool>(
       'isReady',
@@ -214,6 +259,7 @@ class PangleEventHub {
     return ready == true;
   }
 
+  /// 调用原生展示指定句柄的广告。
   Future<bool> showAd(String adHandle, AdType type) async {
     final started = await _methodChannel.invokeMethod<bool>(
       'showAd',
@@ -222,11 +268,13 @@ class PangleEventHub {
     return started == true;
   }
 
+  /// 注册句柄以便接收后续生命周期事件。
   void register(PangleAdHandle handle) {
     if (_disposed || handle.disposed) return;
     _handles[handle.adHandle] = handle;
   }
 
+  /// 根据 ID 销毁并通知原生清理对应句柄。
   void disposeHandleById(String adHandle) {
     final handle = _handles.remove(adHandle);
     handle?._clearContext();
@@ -241,6 +289,7 @@ class PangleEventHub {
     }
   }
 
+  /// 销毁指定广告句柄。
   void disposeHandle(PangleAdHandle handle) {
     if (handle.disposed && !_handles.containsKey(handle.adHandle)) return;
     disposeHandleById(handle.adHandle);
@@ -262,8 +311,8 @@ class PangleEventHub {
 
   void _onEvent(dynamic rawEvent) {
     if (_disposed || rawEvent is! Map) return;
-    final adHandle = _trimmedString(rawEvent['adHandle']);
-    final eventName = _trimmedString(rawEvent['event']);
+    final adHandle = pangleTrimmedString(rawEvent['adHandle']);
+    final eventName = pangleTrimmedString(rawEvent['event']);
     if (adHandle == null || eventName == null) return;
 
     final handle = _handles[adHandle];
@@ -304,9 +353,9 @@ class PangleEventHub {
         }
         break;
       case 'showFailed':
-        handle._emitShowFailed(
-          errorCode: _parseInt(rawEvent['errorCode']),
-          errorMessage: _trimmedString(rawEvent['errorMessage']),
+        handle.emitShowFailed(
+          errorCode: pangleParseInt(rawEvent['errorCode']),
+          errorMessage: pangleTrimmedString(rawEvent['errorMessage']),
           eventNetwork: rawEvent['network'],
         );
         disposeHandle(handle);
@@ -316,6 +365,7 @@ class PangleEventHub {
     }
   }
 
+  /// 释放事件订阅与全部托管句柄，并通知原生侧全量销毁。
   void dispose() {
     if (_disposed) return;
     _disposed = true;

@@ -1,30 +1,29 @@
-/// CloudX (official `cloudx_flutter` SDK) platform implementation for
-/// `flutter_ad_core`.
-///
-/// Supports CloudX interstitial and rewarded ads only. The package wraps the
-/// process-global CloudX listeners into the core's per-placement load/cache
-/// lifecycle.
+/// CloudX（cloudx_flutter）聚合平台适配器库。
 library;
 
 import 'dart:async';
 
 import 'package:cloudx_flutter/cloudx.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_ad_core/models.dart';
-import 'package:flutter_ad_core/platform.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
+
+import 'src/ad_callbacks.dart';
+import 'src/configuration.dart';
+import 'src/fullscreen_adapter.dart';
+import 'src/gateway.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 
-part 'src/configuration.dart';
-part 'src/gateway.dart';
-part 'src/ad_callbacks.dart';
-part 'src/fullscreen_adapter.dart';
+export 'src/ad_callbacks.dart' show CloudXAdHandle;
+export 'src/configuration.dart'
+    show CloudXAdError, CloudXPrivacyConfig, parseCloudXRevenueMicros;
+export 'src/gateway.dart' show CloudXGateway;
 
-/// CloudX platform bundle.
+/// CloudX 平台装配单元（目前支持插屏与激励视频）。
 ///
-/// Native CloudX listeners are process-global, so only one live
-/// [CloudXPlatform] may exist per process.
+/// 原生监听为进程全局注册，同一进程仅允许存在一个活跃的 [CloudXPlatform]。
 class CloudXPlatform implements AdPlatform {
+  /// 创建 CloudX 平台实例；测试可通过 [gateway] 注入模拟网关。
   CloudXPlatform({
     required this.appKey,
     this.logEnabled = false,
@@ -59,8 +58,8 @@ class CloudXPlatform implements AdPlatform {
     }
 
     _active = this;
-    _gateway = gateway ?? const _NativeCloudXGateway();
-    _eventHub = _CloudXEventHub(
+    _gateway = gateway ?? const NativeCloudXGateway();
+    _eventHub = CloudXEventHub(
       gateway: _gateway,
       lateRevenueRetention: lateRevenueRetention,
       displayWatchdog: displayWatchdog,
@@ -70,15 +69,24 @@ class CloudXPlatform implements AdPlatform {
 
   static CloudXPlatform? _active;
 
+  /// CloudX App Key。
   final String appKey;
-  final bool logEnabled;
-  final CloudXPrivacyConfig? privacy;
-  final Duration lateRevenueRetention;
-  final Duration displayWatchdog;
-  final AppLogger _logger;
 
+  /// 是否开启原生调试日志。
+  final bool logEnabled;
+
+  /// 可选隐私合规设置。
+  final CloudXPrivacyConfig? privacy;
+
+  /// 关闭展示后保留句柄用于接收迟到收益的时间窗口。
+  final Duration lateRevenueRetention;
+
+  /// 展示启动看门狗超时时长。
+  final Duration displayWatchdog;
+
+  final AppLogger _logger;
   late final CloudXGateway _gateway;
-  late final _CloudXEventHub _eventHub;
+  late final CloudXEventHub _eventHub;
 
   AdInitializationStatus _initializationStatus = const AdInitializationStatus(
     state: AdInitializationState.notStarted,
@@ -87,10 +95,10 @@ class CloudXPlatform implements AdPlatform {
   Future<void>? _initializing;
   bool _disposed = false;
 
-  /// Latest SDK initialization status.
+  /// 最近一次 SDK 初始化状态快照。
   AdInitializationStatus get initializationStatus => _initializationStatus;
 
-  /// Native SDK version from the last successful [init].
+  /// 最近一次初始化成功后读取到的原生 SDK 版本号。
   String? get sdkVersion => _sdkVersion;
 
   @override
@@ -147,9 +155,9 @@ class CloudXPlatform implements AdPlatform {
       }
 
       try {
-        _sdkVersion = _normalizedString(await _gateway.getVersion());
+        _sdkVersion = cloudXNormalizedString(await _gateway.getVersion());
       } catch (_) {
-        // Version metadata is diagnostic only.
+        // 版本号仅用于诊断，读取失败不阻塞初始化流程。
       }
       _initializationStatus = const AdInitializationStatus(
         state: AdInitializationState.succeeded,
@@ -165,15 +173,10 @@ class CloudXPlatform implements AdPlatform {
     }
   }
 
-  /// Releases a show whose native presentation has already been dismissed.
-  ///
-  /// Call only after the host has confirmed that the CloudX view is gone
-  /// and the SDK did not deliver its hidden callback.
+  /// 在确认原生广告界面已关闭但未收到隐藏回调时，主动释放宿主展示会话。
   bool recoverDismissedShow() => _eventHub.recoverDismissedShow();
 
-  /// Opens the native CloudX Mediation Debugger.
-  ///
-  /// Returns `false` until initialization has completed.
+  /// 打开 CloudX 原生 Mediation Debugger 调试面板。
   Future<bool> showDebugger() async {
     if (_disposed) {
       throw StateError('CloudXPlatform has been disposed.');
@@ -183,12 +186,12 @@ class CloudXPlatform implements AdPlatform {
 
   @override
   List<FullscreenAdAdapter> get fullscreenAdapters => [
-    _CloudXFullscreenAdapter(
+    CloudXFullscreenAdapter(
       type: AdType.interstitial,
       eventHub: _eventHub,
       logger: _logger,
     ),
-    _CloudXFullscreenAdapter(
+    CloudXFullscreenAdapter(
       type: AdType.rewarded,
       eventHub: _eventHub,
       logger: _logger,

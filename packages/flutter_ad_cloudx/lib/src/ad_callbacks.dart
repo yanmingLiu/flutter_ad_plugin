@@ -1,7 +1,14 @@
-part of '../flutter_ad_cloudx.dart';
+import 'dart:async';
 
-/// A loaded CloudX fullscreen ad exposed to the core as an opaque object.
+import 'package:cloudx_flutter/cloudx.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
+
+import 'configuration.dart';
+import 'gateway.dart';
+
+/// 暴露给核心编排引擎持有的 CloudX 已加载全屏广告句柄。
 class CloudXAdHandle {
+  /// 创建 CloudX 广告句柄。
   CloudXAdHandle({
     required this.adHandle,
     required this.type,
@@ -11,28 +18,36 @@ class CloudXAdHandle {
   }) : _loadedNetwork = loadedNetwork,
        _estimatedRevenue = estimatedRevenue;
 
-  /// Internal handle id used only for routing and diagnostics.
+  /// 仅供事件路由与诊断日志使用的内部句柄 ID。
   final String adHandle;
 
+  /// 广告形式。
   final AdType type;
+
+  /// CloudX 广告单元 ID。
   final String adUnitId;
 
   String? _loadedNetwork;
   double? _estimatedRevenue;
 
-  /// Winning network reported when the ad loaded.
+  /// 加载完成时上报的填充三方网络名称。
   String? get loadedNetwork => _loadedNetwork;
 
-  /// Estimated revenue in micros reported when the ad loaded.
+  /// 加载完成时上报的预估收益（micros）。
   double? get estimatedRevenue => _estimatedRevenue;
 
   String? _latestNetwork;
 
-  /// Business placement passed to the CloudX show call.
+  /// 透传给 CloudX 展示接口的唯一追踪广告位标签。
   String? showPlacement;
 
+  /// 核心引擎注入的原始回调接收器。
   void Function(AdRawCallback callback)? onCallback;
+
+  /// 展示开始回调。
   void Function()? onAdShowed;
+
+  /// 关闭回调。
   void Function()? onClosed;
 
   void Function()? _onDismissedComplete;
@@ -41,22 +56,36 @@ class CloudXAdHandle {
   Timer? _displayWatchdog;
   Timer? _retentionTimer;
 
+  /// 是否已开始展示。
   bool showed = false;
+
+  /// 是否已关闭。
   bool dismissed = false;
+
+  /// 是否已发生展示失败。
   bool showFailed = false;
+
+  /// 是否已上报展示收益。
   bool paid = false;
+
+  /// 是否已发放激励奖励。
   bool rewarded = false;
+
+  /// 是否已销毁。
   bool disposed = false;
+
+  /// 原生广告单元是否已完成销毁清理。
   bool nativeDestroyed = false;
 
   String? _effectiveNetwork(Object? eventNetwork) {
-    final trimmed = _normalizedString(eventNetwork);
+    final trimmed = cloudXNormalizedString(eventNetwork);
     if (trimmed != null) {
       _latestNetwork = trimmed;
     }
     return _latestNetwork ?? _loadedNetwork;
   }
 
+  /// 绑定展示生命周期完成回调并启动展示超时看门狗。
   void attachShow({
     required void Function(AdRawCallback callback)? onCallback,
     required void Function()? onAdShowed,
@@ -75,6 +104,7 @@ class CloudXAdHandle {
     _displayWatchdog = Timer(watchdog, onWatchdog);
   }
 
+  /// 派发展示成功事件并取消展示启动看门狗。
   void emitShowed(CloudXAd ad) {
     if (disposed || dismissed || showFailed || showed) return;
     showed = true;
@@ -84,6 +114,7 @@ class CloudXAdHandle {
     onCallback?.call(AdShowedCallback(this, _effectiveNetwork(ad.networkName)));
   }
 
+  /// 派发点击事件。
   void emitClicked(CloudXAd ad) {
     if (disposed || dismissed || showFailed) return;
     onCallback?.call(
@@ -91,6 +122,7 @@ class CloudXAdHandle {
     );
   }
 
+  /// 派发收益事件。
   void emitPaid(CloudXAd ad) {
     if (disposed || showFailed || paid) return;
     final valueMicros = parseCloudXRevenueMicros(ad.revenue);
@@ -107,6 +139,7 @@ class CloudXAdHandle {
     );
   }
 
+  /// 派发激励奖励事件。
   void emitRewarded(CloudXAd ad, CloudXReward reward) {
     if (disposed || dismissed || showFailed || rewarded) return;
     rewarded = true;
@@ -114,12 +147,13 @@ class CloudXAdHandle {
       AdRewardedCallback(
         this,
         reward.amount,
-        _normalizedString(reward.label),
+        cloudXNormalizedString(reward.label),
         _effectiveNetwork(ad.networkName),
       ),
     );
   }
 
+  /// 派发广告关闭事件并结算 `show()` Future。
   void emitDismissed(CloudXAd? ad) {
     if (disposed || dismissed || showFailed) return;
     dismissed = true;
@@ -134,6 +168,7 @@ class CloudXAdHandle {
     complete?.call();
   }
 
+  /// 派发展示失败事件并结算 `show()` Future。
   void emitShowFailed({int? errorCode, String? errorMessage, CloudXAd? ad}) {
     if (disposed || showFailed || dismissed) return;
     showFailed = true;
@@ -153,7 +188,7 @@ class CloudXAdHandle {
     complete?.call(errorCode, errorMessage);
   }
 
-  /// Completes a pending show with a failure without emitting an event.
+  /// 不派发失败埋点事件，仅强制终止挂起的展示 Future。
   void abortShow(String reason) {
     _displayWatchdog?.cancel();
     _displayWatchdog = null;
@@ -163,18 +198,21 @@ class CloudXAdHandle {
     complete?.call(null, reason);
   }
 
+  /// 在 SDK 自动重载过期广告时同步更新句柄的网络与预估收益元数据。
   void updateFromReload(CloudXAd ad) {
     if (disposed) return;
-    _loadedNetwork = _normalizedString(ad.networkName) ?? _loadedNetwork;
+    _loadedNetwork = cloudXNormalizedString(ad.networkName) ?? _loadedNetwork;
     _estimatedRevenue =
         parseCloudXRevenueMicros(ad.revenue) ?? _estimatedRevenue;
   }
 
+  /// 启动关闭后的迟到收益保留定时器。
   void startRetention(Duration duration, void Function() onExpire) {
     _retentionTimer?.cancel();
     _retentionTimer = Timer(duration, onExpire);
   }
 
+  /// 清理计时器与回调引用并标记销毁。
   void disposeContext() {
     disposed = true;
     _displayWatchdog?.cancel();
@@ -189,8 +227,10 @@ class CloudXAdHandle {
   }
 }
 
-class _CloudXPendingLoad {
-  _CloudXPendingLoad({
+/// 在途加载请求上下文（包内使用）。
+class CloudXPendingLoad {
+  /// 创建在途加载请求上下文。
+  CloudXPendingLoad({
     required this.handleId,
     required this.type,
     required this.unitId,
@@ -207,18 +247,18 @@ class _CloudXPendingLoad {
   final void Function(Object error) onFailed;
 }
 
-/// Tracks the native resources and request state for one SDK ad unit.
 class _CloudXUnitState {
-  _CloudXPendingLoad? pending;
+  CloudXPendingLoad? pending;
   CloudXAdHandle? active;
   AdType? nativeType;
 
   bool get isOccupied => pending != null || active != null;
 }
 
-/// Routes CloudX's process-global callbacks by ad unit and owns handles.
-class _CloudXEventHub {
-  _CloudXEventHub({
+/// 托管 CloudX 全局监听并将事件按广告单元及追踪 `placement` 路由到对应句柄（包内使用）。
+class CloudXEventHub {
+  /// 创建 CloudX 事件中心。
+  CloudXEventHub({
     required CloudXGateway gateway,
     this.lateRevenueRetention = const Duration(seconds: 30),
     this.displayWatchdog = const Duration(seconds: 10),
@@ -262,7 +302,7 @@ class _CloudXEventHub {
   late final CloudXInterstitialListener interstitialListener;
   late final CloudXRewardedListener rewardedListener;
 
-  // CloudX load callbacks only identify the SDK unit.
+  // CloudX 加载回调仅识别 adUnitId，因此同一单元同一时刻只允许一个在途或未消费请求。
   final _units = <String, _CloudXUnitState>{};
   final _retainedByPlacement = <String, CloudXAdHandle>{};
 
@@ -270,6 +310,10 @@ class _CloudXEventHub {
   bool _installed = false;
   bool _disposed = false;
 
+  /// 是否已销毁。
+  bool get isDisposed => _disposed;
+
+  /// 注册 CloudX 全局监听（幂等）。
   void install() {
     if (_installed || _disposed) return;
     _installed = true;
@@ -278,19 +322,23 @@ class _CloudXEventHub {
     _logger.v('✅ [cloudx] global listeners installed');
   }
 
+  /// 生成递增的唯一句柄 ID。
   String nextHandleId(AdType type) =>
       'cloudx_${type.name}_${++_handleSequence}';
 
+  /// 判断指定单元当前是否空闲、可发起新加载。
   bool canStartLoad(String unitId) =>
       !_disposed && !(_units[unitId]?.isOccupied ?? false);
 
-  void registerPending(_CloudXPendingLoad pending) {
+  /// 登记在途加载请求。
+  void registerPending(CloudXPendingLoad pending) {
     if (_disposed) return;
     final state = _units.putIfAbsent(pending.unitId, _CloudXUnitState.new);
     state.nativeType = pending.type;
     state.pending = pending;
   }
 
+  /// 调用原生 SDK 发起加载。
   void loadSdk(AdType type, String unitId) {
     if (type == AdType.interstitial) {
       _gateway.loadInterstitial(adUnitId: unitId);
@@ -301,6 +349,7 @@ class _CloudXEventHub {
     }
   }
 
+  /// 调用原生 SDK 展示广告并携带追踪标识 [placement]。
   void showSdk(CloudXAdHandle handle, String placement) {
     if (handle.type == AdType.interstitial) {
       _gateway.showInterstitial(
@@ -312,11 +361,13 @@ class _CloudXEventHub {
     }
   }
 
+  /// 判断当前单元的活跃归属句柄是否为 [handle]。
   bool ownsActiveHandle(CloudXAdHandle handle) =>
       !_disposed &&
       !handle.disposed &&
       identical(_units[handle.adUnitId]?.active, handle);
 
+  /// 查询句柄对应的原生广告是否就绪（带 2s 超时保护）。
   Future<bool> isReady(CloudXAdHandle handle) async {
     if (!ownsActiveHandle(handle)) return false;
     try {
@@ -329,6 +380,7 @@ class _CloudXEventHub {
     }
   }
 
+  /// 终止并清理尚未返回的在途加载请求。
   void abortPending(String unitId, String handleId) {
     final state = _units[unitId];
     if (state == null || state.pending?.handleId != handleId) return;
@@ -336,6 +388,7 @@ class _CloudXEventHub {
     _destroyUnit(unitId, force: true);
   }
 
+  /// 释放句柄上下文并清理对应的原生单元实例。
   void releaseHandle(CloudXAdHandle handle) {
     if (handle.disposed) return;
     final placement = handle.showPlacement;
@@ -355,6 +408,7 @@ class _CloudXEventHub {
     }
   }
 
+  /// 在确认原生界面已关闭但未收到隐藏回调时，主动结算当前正在展示的句柄。
   bool recoverDismissedShow() {
     for (final handle
         in _units.values.map((state) => state.active).nonNulls.toList()) {
@@ -366,10 +420,8 @@ class _CloudXEventHub {
     return false;
   }
 
-  // --- CloudX listener callbacks ---
-
   void _onLoaded(AdType type, CloudXAd ad) {
-    final unitId = _normalizedString(ad.adUnitId);
+    final unitId = cloudXNormalizedString(ad.adUnitId);
     if (unitId == null) return;
     final state = _units[unitId];
     if (_disposed || state == null) return;
@@ -381,7 +433,7 @@ class _CloudXEventHub {
       adHandle: pending.handleId,
       type: type,
       adUnitId: unitId,
-      loadedNetwork: _normalizedString(ad.networkName),
+      loadedNetwork: cloudXNormalizedString(ad.networkName),
       estimatedRevenue: parseCloudXRevenueMicros(ad.revenue),
     )..onCallback = pending.onCallback;
 
@@ -410,7 +462,7 @@ class _CloudXEventHub {
   }
 
   void _onPaid(AdType type, CloudXAd ad) {
-    final placement = _normalizedString(ad.placement);
+    final placement = cloudXNormalizedString(ad.placement);
     if (placement != null) {
       final retained = _retainedByPlacement[placement];
       if (retained != null &&
@@ -438,8 +490,7 @@ class _CloudXEventHub {
   }
 
   void _finishDismissal(CloudXAdHandle handle, CloudXAd? ad) {
-    // CloudX docs: the shown ad still counts as showing, so destroy before the
-    // core's onClosed callback starts the next load.
+    // 根据 CloudX 文档，在通知业务触发下一轮加载之前先释放当前原生单元占用。
     if (!handle.nativeDestroyed) {
       handle.nativeDestroyed = true;
       _destroyUnit(handle.adUnitId, force: true);
@@ -461,6 +512,7 @@ class _CloudXEventHub {
     failShow(handle, errorCode: error.code, message: error.message, ad: ad);
   }
 
+  /// 触发句柄展示失败并释放其所有资源。
   void failShow(
     CloudXAdHandle handle, {
     int? errorCode,
@@ -486,8 +538,6 @@ class _CloudXEventHub {
     );
   }
 
-  // --- Handle bookkeeping ---
-
   bool _hasUnpaidRetainedForUnit(AdType type, String adUnitId) {
     return _retainedByPlacement.values.any(
       (handle) =>
@@ -506,7 +556,7 @@ class _CloudXEventHub {
     final state = _units[ad.adUnitId];
     final handle = state?.active;
     if (handle == null || handle.disposed || handle.type != type) return null;
-    final eventPlacement = _normalizedString(ad.placement);
+    final eventPlacement = cloudXNormalizedString(ad.placement);
     final expected = handle.showPlacement;
     if (expected == null) return null;
     if (eventPlacement == expected) return handle;
@@ -537,6 +587,7 @@ class _CloudXEventHub {
     }
   }
 
+  /// 解绑监听并终止所有待加载请求与展示中句柄。
   void dispose() {
     if (_disposed) return;
     _disposed = true;

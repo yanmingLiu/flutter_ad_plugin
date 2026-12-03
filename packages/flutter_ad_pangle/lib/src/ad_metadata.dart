@@ -1,9 +1,6 @@
-part of '../flutter_ad_pangle.dart';
-
-/// Parses a raw native `revenue` (`num` or `String`) into micros (`raw * 1e6`).
+/// 解析 Pangle 原生上报的收益字段（单位元）并统一换算为 micros（`raw * 1e6`）。
 ///
-/// Rejects `null`, empty strings, negative numbers, `NaN`, and `Infinity`.
-/// Valid `0` returns `0.0`. Conversion happens only once here in Dart.
+/// 拒绝 `null`、空字符串、负数、`NaN` 和 `Infinity`；合法的 `0` 返回 `0.0`。
 double? parsePangleRevenueMicros(Object? raw) {
   final double? parsed;
   if (raw == null) {
@@ -27,13 +24,8 @@ double? parsePangleRevenueMicros(Object? raw) {
   return parsed * 1000000.0;
 }
 
-String? _trimmedString(Object? value) {
-  if (value is! String) return null;
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}
-
-int? _parseInt(Object? value) {
+/// 将动态字段解析为整型（包内辅助方法）。
+int? pangleParseInt(Object? value) {
   if (value is num) return value.toInt();
   if (value is String) return int.tryParse(value.trim());
   return null;

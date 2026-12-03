@@ -1,9 +1,16 @@
-part of '../flutter_ad_max.dart';
+import 'dart:async';
 
-/// Inline adapter for MAX banner and MREC preloading.
+import 'package:applovin_max/applovin_max.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_ad_core/flutter_ad_core.dart';
+
+import 'ad_callbacks.dart';
+
+/// MAX 横幅与 MREC 广告适配器。
 class MaxBannerAdapter
     with CommonLoaderMixin<MaxBannerHandle>
     implements InlineAdAdapter {
+  /// 创建 MAX 横幅适配器。
   MaxBannerAdapter({
     required MaxEventHub eventHub,
     AppLogger? logger,
@@ -153,13 +160,13 @@ class MaxBannerAdapter
   }
 }
 
-/// Fullscreen adapter for MAX interstitial, rewarded, and app-open ads.
+/// MAX 全屏广告适配器（开屏、插屏、激励视频）。
 ///
-/// MAX reports fullscreen events through process-global listeners. This adapter
-/// keeps the SDK identifier mapping and show lifecycle inside the MAX package.
+/// 使用 [FullscreenShowSession] 收口启动超时、排空保护、恢复解锁与销毁结算逻辑。
 class MaxFullscreenAdapter
     with CommonLoaderMixin<MaxFullscreenHandle>
     implements FullscreenAdAdapter {
+  /// 创建 MAX 全屏广告适配器。
   MaxFullscreenAdapter({
     required this.type,
     required MaxEventHub eventHub,
@@ -237,9 +244,7 @@ class MaxFullscreenAdapter
         }
       },
       startLoad: (onLoaded, onFailed) async {
-        handle.onLoaded = (ad) {
-          onLoaded(handle);
-        };
+        handle.onLoaded = (ad) => onLoaded(handle);
         handle.onLoadFailed = (error) {
           _eventHub.registry.unregisterFullscreen(handle);
           onFailed(error);
@@ -253,8 +258,7 @@ class MaxFullscreenAdapter
 
     return result.then((value) {
       if (value.error is TimeoutException) {
-        // A fullscreen SDK callback carries only the unit ID. Keep its owner
-        // until it terminates so it cannot complete a different request.
+        // 全屏回调仅携带 adUnitId；超时后继续保留归属，直到原生彻底终止本次请求。
         timeSinceTimeout = Stopwatch()..start();
       } else if (!value.isSuccess &&
           !(loadStarted && value.error == 'cancelled')) {
@@ -278,8 +282,8 @@ class MaxFullscreenAdapter
   }) async {
     if (ad is! MaxFullscreenHandle ||
         ad.disposed ||
-        ad._onShowDisposed != null ||
-        ad._awaitingShowTermination) {
+        ad.onShowDisposed != null ||
+        ad.awaitingShowTermination) {
       return AdShowResult.failure(
         error: StateError('Invalid MAX fullscreen handle'),
         errorReason: 'invalid_max_fullscreen_handle',
@@ -295,147 +299,101 @@ class MaxFullscreenAdapter
         errorReason: 'max_fullscreen_unit_busy',
       );
     }
-    final completer = Completer<AdShowResult>();
-    var completed = false;
-    var recoveredDismissal = false;
-    Timer? showStartTimer;
 
-    void cancelShowStartTimer() {
-      showStartTimer?.cancel();
-      showStartTimer = null;
-    }
-
-    void cleanup() {
-      cancelShowStartTimer();
-      _eventHub.registry.unregisterFullscreen(handle);
-      handle.dispose();
-    }
-
-    void completeFailure(
-      Object error, {
-      String? errorReason,
-      AdShowFailedCallback? callback,
-      bool awaitNativeTermination = false,
-    }) {
-      if (completed) return;
-      completed = true;
-      if (awaitNativeTermination) {
-        cancelShowStartTimer();
-        handle._awaitingShowTermination = true;
-        handle._onShowDisposed = null;
-        handle._recoverDismissedShow = null;
+    late final FullscreenShowSession session;
+    session = FullscreenShowSession(
+      disposedReason: 'max_show_disposed',
+      onAdShowed: onAdShowed,
+      onClosed: onClosed,
+      onRelease: () {
+        session.cancelWatchdog();
+        _eventHub.registry.unregisterFullscreen(handle);
+        handle.dispose();
+      },
+      onEnterDrain: () {
+        // 解除展示期间监听并保留单元归属，防止迟到的原生终止信号错误路由到后续展示。
+        handle.awaitingShowTermination = true;
+        handle.onShowDisposed = null;
+        handle.recoverDismissedShow = null;
         handle.onDisplayed = null;
         handle.onRewarded = null;
         handle.onCallback = null;
-      } else {
-        cleanup();
-      }
-      completer.complete(
-        AdShowResult.failure(
-          error: error,
-          errorReason: errorReason ?? error.toString(),
-        ),
-      );
-      if (callback != null) onCallback?.call(callback);
-    }
+      },
+    );
 
-    handle._onShowDisposed = () {
-      cancelShowStartTimer();
-      if (completed) return;
-      completed = true;
-      completer.complete(
-        AdShowResult.failure(errorReason: 'max_show_disposed'),
-      );
-    };
+    handle.onShowDisposed = session.handleDisposed;
 
     try {
       final ready = await Future.any<bool?>([
         _isSdkAdReady(handle.adUnitId),
-        completer.future.then((_) => null),
+        session.future.then((_) => null),
       ]).timeout(_showTimeout);
-      if (handle.disposed) return await completer.future;
+      if (handle.disposed) return await session.future;
       if (ready != true) {
         const message = 'MAX fullscreen ad is not ready';
-        completeFailure(
+        session.completeFailed(
           StateError(message),
           errorReason: 'ad_not_ready',
-          callback: AdShowFailedCallback(
-            handle,
-            null,
-            message,
-            handle.lastAd?.networkName,
+          onFailedCallback: () => onCallback?.call(
+            AdShowFailedCallback(
+              handle,
+              null,
+              message,
+              handle.lastAd?.networkName,
+            ),
           ),
         );
-        return await completer.future;
+        return await session.future;
       }
     } catch (error) {
-      completeFailure(
+      session.completeFailed(
         error,
-        callback: AdShowFailedCallback(
-          handle,
-          null,
-          error.toString(),
-          handle.lastAd?.networkName,
+        onFailedCallback: () => onCallback?.call(
+          AdShowFailedCallback(
+            handle,
+            null,
+            error.toString(),
+            handle.lastAd?.networkName,
+          ),
         ),
       );
-      return await completer.future;
-    }
-
-    void finishShow(MaxAd ad, {required bool nativeClosed}) {
-      if (completed) {
-        if (nativeClosed) {
-          final recovered = recoveredDismissal;
-          cleanup();
-          if (recovered) onClosed?.call();
-        }
-        return;
-      }
-      completed = true;
-      if (nativeClosed) {
-        cleanup();
-      } else {
-        // Release the host session but retain the unit to drain a late hidden
-        // event without routing it to a subsequent show.
-        recoveredDismissal = true;
-        handle._awaitingShowTermination = true;
-        handle._onShowDisposed = null;
-        handle._recoverDismissedShow = null;
-        handle.onDisplayed = null;
-        handle.onRewarded = null;
-        handle.onCallback = null;
-      }
-      completer.complete(AdShowResult.success());
-      onCallback?.call(AdClosedCallback(handle, ad.networkName));
-      if (nativeClosed) onClosed?.call();
+      return await session.future;
     }
 
     handle.onCallback = onCallback;
     handle.onDisplayed = (maxAd) {
-      cancelShowStartTimer();
-      handle._recoverDismissedShow = () =>
-          finishShow(maxAd, nativeClosed: false);
-      onAdShowed?.call();
-      onCallback?.call(AdShowedCallback(handle, maxAd.networkName));
+      session.markDisplayed(
+        onAfterDisplayed: () {
+          handle.recoverDismissedShow = () {
+            session.recoverDismissed(
+              onRecoveredCloseCallback: () =>
+                  onCallback?.call(AdClosedCallback(handle, maxAd.networkName)),
+            );
+          };
+          onCallback?.call(AdShowedCallback(handle, maxAd.networkName));
+        },
+      );
     };
     handle.onDisplayFailed = (maxAd, error) {
-      if (completed) {
-        final recovered = recoveredDismissal;
-        cleanup();
-        if (recovered) onClosed?.call();
-        return;
-      }
-      completeFailure(
+      session.completeFailed(
         error,
         errorReason: error.message,
-        callback: AdShowFailedCallback(
-          handle,
-          error.code.value,
-          error.message,
-          maxAd.networkName,
+        onFailedCallback: () => onCallback?.call(
+          AdShowFailedCallback(
+            handle,
+            error.code.value,
+            error.message,
+            maxAd.networkName,
+          ),
         ),
       );
     };
-    handle.onHidden = (maxAd) => finishShow(maxAd, nativeClosed: true);
+    handle.onHidden = (maxAd) {
+      session.completeClosed(
+        onCloseCallback: () =>
+            onCallback?.call(AdClosedCallback(handle, maxAd.networkName)),
+      );
+    };
     handle.onRewarded = (reward) {
       onCallback?.call(
         AdRewardedCallback(
@@ -447,36 +405,39 @@ class MaxFullscreenAdapter
       );
     };
 
-    showStartTimer = Timer(_showTimeout, () {
-      const message = 'MAX fullscreen show timeout';
-      completeFailure(
-        TimeoutException(message),
-        errorReason: 'show_timeout',
-        awaitNativeTermination: true,
-        callback: AdShowFailedCallback(
-          handle,
-          null,
-          message,
-          handle.lastAd?.networkName,
-        ),
-      );
-    });
+    const timeoutMessage = 'MAX fullscreen show timeout';
+    session.startWatchdog(
+      timeout: _showTimeout,
+      timeoutMessage: timeoutMessage,
+      onTimeoutCallback: (error, reason) {
+        onCallback?.call(
+          AdShowFailedCallback(
+            handle,
+            null,
+            timeoutMessage,
+            handle.lastAd?.networkName,
+          ),
+        );
+      },
+    );
 
     try {
       _showSdkAd(handle);
     } catch (error) {
-      completeFailure(
+      session.completeFailed(
         error,
-        callback: AdShowFailedCallback(handle, null, error.toString(), null),
+        onFailedCallback: () => onCallback?.call(
+          AdShowFailedCallback(handle, null, error.toString(), null),
+        ),
       );
     }
 
-    return completer.future;
+    return session.future;
   }
 
   @override
   void dispose(Object ad) {
-    if (ad is! MaxFullscreenHandle || ad._awaitingShowTermination) return;
+    if (ad is! MaxFullscreenHandle || ad.awaitingShowTermination) return;
     _eventHub.registry.unregisterFullscreen(ad);
     ad.dispose();
   }
@@ -533,12 +494,9 @@ class MaxFullscreenAdapter
   }
 }
 
-/// Inline adapter for MAX native ads.
-///
-/// MAX has no headless native load API. The SDK starts loading only after a
-/// [MaxNativeAdView] is attached, so this adapter returns a controller-backed
-/// handle immediately and reports the real load state from the widget listener.
+/// MAX 原生信息流适配器。
 class MaxNativeAdapter implements InlineAdAdapter {
+  /// 创建 MAX 原生适配器。
   MaxNativeAdapter({AppLogger? logger}) : _logger = logger ?? log;
 
   final AppLogger _logger;
