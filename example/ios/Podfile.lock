@@ -7,8 +7,6 @@ PODS:
     - Ads-Global-M/TikTokBusinessSDK
   - Ads-Global-M/Mediation (8.5.6.2):
     - Ads-Global-M/PangleSDK
-  - Ads-Global-M/MTestSuite (8.5.6.2):
-    - Ads-Global-M/Mediation
   - Ads-Global-M/PangleSDK (8.5.6.2)
   - Ads-Global-M/TikTokBusinessSDK (8.5.6.2)
   - applovin_max (4.6.4):
@@ -103,11 +101,9 @@ PODS:
   - Flutter (1.0.0)
   - flutter_ad_pangle (0.3.1):
     - Ads-Global-M (= 8.5.6.2)
-    - Ads-Global-M/MTestSuite (= 8.5.6.2)
     - Flutter
   - flutter_ad_topon (0.3.1):
     - Flutter
-    - TPNDebugUISDK (= 1.0.8)
     - TPNiOS (= 6.5.82)
   - flutter_fgbg (0.0.1):
     - Flutter
@@ -266,8 +262,6 @@ PODS:
     - VungleAds (= 7.7.8)
   - secmtp_sdk (1.0.18):
     - Flutter
-  - TPNDebugUISDK (1.0.8):
-    - TPNiOS (>= 6.5.60)
   - TPNiOS (6.5.82):
     - TPNiOS/TPNSDK (= 6.5.82)
   - TPNiOS/TPNSDK (6.5.82)
@@ -440,7 +434,6 @@ SPEC REPOS:
     - PAGMMolocoAdapter
     - PAGMUnityAdapter
     - PAGMVungleAdapter
-    - TPNDebugUISDK
     - TPNiOS
     - TPNMediationAdmobAdapter
     - TPNMediationBidMachineAdapter
@@ -514,8 +507,8 @@ SPEC CHECKSUMS:
   CloudXVungleAdapter: b50417b5dbbcda87d295d062c97c52e2712f9a2c
   FBAudienceNetwork: b05c65487114aa3bf3a68e865c60937a9fb03b69
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_ad_pangle: b4f9f813abb2b098c9f6a4eb56bb3f6274a88a09
-  flutter_ad_topon: 4182ed2644da11602612a6da9b64acb12c6a3fb1
+  flutter_ad_pangle: aeb71bc8f6968b9ca1ee7394ef4989e6f75d13db
+  flutter_ad_topon: d5cfea9e6c04f5c147511a4a416e6e9f04b345a7
   flutter_fgbg: 65d9c114e19ee02d6ac57321e83d44ca54fded8f
   Fyber_Marketplace_SDK: 94fcbc9e2e19c74f94f7178750353661e4f556f8
   Google-Mobile-Ads-SDK: 09d0868abe43b9f851b7b340a245679f0eafc96c
@@ -548,7 +541,6 @@ SPEC CHECKSUMS:
   PAGMUnityAdapter: 920073668c63ad14dcc08c3e21daaf933cebe3ea
   PAGMVungleAdapter: 353ced94b588c62ef23ab3bdf820d9e34672bd35
   secmtp_sdk: c5ba972a82dd96e8715169f3db13bd5e09498dd7
-  TPNDebugUISDK: 83b324d7a19c84c843e04c0d44d8a8f745bad941
   TPNiOS: a6875f8102e7fd618911659877cc5133f28571ad
   TPNMediationAdmobAdapter: 30b2e470ea418bd1382a39a84ad6dd77156d689a
   TPNMediationApplovinAdapter: 8a6f69c9ede393ddda70ea53655dbaf77512bbee

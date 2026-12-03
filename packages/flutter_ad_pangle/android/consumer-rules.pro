@@ -13,4 +13,4 @@
 -keep class com.bytedance.sdk.openadsdk.mediation.adr.collect.** { *; }
 -dontwarn com.amazon.**
 
--keep class com.example.flutter_ad_pangle.** { *; }
+-keep class io.github.yanmingliu.flutter_ad_pangle.** { *; }

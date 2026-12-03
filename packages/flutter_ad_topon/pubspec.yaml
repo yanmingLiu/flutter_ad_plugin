@@ -24,7 +24,7 @@ flutter:
   plugin:
     platforms:
       android:
-        package: com.example.flutter_ad_topon
+        package: io.github.yanmingliu.flutter_ad_topon
         pluginClass: FlutterAdTopOnPlugin
       ios:
         pluginClass: FlutterAdTopOnPlugin

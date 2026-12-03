@@ -1,33 +1,61 @@
-plugins {
-    id 'com.android.library'
+group = "io.github.yanmingliu.flutter_ad_topon"
+version = "1.0-SNAPSHOT"
+
+buildscript {
+    ext.kotlin_version = "2.2.20"
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.11.1")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
+    }
 }
+
+apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
 
 rootProject.allprojects {
     repositories {
         maven {
-            url 'https://jfrog.anythinktech.com/artifactory/overseas_sdk'
-            content { includeModule 'com.anythink.sdk', 'core-tpn' }
+            url = uri("https://jfrog.anythinktech.com/artifactory/overseas_sdk")
+            content { includeModule("com.anythink.sdk", "core-tpn") }
         }
         maven {
-            url 'https://jfrog.anythinktech.com/artifactory/debugger'
+            url = uri("https://jfrog.anythinktech.com/artifactory/debugger")
             content {
-                includeModule 'com.anythink.sdk', 'debugger-ui-tpn'
-                includeModule 'com.verbto.tools', 'util'
+                includeModule("com.anythink.sdk", "debugger-ui-tpn")
+                includeModule("com.verbto.tools", "util")
             }
         }
     }
 }
 
 android {
-    namespace 'com.example.flutter_ad_topon'
-    compileSdk 36
+    namespace = "io.github.yanmingliu.flutter_ad_topon"
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17.toString()
+    }
+
+    sourceSets {
+        main.java.srcDirs += "src/main/kotlin"
+    }
 
     defaultConfig {
-        minSdk 21
+        minSdk = 21
     }
 }
 
 dependencies {
-    implementation 'com.anythink.sdk:core-tpn:6.6.41'
-    debugImplementation 'com.anythink.sdk:debugger-ui-tpn:1.1.6'
+    implementation("com.anythink.sdk:core-tpn:6.6.41")
+    debugImplementation("com.anythink.sdk:debugger-ui-tpn:1.1.6")
 }

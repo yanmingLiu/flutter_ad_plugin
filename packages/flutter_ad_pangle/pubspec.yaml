@@ -23,7 +23,7 @@ flutter:
   plugin:
     platforms:
       android:
-        package: com.example.flutter_ad_pangle
+        package: io.github.yanmingliu.flutter_ad_pangle
         pluginClass: FlutterAdPanglePlugin
       ios:
         pluginClass: FlutterAdPanglePlugin

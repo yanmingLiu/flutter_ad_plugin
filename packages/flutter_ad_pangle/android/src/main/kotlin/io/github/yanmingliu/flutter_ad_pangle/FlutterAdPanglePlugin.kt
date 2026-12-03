@@ -1,4 +1,4 @@
-package com.example.flutter_ad_pangle
+package io.github.yanmingliu.flutter_ad_pangle
 
 import android.app.Activity
 import android.content.Context
