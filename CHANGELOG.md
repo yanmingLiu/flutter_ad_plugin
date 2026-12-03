@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **工程与包规范（Dart Pub Workspace + `flutter_lints ^6.0.0`）**：新增根目录 `pubspec.yaml` 启用 Pub Workspace，统一全仓 Dart/Flutter 依赖与单一 `pubspec.lock`；升级 7 个子工程 `flutter_lints` 至 `^6.0.0` 并启用 `unawaited_futures`、`directives_ordering`、`cancel_subscriptions`、`close_sinks`、`avoid_print` 等严格检查；清理 `flutter_ad_admob` 与 `flutter_ad_max` 残留无效 `ios/` 目录，并补齐 6 个子包独立的 `README.md`、`CHANGELOG.md`、`LICENSE`。
+- **Core 与平台模块架构重构（`lib/src/` + 统一 `FullscreenShowSession`）**：
+  - 将 `flutter_ad_core` 原巨石内部文件拆分并迁入 `lib/src/`（`models/`、`platform/`、`engine/`、`ad_plugin.dart`），移除旧顶层 `engine.dart`、`models.dart`、`platform.dart`、`ad_plugin.dart`；统一收敛导出面，外部业务和平台包不再直接引入内部引擎服务（`AdCacheService`、`AdLoaderService`、`AdPresenter`、`AdEventMapper`）。
+  - 抽取公共全屏展示状态机 [FullscreenShowSession](packages/flutter_ad_core/lib/src/platform/fullscreen_show_session.dart) 统一管理看门狗超时、前后台恢复解锁、原生终止排空与销毁结算，接入 `flutter_ad_max` 与 `flutter_ad_topon`；消除全仓 `part / part of`，将 `flutter_ad_admob` 拆分为 `lib/src/` 模块。
+  - 简化 `AdCacheService` 槽位/错误分离存储，删除冗余 `_AdPluginOptions`，全仓 Dart/原生源码注释统一规范中文化，`AppLogger` 默认关闭 ANSI 颜色码输出（可通过 `colorEnabled: true` 显式开启）。
+- **原生包名正式化与 TopOn 原生迁移**：
+  - 将 `flutter_ad_pangle` 与 `flutter_ad_topon` 的 Android 包名从 `com.example.*` 正式替换为 `io.github.yanmingliu.flutter_ad_pangle` 与 `io.github.yanmingliu.flutter_ad_topon`。
+  - 将 `flutter_ad_topon` 原生插件由 Java / Objective-C 统一迁移为 Android Kotlin + iOS Swift（保持 `TPNiOS 6.5.82`、`ENABLE_TOPON_DEBUG_UI=1` 及反射调用语义不变）。
+- **迁移提示**：若宿主此前通过 `package:flutter_ad_core/models.dart`、`platform.dart` 等旧路径导入核心层，请统一改为 `import 'package:flutter_ad_core/flutter_ad_core.dart';`。若 iOS 增量升级后遇 `FlutterAdTopOnPlugin` 模块重复定义错误，清理 `build/ios/*/flutter_ad_topon` 后重新运行 `pod install` 即可。
+
 ## 0.3.1 - 2026-12-02
 
 - 修复 TopOn Android 初始化等待日志设置回调的问题，恢复广告测试页和原生调试入口。

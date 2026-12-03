@@ -1,6 +1,7 @@
 # Flutter 广告插件 EventBus 架构重构方案
 
-> 历史设计文档。文中的根包路径和验证命令对应旧目录结构，当前接入与验证方式见 [README](README.md)。
+> [!NOTE]
+> 历史架构对比与演进参考文档。当前仓库已采用 **Dart Pub Workspace** 与官方 `lib/src/` 模块结构，核心实现已拆分为 `packages/flutter_ad_core/lib/src/` 下的 `models/`、`platform/`、`engine/`；当前接入与验证方式请以 [README](README.md) 为准。
 
 ## 一、原始架构问题分析
 

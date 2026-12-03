@@ -1,8 +1,10 @@
 # 🧪 广告插件测试 Demo
 
-在 Android 或 iOS 上运行 example。首页可以进入混合业务测试、单平台测试或原生调试工具。example 已按 5 个聚合平台配置全部已发布的第三方广告源适配器（详见下方 [全平台广告源接入矩阵（5 × 13）](#-全平台广告源接入矩阵5--13)）。
+在 Android 或 iOS 上运行 example。首页可以进入混合业务测试、单平台测试或原生调试工具。example 已按 5 个聚合平台配置全部已发布的第三方广告源适配器（详见下方 [全平台广告源接入矩阵（5 × 13）](#-全平台广告源接入矩阵5--13)）。其中原生插件 `flutter_ad_pangle` 与 `flutter_ad_topon` 均已统一使用 Android Kotlin（包名 `io.github.yanmingliu.*`）+ iOS Swift 实现。
 
 ```bash
+# 本仓库已启用 Dart Pub Workspace，建议先在仓库根目录统一解析全仓依赖：
+flutter pub get
 cd example
 flutter run
 ```

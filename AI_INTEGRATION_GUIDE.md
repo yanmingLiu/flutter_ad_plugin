@@ -54,6 +54,8 @@
 
 ### 2. 安全与架构红线
 - **严禁修改 `packages/*` 源码**：所有第三方聚合广告源依赖、冲突排除、SKAdNetwork 归因与 Native Factory 均在**宿主工程**完成，禁止向核心插件包硬编码第三方广告源 SDK。
+- **严格遵守公开入口导入规范**：全仓遵循 Flutter `lib/src/` 隐藏内部实现约定。宿主业务代码一律只导入平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）或 `package:flutter_ad_core/flutter_ad_core.dart`，**禁止导入已移除的 `flutter_ad_core/{models,platform,engine,ad_plugin}.dart` 或 `lib/src/` 内部文件**。
+- **原生插件底座约定**：`flutter_ad_pangle`（`io.github.yanmingliu.flutter_ad_pangle`）与 `flutter_ad_topon`（`io.github.yanmingliu.flutter_ad_topon`）均已统一为 Android Kotlin + iOS Swift 实现，混淆规则或原生引用不得再使用旧的 `com.example.flutter_ad_*` 命名空间。
 - **严禁保留未选平台的残留依赖**：按需集成时，`pubspec.yaml`、Android `build.gradle.kts`、iOS `Podfile` 与 `SKAdNetworkItems` 必须严格同步裁剪。
 - **iOS 只要使用 CocoaPods 管理任何广告源，必须禁用 SwiftPM**：`example/pubspec.yaml` 中声明 `enable-swift-package-manager: false`。
 
@@ -74,7 +76,7 @@
 
 ### 2. 按需 / 全量声明模板
 
-> 平台分包已自动间接依赖并导出 `flutter_ad_core`。若业务代码需直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`，请额外显式声明 `flutter_ad_core`，并将其 `git.ref` 设为 tag 对应的完整 commit SHA（可通过 `git ls-remote https://github.com/yanmingLiu/flutter_ad_plugin.git 'refs/tags/v0.3.1^{}'` 获取）。
+> 平台分包已自动间接依赖并导出 `flutter_ad_core`（统一遵循 `lib/src/` 规范与 `flutter_lints ^6.0.0`）。若业务代码需直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`，请额外显式声明 `flutter_ad_core`。另外，本仓库源码态本身采用 **Dart Pub Workspace**（根目录 `pubspec.yaml` + `resolution: workspace`），若在本地修改本仓库可直接于根目录执行 `flutter pub get` 与 `dart analyze packages example`。
 
 ```yaml
 dependencies:
@@ -553,7 +555,8 @@ Future<void> initAds(Map<String, dynamic> adConfigJson) async {
     onEvent: (event) {
       // 将 AdEvent 上报至业务埋点（Firebase / Adjust / AppsFlyer / 自研等）
       // 字段包含 eventType, requestedPlacement, placement, eventName,
-      // adType, source, adUnitId, revenue, currency, network, errorCode, errorReason
+      // adType, source, adUnitId, revenue, estimatedRevenue, currency,
+      // rewardAmount, rewardLabel, network, errorCode, errorReason, extras
     },
     onAdNotReady: (event) {
       // 无缓存且需要提示时的回调
@@ -580,12 +583,13 @@ JSON 中 `source`（或 `ad_source`）取值必须精确匹配：
 - TopOn 专属扩展字段（写在广告单元的 `options` 中）：使用 `sceneID` 传递场景 ID，SDK 额外参数放入 `extraMap`；Banner / Native 尺寸通过 `ATCommon.getAdSizeKey()` 等参数放在 `extraMap` 中。
 - AdMob Native 需在 iOS [AppDelegate.swift](example/ios/Runner/AppDelegate.swift) 与 Android [MainActivity.kt](example/android/app/src/main/kotlin/com/example/flutter_ad_plugin_example/MainActivity.kt) 注册 `homeListTile` 与 `fullScreenNative` Native Factory。
 
-### 4. 各平台调试器调用方式
+### 4. 各平台调试器调用与全屏恢复兜底
 - **AdMob**：`admob.openAdInspector(onError: (msg) {});`
-- **MAX**：`await max.showMediationDebugger();`
-- **TopOn**：`await topon.showDebugger();`（Android Debug 自动可用；iOS 需 `ENABLE_TOPON_DEBUG_UI=1`）
+- **MAX**：`await max.showMediationDebugger();`（若前后台切换后 SDK 未回传隐藏回调，可调用 `max.recoverDismissedShow(type: ..., adUnitId: ...)` 恢复宿主会话并排空原生句柄）
+- **TopOn**：`await topon.showDebugger();`（Android Debug 自动可用；iOS 需 `ENABLE_TOPON_DEBUG_UI=1`；异常遗留可调用 `topon.recoverDismissedShow(placementId)`）
 - **Pangle Mediation**：`final res = await pangle.showDebugger();`（iOS 需 `ENABLE_PANGLE_TEST_SUITE=1`）
-- **CloudX**：`final ok = await cloudx.showDebugger();`
+- **CloudX**：`final ok = await cloudx.showDebugger();`（异常遗留可调用 `cloudx.recoverDismissedShow()`）
+- **日志输出说明**：核心 [AppLogger](packages/flutter_ad_core/lib/src/platform/app_logger.dart) 默认输出纯文本（关闭 ANSI 颜色码），兼容 Xcode / Android Logcat 与线上日志收集。
 
 ---
 
@@ -637,6 +641,7 @@ JSON 中 `source`（或 `ad_source`）取值必须精确匹配：
 | iOS `pod install` 报错 `AppLovinSDK = 13.6.3` 与 `13.6.4` 冲突 | `applovin_max` 锁 `13.6.3`，而 TopOn 官方仅发了 `13.6.0` 和 `13.6.4` | 使用 `LocalPodspecs/TPNMediationApplovinAdapter.podspec` 放宽至 `>= 13.6.0` |
 | iOS `pod install` 报错 `Ads-Global` 与 `Ads-Global-M` 冲突 | 引入了官方 Pangle Adapter Pod | 改用本地 `Runner/Frameworks/` 静态库 + `LocalPodspecs/CloudXPangleAdapter.podspec` |
 | iOS 模拟器（iPhone 17 Pro / iOS 26+）报错 `No Xcode build settings have been found` | `BigoADS` xcconfig 残留 Xcode 12 排除 `arm64` 模拟器配置，导致 Flutter 写入 `EXCLUDED_ARCHS[sdk=iphonesimulator*]=i386 arm64` | 在 `Podfile` 的 `post_install` 与 `post_integrate` 清理 `BigoADS.*.xcconfig` 的 `EXCLUDED_ARCHS` 行 |
+| iOS 报错 `'FlutterAdTopOnPlugin' has different definitions in different modules` | 从旧 ObjC 版 `flutter_ad_topon` 升级至 Swift 版后，增量缓存 `build/ios/*/flutter_ad_topon` 仍留有旧 `FlutterAdTopOnPlugin.h` | 清理 `build/ios/*/flutter_ad_topon`（或执行 `flutter clean`）后重跑 `pod install` |
 | iOS 打开 Pangle 测试套件 / TopOn Debug UI 报缺少调试套件 | iOS 构建时未带环境变量安装 Pod 与启动 | 执行 `(cd ios && ENABLE_PANGLE_TEST_SUITE=1 ENABLE_TOPON_DEBUG_UI=1 pod install)` 并带同一环境变量运行 `flutter run --debug`；发版前无变量重跑 `pod install` |
 | Android TopOn Debug UI 提示 `Adx 未集成Adapter` | 缺少 TopOn Android 自家 ADX 必选依赖（iOS `TPNiOS` 已内置） | 引入 `com.anythink.sdk:adapter-tpn-sdm:6.5.80.1.0` + `com.smartdigimkttech.sdk:smartdigimkttech-sdk:6.5.80` |
 | 公开测试 ID 下 AdMob 仅显少数 `Failure` 或 Pangle 显 `0 Ad Networks` | 两家 Debug UI 均为纯服务端驱动，公开测试 ID 无对应聚合下发配置 | 属正常现象；改用开启聚合且已配源的真实 App ID 后即可正常显示 |

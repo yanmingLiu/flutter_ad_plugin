@@ -63,15 +63,18 @@ flowchart LR
 
 ## 📦 Step 1：安装 Flutter 分包
 
-本仓库采用**解耦子包架构**，宿主工程按需引入所需聚合平台（例如只用 AdMob + MAX 时，无需打包 TopOn、Pangle 或 CloudX 的原生 SDK）。
+本仓库采用**解耦子包 + Dart Pub Workspace** 架构（根目录 [pubspec.yaml](pubspec.yaml) 声明 Workspace，全仓统一 `flutter_lints: ^6.0.0` 及严格静态分析规则）。宿主工程按需引入所需聚合平台即可（例如只用 AdMob + MAX 时，无需打包 TopOn、Pangle 或 CloudX 的原生 SDK）。
+
+> [!NOTE]
+> **包边界与导出规范**：所有子包均遵循 Flutter 官方 `lib/` + `lib/src/` 目录约定，外部及测试代码请统一通过 `package:flutter_ad_core/flutter_ad_core.dart` 或对应平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）导入；旧的 `flutter_ad_core/{models,platform,engine,ad_plugin}.dart` 顶层内部路径已移除。
 
 | 分包 | 路径 | 说明 |
 | --- | --- | --- |
 | `flutter_ad_core` | `packages/flutter_ad_core` | 核心编排引擎（零广告 SDK 依赖） |
 | `flutter_ad_admob` | `packages/flutter_ad_admob` | AdMob 适配器（自动间接依赖并导出 `flutter_ad_core`） |
 | `flutter_ad_max` | `packages/flutter_ad_max` | AppLovin MAX 适配器（自动间接依赖并导出 `flutter_ad_core`） |
-| `flutter_ad_topon` | `packages/flutter_ad_topon` | TopOn 适配器（自动间接依赖并导出 `flutter_ad_core`） |
-| `flutter_ad_pangle` | `packages/flutter_ad_pangle` | Pangle 聚合适配器（自动间接依赖并导出 `flutter_ad_core`） |
+| `flutter_ad_topon` | `packages/flutter_ad_topon` | TopOn 适配器（Kotlin + Swift 原生调试桥接，自动间接依赖并导出 `flutter_ad_core`） |
+| `flutter_ad_pangle` | `packages/flutter_ad_pangle` | Pangle 聚合适配器（Kotlin + Swift 原生桥接，自动间接依赖并导出 `flutter_ad_core`） |
 | `flutter_ad_cloudx` | `packages/flutter_ad_cloudx` | CloudX 适配器（自动间接依赖并导出 `flutter_ad_core`） |
 
 ### 在 `pubspec.yaml` 中按需引入
@@ -878,6 +881,7 @@ flutter build ios --simulator --debug
 | iOS 提示 `AppLovinSDK = 13.6.3` 与 `13.6.4` 冲突 | `applovin_max` 与 TopOn AppLovin Adapter 冲突 | 使用 `LocalPodspecs/TPNMediationApplovinAdapter.podspec` |
 | iOS 提示 `Ads-Global` 与 `Ads-Global-M` 冲突 | 引入了官方 Pangle Adapter Pod | 改用本地 `Runner/Frameworks/` 静态库 + `LocalPodspecs/CloudXPangleAdapter.podspec` |
 | iOS 模拟器（iPhone 17 Pro / iOS 26+）报 `No Xcode build settings have been found` | `BigoADS` xcconfig 残留 Xcode 12 排除 `arm64` 设置 | 在 `Podfile` 的 `post_install` 与 `post_integrate` 中清理 `BigoADS.*.xcconfig` 的 `EXCLUDED_ARCHS` |
+| iOS 报 `'FlutterAdTopOnPlugin' has different definitions in different modules` | 升级 `flutter_ad_topon` 至 Swift 后，增量 `build/ios` 目录残留旧 ObjC `FlutterAdTopOnPlugin.h` | 清理 `build/ios/*/flutter_ad_topon`（或执行 `flutter clean`）后重跑 `pod install` |
 | iOS 打开 Pangle 测试套件 / TopOn Debug UI 提示缺少调试套件（`DEBUGGER_UNAVAILABLE`） | 安装或运行 iOS 时未开启对应环境变量 | 执行 `(cd example/ios && ENABLE_PANGLE_TEST_SUITE=1 ENABLE_TOPON_DEBUG_UI=1 pod install)` 并带同一环境变量运行 `flutter run --debug`（发版前不带变量重跑 `pod install`） |
 | 子包 `flutter analyze` 报大量 `google_mobile_ads` / `mockito` 错误 | 子包 `build/ios/SourcePackages` 缓存被扫描 | 删除 `packages/*/build/ios`，并在根 `analysis_options.yaml` 的 `exclude` 加入 `"**/build/**"` |
 
@@ -942,16 +946,19 @@ flowchart LR
 
 | 组件 | 职责 |
 | --- | --- |
-| `AdPlugin` | 对外入口、依赖装配和实例生命周期 |
-| `AdLoaderService` | 广告位解析、瀑布流、加载去重、超时和补载 |
-| `AdPresenter` | 库存选择、高价替换、单次/双轮展示和结果组装 |
-| `AdDisplayGuard` | 全屏互斥和 `ad_cd` 冷却 |
-| `AdCacheService` | 按 placement/cacheId 保存广告及事件归因 |
-| `AdAdapterRegistry` | 按 `source + type` 查找平台 Adapter |
-| `AdEventMapper` | 将 SDK 原始回调转换为统一 `AdEvent` |
-| `AdPlugin.nativeWidget()` / `bannerWidget()` | 由对应适配器构建广告 Widget |
+| `AdPlugin`（`lib/src/ad_plugin.dart`） | 对外唯一核心门面、依赖装配与实例生命周期 |
+| `AdLoaderService`（`lib/src/engine/`，内部收敛） | 广告位解析、瀑布流、加载去重、超时和补载 |
+| `AdPresenter`（`lib/src/engine/`，内部收敛） | 库存选择、高价替换、单次/双轮展示和结果组装 |
+| `AdDisplayGuard`（`lib/src/engine/`） | 全屏互斥和 `ad_cd` 冷却 |
+| `AdCacheService`（`lib/src/engine/`，内部收敛） | 按 `(placement, cacheId)` 分离存储可用槽位与最近失败原因及归因上下文 |
+| `AdAdapterRegistry` / `FullscreenShowSession`（`lib/src/platform/`） | 适配器查找，以及统一全屏展示超时看门狗、恢复解锁与原生终止排空保护（MAX / TopOn 共享） |
+| `AdEventMapper`（`lib/src/engine/`，内部收敛） | 将 SDK 原始回调转换为统一 `AdEvent` |
+| `AdPlugin.nativeWidget()` / `bannerWidget()` | 由对应平台适配器构建内嵌广告 Widget |
 
-> 当前架构刻意不使用全局 EventBus，由当前 `AdPlugin` 实例沿显式回调上报 `AdEvent`；如需对接宿主业务 EventBus，可在自己的 `AdEventReporter.report()` 中转发。
+> **工程布局与原生统一说明**：
+> - 当前架构刻意不使用全局 EventBus，由当前 `AdPlugin` 实例沿显式回调上报 `AdEvent`；如需对接宿主业务 EventBus，可在自己的 `AdEventReporter.report()` 中转发。
+> - 6 个子包均严格采用 `lib/` 唯一 barrel 导出 + `lib/src/` 标准模块 `import`（已移除 `part / part of`），并收口核心引擎服务为内部实现。
+> - `flutter_ad_pangle` 与 `flutter_ad_topon` 均已统一使用 **Android Kotlin + iOS Swift** 原生桥接，Android 包名为 `io.github.yanmingliu.flutter_ad_pangle` 与 `io.github.yanmingliu.flutter_ad_topon`。
 
 #### 加载和展示主路径
 
@@ -1010,10 +1017,10 @@ sequenceDiagram
 | `initializationStatus()` / `initializationStatuses` | `AdInitializationStatus?` / `Map` | 查询初始化状态快照 |
 | `dispose()` | `Future<void>` | 取消加载、释放全部缓存并禁用实例 |
 
-#### `AdEvent` 事件字段
+#### `AdEvent` 事件字段与日志行为
 
-`eventType` 包括 `loadRequested`、`loadSucceeded`、`loadFailed`、`show`、`showSuccess`、`showFail`、`clicked`、`income` 和 `close`，主要字段：
-`eventType`、`requestedPlacement`、`placement`、`eventName`、`adType`、`source`、`adUnitId`、`errorCode`、`errorReason`、`revenue`、`currency`、`network`。默认日志仅输出失败事件，设置 `verboseLogging: true` 可输出完整生命周期诊断。
+`eventType` 包括 `loadRequested`、`loadSucceeded`、`loadFailed`、`show`、`showSuccess`、`showFail`、`clicked`、`income`、`close` 与 `reward`，主要字段：
+`eventType`、`requestedPlacement`、`placement`、`eventName`、`adType`、`source`、`adUnitId`、`errorCode`、`errorReason`、`revenue`、`estimatedRevenue`、`currency`、`rewardAmount`、`rewardLabel`、`network`、`extras`。默认日志仅输出失败事件，设置 `verboseLogging: true` 可输出完整生命周期诊断；[AppLogger](packages/flutter_ad_core/lib/src/platform/app_logger.dart) 默认输出纯文本（不带 ANSI 转义颜色码），如需在终端着色可显式构造 `AppLogger(colorEnabled: true)`。
 
 #### AdMob 公开测试 ID
 
