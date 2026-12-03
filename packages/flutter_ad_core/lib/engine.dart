@@ -579,7 +579,7 @@ class AdLoaderService {
       return await future;
     } finally {
       if (identical(_fullscreenLoadingFutures[placement], future)) {
-        _fullscreenLoadingFutures.remove(placement);
+        unawaited(_fullscreenLoadingFutures.remove(placement));
       }
     }
   }
@@ -627,7 +627,7 @@ class AdLoaderService {
       return await future;
     } finally {
       if (identical(_nativeLoadingFutures[scope], future)) {
-        _nativeLoadingFutures.remove(scope);
+        unawaited(_nativeLoadingFutures.remove(scope));
       }
     }
   }
@@ -655,7 +655,7 @@ class AdLoaderService {
       return await future;
     } finally {
       if (identical(_bannerLoadingFutures[placement], future)) {
-        _bannerLoadingFutures.remove(placement);
+        unawaited(_bannerLoadingFutures.remove(placement));
       }
     }
   }

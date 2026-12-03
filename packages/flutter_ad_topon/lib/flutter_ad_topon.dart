@@ -7,10 +7,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:secmtp_sdk/at_index.dart';
-
 import 'package:flutter_ad_core/models.dart';
 import 'package:flutter_ad_core/platform.dart';
+import 'package:secmtp_sdk/at_index.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 

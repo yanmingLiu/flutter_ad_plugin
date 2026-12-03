@@ -2,6 +2,7 @@ name: flutter_ad_plugin_example
 description: "Example app for the modular Flutter ad packages"
 publish_to: "none"
 version: 1.0.0+1
+resolution: workspace
 
 environment:
   sdk: ^3.10.0

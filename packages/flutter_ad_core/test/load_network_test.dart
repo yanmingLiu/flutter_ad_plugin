@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_ad_core/models.dart';
 import 'package:flutter_ad_core/platform.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 class _Loader with CommonLoaderMixin<String> {}
 

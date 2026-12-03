@@ -7,10 +7,9 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-
 import 'package:flutter_ad_core/models.dart';
 import 'package:flutter_ad_core/platform.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 export 'package:flutter_ad_core/flutter_ad_core.dart';
 
@@ -259,7 +258,7 @@ abstract class _AdmobFullscreenAdapter<TAd extends AdWithoutView>
         );
       });
     } catch (e) {
-      fullscreenAd.dispose();
+      unawaited(fullscreenAd.dispose());
       if (!completer.isCompleted) {
         completer.complete(
           AdShowResult.failure(error: e, errorReason: e.toString()),

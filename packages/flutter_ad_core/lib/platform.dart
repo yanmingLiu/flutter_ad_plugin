@@ -13,9 +13,10 @@ abstract final class _LogColors {
 }
 
 class AppLogger {
-  AppLogger({this.verboseEnabled = true});
+  AppLogger({this.verboseEnabled = true, this.colorEnabled = false});
 
   final bool verboseEnabled;
+  final bool colorEnabled;
 
   void d(Object message) {
     debugPrint('[ad] $message');
@@ -33,7 +34,7 @@ class AppLogger {
         : type == AdEventType.loadSucceeded || type == AdEventType.showSuccess
         ? _LogColors.green
         : null;
-    debugPrint(color == null ? line : _colorize(line, color));
+    debugPrint(color == null || !colorEnabled ? line : _colorize(line, color));
   }
 
   void v(Object message) {
@@ -43,9 +44,15 @@ class AppLogger {
   }
 
   void e(Object message, {Object? error, StackTrace? stackTrace}) {
-    debugPrint(_colorize('[ad] $message', _LogColors.red));
+    debugPrint(
+      colorEnabled ? _colorize('[ad] $message', _LogColors.red) : '[ad] $message',
+    );
     if (error != null) {
-      debugPrint(_colorize('[ad] error=$error', _LogColors.red));
+      debugPrint(
+        colorEnabled
+            ? _colorize('[ad] error=$error', _LogColors.red)
+            : '[ad] error=$error',
+      );
     }
     if (stackTrace != null) {
       debugPrint(stackTrace.toString());

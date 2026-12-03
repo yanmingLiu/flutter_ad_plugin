@@ -1,0 +1,14 @@
+name: flutter_ad_plugin_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+workspace:
+  - packages/flutter_ad_core
+  - packages/flutter_ad_admob
+  - packages/flutter_ad_max
+  - packages/flutter_ad_topon
+  - packages/flutter_ad_pangle
+  - packages/flutter_ad_cloudx
+  - example

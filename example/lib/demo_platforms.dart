@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_ad_admob/flutter_ad_admob.dart' show AdmobPlatform;
@@ -27,7 +29,7 @@ class DemoPlatforms {
       } catch (_) {
         // Let putIfAbsent store the future before removing a synchronous failure.
         await Future<void>.value();
-        _initializations.remove(source);
+        unawaited(_initializations.remove(source));
         rethrow;
       }
     });
