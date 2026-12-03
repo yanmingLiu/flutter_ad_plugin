@@ -2,8 +2,8 @@
 
 ## 0.4.0
 
-- 拆分单文件实现为 `lib/src/` 标准模块结构并收口公开导出（仅公开 `AdmobPlatform` 与 `NativeAdView`），清理残留无效 `ios/` 目录，接入 Pub Workspace 与 `flutter_lints: ^6.0.0`。
-- 切换为标准 `package:flutter_ad_core/flutter_ad_core.dart` 导入，全包 DartDoc 注释统一中文化。
+- 拆分单文件实现为 `lib/src/` 标准模块结构并收口公开导出（公开 `AdmobPlatform`、`NativeAdView` 及 UMP 类），清理残留无效 `ios/` 目录，接入 Pub Workspace 与 `flutter_lints: ^6.0.0`。
+- 新增轻量 Google UMP 封装 `AdmobConsent`（含响应式 `privacyOptionsRequired`、`showPrivacyOptionsForm` 互斥保护与 `reset`），并在全包中文化 DartDoc 注释与切换标准 `package:flutter_ad_core/flutter_ad_core.dart` 导入。
 
 ## 0.3.1
 

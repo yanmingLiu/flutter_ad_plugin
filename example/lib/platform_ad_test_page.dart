@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_ad_admob/flutter_ad_admob.dart' show AdmobConsent;
 import 'package:flutter_ad_core/flutter_ad_core.dart';
 
 import 'demo_platforms.dart';
@@ -12,10 +13,12 @@ class PlatformAdTestPage extends StatefulWidget {
     super.key,
     required this.config,
     required this.platforms,
+    this.consent,
   });
 
   final PlatformTestConfig config;
   final DemoPlatforms platforms;
+  final AdmobConsent? consent;
 
   @override
   State<PlatformAdTestPage> createState() => _PlatformAdTestPageState();
@@ -36,7 +39,16 @@ class _PlatformAdTestPageState extends State<PlatformAdTestPage> {
   }
 
   Future<void> _initialize() async {
+    if (mounted && _initError != null) {
+      setState(() => _initError = null);
+    }
     try {
+      // UMP 同意同步与 AdMob SDK 初始化并发执行，不阻塞初始化、预加载与展示。
+      final consent = widget.consent;
+      if (widget.config.platform == AdTestPlatform.admob && consent != null) {
+        unawaited(consent.gatherConsent());
+      }
+
       final platform = await widget.platforms.initialize(
         widget.config.platform,
       );
@@ -139,9 +151,14 @@ class _PlatformAdTestPageState extends State<PlatformAdTestPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (_initError case final error?)
-            Text('SDK 初始化失败：$error')
-          else if (engine == null)
+          if (_initError case final error?) ...[
+            Text('SDK 初始化失败：$error'),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => unawaited(_initialize()),
+              child: const Text('重试初始化'),
+            ),
+          ] else if (engine == null)
             const Center(child: CircularProgressIndicator())
           else
             for (final format in testFormats(widget.config))

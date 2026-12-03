@@ -39,6 +39,7 @@
 当前宿主工程已接入旧版 `flutter_ad_plugin`（0.1.x–0.3.x），请严格参照仓库中的 `MIGRATION.md` 和 `AI_INTEGRATION_GUIDE.md` 将宿主升级到 v0.4.0：
 - 平台分包统一用 `ref: v0.4.0`（移除旧根包或已失效的旧导入路径）；默认省略 `flutter_ad_core` 改从平台包导入，若必须显式声明 `flutter_ad_core` 则通过 `git ls-remote --tags` 获取 `v0.4.0` 的完整 40 位 commit SHA 填入其 `git.ref`（不可填 tag 名）
 - 将 `flutter_ad_core/{ad_plugin,engine,models,platform}.dart` 及内部引擎/适配器调用迁移为平台包主入口与 `AdPlugin` / `*Platform`
+- 如已接入 AdMob 且面向欧盟分发，使用新版 `AdmobConsent` 补齐并发 UMP 流程，并在设置页按 `privacyOptionsRequired` 动态渲染隐私设置按钮
 - 检查 Android ProGuard / 配置中 `com.example.flutter_ad_{pangle,topon}` 是否已改为 `io.github.yanmingliu.*`
 完成后运行 `flutter pub get` 与 `flutter analyze` 验证零告警通过。
 ```
@@ -66,7 +67,7 @@
 - **严格遵守公开入口导入规范**：全仓遵循 Flutter `lib/src/` 隐藏内部实现约定，且 `0.4.0` 已移除旧顶层兼容文件与多余内部导出（旧工程升级见 [MIGRATION.md](MIGRATION.md)）。宿主业务代码一律只导入平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）或 `package:flutter_ad_core/flutter_ad_core.dart`，禁止导入任何 `lib/src/` 内部实现。
 - **原生插件底座约定**：`flutter_ad_pangle`（`io.github.yanmingliu.flutter_ad_pangle`）与 `flutter_ad_topon`（`io.github.yanmingliu.flutter_ad_topon`）均已统一为 Android Kotlin + iOS Swift 实现，混淆规则或原生引用不得再使用旧的 `com.example.flutter_ad_*` 命名空间。
 - **严禁保留未选平台的残留依赖**：按需集成时，`pubspec.yaml`、Android `build.gradle.kts`、iOS `Podfile` 与 `SKAdNetworkItems` 必须严格同步裁剪。
-- **iOS 只要使用 CocoaPods 管理任何广告源，必须禁用 SwiftPM**：`example/pubspec.yaml` 中声明 `enable-swift-package-manager: false`。
+- **iOS 只要使用 CocoaPods 管理任何广告源，必须禁用 SwiftPM**：宿主工程 `pubspec.yaml` 中声明 `enable-swift-package-manager: false`。
 
 ---
 
@@ -513,8 +514,12 @@ end
 
 > 上表提供的是**各网络主/核心 ID**，完整示例见 [Info.plist](example/ios/Runner/Info.plist#L58-L169)。上线前可结合各自聚合平台后台的官方最新 SKAdNetwork 列表做扩展并保持去重。
 
-### 3. CMP 与隐私参数透传
-- 插件**不硬编码任何 GDPR / CCPA / COPPA 同意状态**。
+### 3. CMP（Google UMP）与隐私参数透传
+- 插件**不硬编码任何 GDPR / CCPA / COPPA 同意状态**；仅接入 `flutter_ad_admob` 时才提供 Google UMP 封装 `AdmobConsent`，未接入 AdMob 的宿主不会引入 UMP 依赖。
+- **AdMob UMP 接入规范**：
+  1. **默认并发模式（全链路不阻塞）**：启动时让 `unawaited(admobConsent.gatherConsent())` 与 `adPlugin.init()` / `preload()` / `show()` **并发执行**，不管用户同意与否均正常初始化、加载与展示广告。
+  2. 设置页使用 `ValueListenableBuilder<bool>(valueListenable: admobConsent.privacyOptionsRequired, ...)`（或 `await admobConsent.isPrivacyOptionsRequired()`）仅在欧盟等 UMP 要求提供入口的地区渲染「隐私设置 / 查看协议」按钮，点击调用 `await admobConsent.showPrivacyOptionsForm()`（与同意表单共享互斥锁，不会重叠触发）；Debug 联调可传 `debugGeography: AdmobConsentDebugGeography.eea` 与 `testDeviceHashedIds`。
+  3. **可选严格 GDPR 门控**：如需按欧盟法规在获得同意后才初始化或展示，`AdmobConsent` 仍支持 `isShowingForm`、`canRequestAds()` 与 `gatherConsent(onCanRequestAds: ...)`。
 - **Pangle Mediation**：可在构造 `PanglePlatform` 时传入 `privacy: PanglePrivacyConfig(childDirected: ..., gdprConsent: ..., doNotSell: ..., paConsent: ...)`。
 - **CloudX**：可在构造 `CloudXPlatform` 时传入 `privacy: CloudXPrivacyConfig(hasUserConsent: ..., doNotSell: ...)`；同时会自动读取宿主 CMP 写入的 IAB TCF / GPP / US Privacy 字符串。
 
@@ -528,7 +533,10 @@ end
 ### 2. 初始化与调试入口代码模板
 
 ```dart
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_ad_admob/flutter_ad_admob.dart';
 import 'package:flutter_ad_max/flutter_ad_max.dart';
 import 'package:flutter_ad_topon/flutter_ad_topon.dart';
@@ -536,6 +544,35 @@ import 'package:flutter_ad_pangle/flutter_ad_pangle.dart';
 import 'package:flutter_ad_cloudx/flutter_ad_cloudx.dart';
 
 late final AdPlugin adPlugin;
+final admobConsent = AdmobConsent();
+
+// UMP 与 SDK 初始化、预加载、展示并发执行（全链路不阻塞）；欧盟等受管制地区再渲染“隐私设置”按钮：
+Future<void> launchAds(
+  BuildContext context,
+  Map<String, dynamic> adConfigJson,
+) async {
+  unawaited(admobConsent.gatherConsent());
+  await initAds(adConfigJson);
+  await adPlugin.preload('open', eventName: 'cold_start');
+
+  if (context.mounted) {
+    await adPlugin.show('open', context: context, eventName: 'open_cold');
+  }
+}
+
+/// 在设置页中：仅欧盟等 UMP 要求展示的地区才渲染“查看隐私协议”按钮。
+Widget buildPrivacySettingsButton() {
+  return ValueListenableBuilder<bool>(
+    valueListenable: admobConsent.privacyOptionsRequired,
+    builder: (context, required, _) {
+      if (!required) return const SizedBox.shrink();
+      return TextButton(
+        onPressed: () => admobConsent.showPrivacyOptionsForm(),
+        child: const Text('隐私设置'),
+      );
+    },
+  );
+}
 
 Future<void> initAds(Map<String, dynamic> adConfigJson) async {
   final admob = AdmobPlatform(testDeviceIds: const []);
@@ -598,7 +635,7 @@ JSON 中 `source`（或 `ad_source`）取值必须精确匹配：
 - **TopOn**：`await topon.showDebugger();`（Android Debug 自动可用；iOS 需 `ENABLE_TOPON_DEBUG_UI=1`；异常遗留可调用 `topon.recoverDismissedShow(placementId)`）
 - **Pangle Mediation**：`final res = await pangle.showDebugger();`（iOS 需 `ENABLE_PANGLE_TEST_SUITE=1`）
 - **CloudX**：`final ok = await cloudx.showDebugger();`（异常遗留可调用 `cloudx.recoverDismissedShow()`）
-- **日志输出说明**：核心 [AppLogger](packages/flutter_ad_core/lib/src/platform/app_logger.dart) 默认输出纯文本（关闭 ANSI 颜色码），兼容 Xcode / Android Logcat 与线上日志收集。
+- **日志输出说明**：核心 [AppLogger](packages/flutter_ad_core/lib/src/platform/app_logger.dart) 默认输出彩色日志（可通过 `colorEnabled: false` 关闭）。
 
 ---
 

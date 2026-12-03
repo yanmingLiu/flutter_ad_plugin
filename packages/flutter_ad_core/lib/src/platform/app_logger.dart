@@ -12,12 +12,9 @@ abstract final class _LogColors {
 }
 
 /// 广告组件统一日志输出器。
-///
-/// 默认输出纯文本日志（[colorEnabled] 为 `false`），避免在 Xcode / Android Logcat
-/// 或线上日志平台中产生 ANSI 转义字符乱码。
 class AppLogger {
   /// 创建日志输出器。
-  AppLogger({this.verboseEnabled = true, this.colorEnabled = false});
+  AppLogger({this.verboseEnabled = true, this.colorEnabled = true});
 
   /// 是否打印常规加载/展示过程日志。
   final bool verboseEnabled;

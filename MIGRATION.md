@@ -53,7 +53,7 @@
 
 | 分包主入口 | 额外公开符号（其余内部符号已移除导出） | 旧写法替代方案 |
 | --- | --- | --- |
-| `flutter_ad_admob/flutter_ad_admob.dart` | `AdmobPlatform`、`NativeAdView` | 内部 `Admob*Adapter` 改由 `AdmobPlatform` 自动装配，业务走 `AdPlugin` |
+| `flutter_ad_admob/flutter_ad_admob.dart` | `AdmobPlatform`、`NativeAdView`、`AdmobConsent`、`AdmobConsentDebugGeography`、`AdmobConsentError`、`AdmobConsentResult` | 内部 `Admob*Adapter` 改由 `AdmobPlatform` 自动装配，业务走 `AdPlugin`；UMP 隐私流程可选用 `AdmobConsent` |
 | `flutter_ad_max/flutter_ad_max.dart` | `MaxPlatform` | 内部 `Max*Adapter`、`MaxEventHub`、`Max*Handle`、`Max*Options`、`MaxBannerView`、`MaxNativeView`、`MaxRequestRegistry` 改走 `AdPlugin` + `MaxPlatform`（`bannerWidget` / `nativeWidget` / `recoverDismissedShow`） |
 | `flutter_ad_topon/flutter_ad_topon.dart` | `TopOnPlatform`、`TopOnAdError` | 内部 `TopOn*Adapter`、`TopOnEventHub`、`TopOn*Handle`、`TopOn*Options`、`TopOnBannerView`、`TopOnNativeView`、`topOnPaidCallback`、`topOnExtraMap` 改走 `AdPlugin` + `TopOnPlatform` |
 | `flutter_ad_pangle/flutter_ad_pangle.dart` | `PanglePlatform`、`PanglePrivacyConfig`、`PangleAdError`、`PangleInitializationInfo`、`PangleDebuggerResult` | 内部 `PangleFullscreenAdapter`、`PangleEventHub`、`PangleAdHandle`、`parsePangleRevenueMicros`、`pangle*ChannelName` 改走 `AdPlugin` + `PanglePlatform` |
@@ -65,8 +65,7 @@
 
 1. **Android 包名与混淆规则**：`flutter_ad_pangle` 与 `flutter_ad_topon` 包名已从 `com.example.flutter_ad_*` 变更为 `io.github.yanmingliu.flutter_ad_pangle` 与 `io.github.yanmingliu.flutter_ad_topon`；若宿主 ProGuard / R8 规则引用了旧包名需同步替换。
 2. **`flutter_ad_topon` 原生 Swift 增量升级缓存**：`0.4.0` 起 TopOn 原生插件改为 Android Kotlin + iOS Swift；若 iOS 增量构建报 `'FlutterAdTopOnPlugin' has different definitions in different modules`，删除 `build/ios/*/flutter_ad_topon`（或 `flutter clean`）并重跑 `pod install`。
-3. **日志默认纯文本**：`AppLogger` 默认关闭 ANSI 颜色码（`colorEnabled = false`）；如需本地终端彩色日志请创建 `AppLogger(colorEnabled: true)`。
-4. **从 `0.2.x` 跨版本升级注意**：`PangleDependencyValidator` 已在 `0.3.0` 移除，请参照 [AI_INTEGRATION_GUIDE.md](AI_INTEGRATION_GUIDE.md) 在宿主层对齐适配器版本并配置冲突排除。
+3. **从 `0.2.x` 跨版本升级注意**：`PangleDependencyValidator` 已在 `0.3.0` 移除，请参照 [AI_INTEGRATION_GUIDE.md](AI_INTEGRATION_GUIDE.md) 在宿主层对齐适配器版本并配置冲突排除。
 
 ---
 

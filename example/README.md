@@ -27,9 +27,8 @@ flutter run
 
 | 入口 | 覆盖范围 |
 | --- | --- |
-| 混合业务测试 | AdMob 和 Pangle 混合瀑布流、冷启动和热启动开屏、业务插屏、激励优先展示、原生和 Banner |
-| AdMob 广告测试 | 开屏、插屏、激励视频、激励插屏、原生、原生视频和 Banner |
-| Pangle 广告测试 | 开屏、插屏和激励视频 |
+| 混合业务测试 | 直接集成 AdMob、AppLovin MAX、TopOn、Pangle、CloudX 5 大聚合平台（按凭据就绪自动纳入瀑布流）、冷热启动开屏、业务插屏、激励优先展示、双原生与 Banner |
+| 单平台广告测试（5 平台） | 首页独立覆盖 AdMob、AppLovin MAX、TopOn、Pangle、CloudX 单平台广告测试（MAX 需传 `MAX_SDK_KEY` 及 `MAX_{OPEN,INTERSTITIAL,REWARDED,BANNER,NATIVE}_SLOT_ID`） |
 
 AdMob 根据设备系统选择公开测试广告位。Pangle 默认使用
 [官方公开 App ID 和竖屏瀑布流广告位](https://www.pangleglobal.com/integration/How-to-Test-Pangle-Ads-with-Ad-ID)。
@@ -46,7 +45,7 @@ AdMob 根据设备系统选择公开测试广告位。Pangle 默认使用
 
 | 平台 | 工具 | 所需配置 |
 | --- | --- | --- |
-| AdMob | Ad Inspector | 使用 AdMob 测试设备，或通过 `ADMOB_TEST_DEVICE_IDS` 传入 Google Mobile Ads SDK 打印的测试设备 ID |
+| AdMob | Ad Inspector / UMP 调试 | 使用 AdMob 测试设备，或通过 `ADMOB_TEST_DEVICE_IDS` 传入 Google Mobile Ads SDK 打印的测试设备 ID；首页底部「隐私与合规（AdMob UMP）」支持触发同意同步、打开隐私设置与重置状态，可配 `UMP_DEBUG_GEOGRAPHY=eea` 与 `UMP_TEST_DEVICE_IDS=...` 模拟欧盟弹窗 |
 | AppLovin MAX | Mediation Debugger | `MAX_SDK_KEY`，可选 `MAX_TEST_DEVICE_ADVERTISING_IDS` |
 | TopOn | Debugger UI | Debug 构建，默认使用官方 Demo 凭据 |
 | Pangle | Mediation 测试套件 | 构建时启用测试套件，见下文 |

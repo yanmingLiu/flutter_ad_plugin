@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_ad_admob/flutter_ad_admob.dart' show AdmobConsent;
 import 'package:flutter_ad_core/flutter_ad_core.dart';
 import 'package:flutter_ad_pangle/flutter_ad_pangle.dart' show PanglePlatform;
 
@@ -58,8 +59,12 @@ class AdObservationSnapshot {
 // ─── 全局插件实例 ──────────────────────────────────────────────
 late AdPlugin adPlugin;
 final demoPlatforms = DemoPlatforms();
+final admobConsent = AdmobConsent(
+  debugGeography: umpDebugGeography,
+  testDeviceHashedIds: umpTestDeviceIds,
+);
 PanglePlatform? businessPangle;
-Object? businessPangleError;
+final Map<AdTestPlatform, Object> businessPlatformErrors = {};
 Future<void>? businessInitialization;
 Future<void>? _businessDisposal;
 final ValueNotifier<AdObservationSnapshot> adObservation = ValueNotifier(
@@ -73,31 +78,46 @@ void main() {
 
 Future<void> _initializeBusinessDemo() async {
   await _businessDisposal;
-  final admob = await demoPlatforms.initialize(AdTestPlatform.admob);
-  final pangleConfig = platformTestConfig(AdTestPlatform.pangle);
   businessPangle = null;
-  final missing = pangleConfig.missingTestValues;
-  if (missing.isNotEmpty) {
-    businessPangleError = '缺少 ${missing.join('、')}';
-  } else {
+  businessPlatformErrors.clear();
+
+  // AdMob 作为主兜底平台初始化；其余 4 个平台按凭据就绪情况独立初始化并直接纳入混合瀑布流。
+  final admob = await demoPlatforms.initialize(AdTestPlatform.admob);
+  final activePlatforms = <AdPlatform>[DemoPlatformView(admob)];
+  final enabledOptional = <AdTestPlatform>{};
+
+  for (final target in const [
+    AdTestPlatform.max,
+    AdTestPlatform.topon,
+    AdTestPlatform.pangle,
+    AdTestPlatform.cloudx,
+  ]) {
+    final cfg = platformTestConfig(target);
+    final missing = cfg.missingTestValues;
+    if (missing.isNotEmpty) {
+      businessPlatformErrors[target] = '缺少 ${missing.join('、')}';
+      continue;
+    }
     try {
-      businessPangle =
-          await demoPlatforms.initialize(AdTestPlatform.pangle)
-              as PanglePlatform;
-      businessPangleError = null;
+      final platform = await demoPlatforms.initialize(target);
+      if (platform is PanglePlatform) {
+        businessPangle = platform;
+      }
+      activePlatforms.add(DemoPlatformView(platform));
+      enabledOptional.add(target);
     } catch (error) {
-      businessPangleError = error;
+      businessPlatformErrors[target] = error;
     }
   }
 
   final engine = AdPlugin(
-    config: businessPangle == null
-        ? businessAdConfig(includePangle: false)
-        : localAdConfig,
-    platforms: [
-      DemoPlatformView(admob),
-      if (businessPangle case final pangle?) DemoPlatformView(pangle),
-    ],
+    config: businessAdConfig(
+      includeMax: enabledOptional.contains(AdTestPlatform.max),
+      includeTopon: enabledOptional.contains(AdTestPlatform.topon),
+      includePangle: enabledOptional.contains(AdTestPlatform.pangle),
+      includeCloudx: enabledOptional.contains(AdTestPlatform.cloudx),
+    ),
+    platforms: activePlatforms,
     onEvent: (event) => adObservation.value = adObservation.value.apply(event),
     onAdNotReady: _onAdNotReady,
     verboseLogging: true,
@@ -149,6 +169,7 @@ class AdPluginDemoApp extends StatelessWidget {
       ),
       home: DemoMenuPage(
         platforms: demoPlatforms,
+        consent: admobConsent,
         businessPage: (_) => const LaunchGatePage(),
       ),
     );
@@ -164,7 +185,7 @@ class LaunchGatePage extends StatefulWidget {
 }
 
 class _LaunchGatePageState extends State<LaunchGatePage> {
-  String _status = '正在初始化...';
+  String _status = '正在核验隐私同意与初始化...';
   bool _initializationFailed = false;
 
   @override
@@ -174,6 +195,16 @@ class _LaunchGatePageState extends State<LaunchGatePage> {
   }
 
   Future<void> _enterApp() async {
+    if (mounted && _initializationFailed) {
+      setState(() {
+        _status = '正在核验隐私同意与初始化...';
+        _initializationFailed = false;
+      });
+    }
+
+    // UMP 与 SDK 初始化、预加载、展示全链路并发执行，不管同意状态如何均正常加载并展示。
+    unawaited(admobConsent.gatherConsent());
+
     try {
       await (businessInitialization ??= _initializeBusinessDemo());
     } catch (error) {
@@ -211,13 +242,24 @@ class _LaunchGatePageState extends State<LaunchGatePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('混合业务测试')),
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!_initializationFailed) const CircularProgressIndicator(),
-            const SizedBox(height: 24),
-            Text(_status, style: Theme.of(context).textTheme.bodyLarge),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!_initializationFailed) const CircularProgressIndicator(),
+              const SizedBox(height: 24),
+              Text(
+                _status,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              if (_initializationFailed) ...[
+                const SizedBox(height: 16),
+                FilledButton(onPressed: _enterApp, child: const Text('重试初始化')),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -415,12 +457,25 @@ class _DemoHomePageState extends State<DemoHomePage> {
   // ── UI ───────────────────────────────────────────────────
 
   String _initializationSummary() {
-    final admobStatus = adPlugin.initializationStatus(AdSource.admob);
-    final info = businessPangle?.initializationInfo;
-    final pangleStatus = businessPangleError == null
-        ? 'Pangle SDK ${info?.sdkVersion ?? '-'}'
-        : 'Pangle 不可用：$businessPangleError';
-    return 'AdMob ${admobStatus?.state.name ?? 'unknown'} · $pangleStatus';
+    final parts = <String>[];
+    for (final target in AdTestPlatform.values) {
+      final name = platformTestConfig(target).displayName;
+      final error = businessPlatformErrors[target];
+      if (error != null) {
+        parts.add('$name 未启用（$error）');
+        continue;
+      }
+      final state =
+          adPlugin.initializationStatus(AdSource(target.name))?.state.name ??
+          'not_configured';
+      if (target == AdTestPlatform.pangle && businessPangle != null) {
+        final sdk = businessPangle!.initializationInfo?.sdkVersion ?? '-';
+        parts.add('$name $state (SDK $sdk)');
+      } else {
+        parts.add('$name $state');
+      }
+    }
+    return parts.join(' · ');
   }
 
   String _formatMicros(double? micros) {

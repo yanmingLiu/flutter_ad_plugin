@@ -6,7 +6,8 @@
 - **Core 与平台模块架构重构与公开 API 收口（`lib/src/` + `FullscreenShowSession`，破坏性清理）**：
   - 将 `flutter_ad_core` 原巨石内部文件拆分并迁入 `lib/src/`（`models/`、`platform/`、`engine/`、`ad_plugin.dart`），并彻底收口 6 个子包的公开 API：移除旧顶层转发入口（`engine.dart`、`models.dart`、`platform.dart`、`ad_plugin.dart`），将核心内部引擎服务（`AdCacheService`、`AdDisplayGuard`、`AdEventMapper`、`AdLoaderService`、`AdPresenter`）及各平台内部适配器/事件总线/句柄收归 `lib/src/`，平台包仅公开 `*Platform` 与必要配置/视图类。
   - 修复 `CommonLoaderMixin.loadWithCompleter` 等待挂起 `startLoad` Future 时可能卡住超时返回的问题；抽取公共全屏展示状态机 [FullscreenShowSession](packages/flutter_ad_core/lib/src/platform/fullscreen_show_session.dart) 统一管理看门狗超时、前后台恢复解锁、原生终止排空与销毁结算，确保 `recoverDismissedShow` 在宿主 `onAdShowed` 之前完成注册，接入 `flutter_ad_max` 与 `flutter_ad_topon`；消除全仓 `part / part of`，将 `flutter_ad_admob` 拆分为 `lib/src/` 模块。
-  - 简化 `AdCacheService` 槽位/错误分离存储，删除冗余 `_AdPluginOptions`，清理废弃历史文档（`EVENTBUS_ARCHITECTURE.md`、`plugin-architecture.html`），全仓 Dart/原生源码注释统一规范中文化，`AppLogger` 默认关闭 ANSI 颜色码输出（可通过 `colorEnabled: true` 显式开启）。
+  - 简化 `AdCacheService` 槽位/错误分离存储，删除冗余 `_AdPluginOptions`，清理废弃历史文档（`EVENTBUS_ARCHITECTURE.md`、`plugin-architecture.html`），全仓 Dart/原生源码注释统一规范中文化，`AppLogger` 默认输出彩色日志（可通过 `colorEnabled: false` 关闭）。
+  - `flutter_ad_admob` 新增轻量 Google UMP 封装 `AdmobConsent`（支持响应式 `privacyOptionsRequired`、双表单入口互斥与测试重置）；`example` 混合业务页与单平台测试页直接集成全部 5 大聚合平台。
 - **原生包名正式化与版本统一**：
   - 将 `flutter_ad_pangle` 与 `flutter_ad_topon` 的 Android 包名从 `com.example.*` 正式替换为 `io.github.yanmingliu.flutter_ad_pangle` 与 `io.github.yanmingliu.flutter_ad_topon`，统一双端版本号为 `0.4.0`。
   - 将 `flutter_ad_topon` 原生插件由 Java / Objective-C 统一迁移为 Android Kotlin + iOS Swift（保持 `TPNiOS 6.5.82`、`ENABLE_TOPON_DEBUG_UI=1` 及反射调用语义不变）。

@@ -599,7 +599,8 @@ end
 </details>
 
 ### 3. CMP 与隐私合规透传
-- 插件不硬编码任何同意状态。
+- 插件不硬编码任何同意状态；仅接入 MAX / TopOn / Pangle / CloudX 而**未接入 AdMob** 的宿主不会引入 Google UMP SDK。
+- **AdMob UMP（仅接入 `flutter_ad_admob` 时可用）**：默认让 `unawaited(admobConsent.gatherConsent())` 与 `AdPlugin.init()` / `preload()` / `show()` **全程并发不阻塞**，无论 UMP 状态如何均正常加载与展示广告；设置页可使用 `ValueListenableBuilder<bool>(valueListenable: admobConsent.privacyOptionsRequired, ...)` 仅在欧盟等受管制地区渲染「查看隐私协议」按钮并调用 `admobConsent.showPrivacyOptionsForm()`（两种表单入口内部互斥）。如需严格欧盟 GDPR 门控，`AdmobConsent` 仍保留 `isShowingForm`、`canRequestAds()` 与 `gatherConsent(onCanRequestAds: ...)` 可选支持。
 - **Pangle**：初始化 `PanglePlatform` 时可传 `privacy: PanglePrivacyConfig(childDirected: ..., gdprConsent: ..., doNotSell: ..., paConsent: ...)`。
 - **CloudX**：初始化 `CloudXPlatform` 时可传 `privacy: CloudXPrivacyConfig(hasUserConsent: ..., doNotSell: ...)`；同时会自动读取宿主 CMP 写入的 IAB TCF / GPP / US Privacy 字符串。
 
@@ -607,7 +608,7 @@ end
 
 ## 💻 Step 4：Flutter 业务初始化与广告调用
 
-### 1. 初始化多平台 `AdPlugin`
+### 1. 初始化多平台 `AdPlugin`（与可选 AdMob UMP 并发接入）
 
 > [!IMPORTANT]
 > **进程级单实例约束**：`MaxPlatform`、`TopOnPlatform`、`PanglePlatform`、`CloudXPlatform` 底层绑定了进程全局监听通道，同一进程内每个平台只能存在一个存活实例，重复构造会抛出 `StateError`（调用 `dispose()` 后可重建）。
@@ -623,6 +624,35 @@ import 'package:flutter_ad_pangle/flutter_ad_pangle.dart';
 import 'package:flutter_ad_cloudx/flutter_ad_cloudx.dart';
 
 late final AdPlugin adPlugin;
+final admobConsent = AdmobConsent();
+
+/// UMP 与 SDK 初始化、预加载、展示并发执行（全链路不阻塞）。
+Future<void> launchAds(
+  BuildContext context,
+  Map<String, dynamic> adConfigJson,
+) async {
+  unawaited(admobConsent.gatherConsent());
+  await initializeAds(adConfigJson);
+  await adPlugin.preload('open', eventName: 'cold_start');
+
+  if (context.mounted) {
+    await adPlugin.show('open', context: context, eventName: 'open_cold');
+  }
+}
+
+/// 在设置页中：仅欧盟等 UMP 要求展示的地区才渲染“查看隐私协议”按钮。
+Widget buildPrivacyButton() {
+  return ValueListenableBuilder<bool>(
+    valueListenable: admobConsent.privacyOptionsRequired,
+    builder: (context, required, _) {
+      if (!required) return const SizedBox.shrink();
+      return TextButton(
+        onPressed: () => admobConsent.showPrivacyOptionsForm(),
+        child: const Text('隐私设置'),
+      );
+    },
+  );
+}
 
 Future<void> initializeAds(Map<String, dynamic> adConfigJson) async {
   // 按需创建所需平台对象
@@ -1019,7 +1049,7 @@ sequenceDiagram
 #### `AdEvent` 事件字段与日志行为
 
 `eventType` 包括 `loadRequested`、`loadSucceeded`、`loadFailed`、`show`、`showSuccess`、`showFail`、`clicked`、`income`、`close` 与 `reward`，主要字段：
-`eventType`、`requestedPlacement`、`placement`、`eventName`、`adType`、`source`、`adUnitId`、`errorCode`、`errorReason`、`revenue`、`estimatedRevenue`、`currency`、`rewardAmount`、`rewardLabel`、`network`、`extras`。默认日志仅输出失败事件，设置 `verboseLogging: true` 可输出完整生命周期诊断；[AppLogger](packages/flutter_ad_core/lib/src/platform/app_logger.dart) 默认输出纯文本（不带 ANSI 转义颜色码），如需在终端着色可显式构造 `AppLogger(colorEnabled: true)`。
+`eventType`、`requestedPlacement`、`placement`、`eventName`、`adType`、`source`、`adUnitId`、`errorCode`、`errorReason`、`revenue`、`estimatedRevenue`、`currency`、`rewardAmount`、`rewardLabel`、`network`、`extras`。默认日志仅输出失败事件，设置 `verboseLogging: true` 可输出完整生命周期诊断；[AppLogger](packages/flutter_ad_core/lib/src/platform/app_logger.dart) 默认输出带 ANSI 颜色的终端日志，如需纯文本可显式构造 `AppLogger(colorEnabled: false)`。
 
 #### AdMob 公开测试 ID
 

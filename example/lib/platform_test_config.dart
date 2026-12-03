@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter_ad_admob/flutter_ad_admob.dart'
+    show AdmobConsentDebugGeography;
+
 enum AdTestPlatform { admob, max, topon, pangle, cloudx }
 
 class PlatformTestConfig {
@@ -56,6 +59,14 @@ class PlatformTestConfig {
   };
 
   List<String> get missingTestValues => switch (platform) {
+    AdTestPlatform.max => _missing([
+      ('MAX_SDK_KEY', sdkKey),
+      ('MAX_OPEN_SLOT_ID', openId),
+      ('MAX_INTERSTITIAL_SLOT_ID', interstitialId),
+      ('MAX_REWARDED_SLOT_ID', rewardedId),
+      ('MAX_BANNER_SLOT_ID', bannerId),
+      ('MAX_NATIVE_SLOT_ID', nativeId),
+    ]),
     AdTestPlatform.pangle => _missing([
       ('PANGLE_APP_ID', appId),
       ('PANGLE_OPEN_SLOT_ID', openId),
@@ -113,6 +124,11 @@ PlatformTestConfig get _maxConfig {
     platform: AdTestPlatform.max,
     source: 'max',
     sdkKey: const String.fromEnvironment('MAX_SDK_KEY'),
+    openId: const String.fromEnvironment('MAX_OPEN_SLOT_ID'),
+    interstitialId: const String.fromEnvironment('MAX_INTERSTITIAL_SLOT_ID'),
+    rewardedId: const String.fromEnvironment('MAX_REWARDED_SLOT_ID'),
+    bannerId: const String.fromEnvironment('MAX_BANNER_SLOT_ID'),
+    nativeId: const String.fromEnvironment('MAX_NATIVE_SLOT_ID'),
     testDeviceAdvertisingIds: _maxTestDeviceIds,
   );
 }
@@ -227,9 +243,29 @@ const _cloudxIosConfig = PlatformTestConfig(
 final _admobTestDeviceIds = _parseTestDeviceIds(
   const String.fromEnvironment('ADMOB_TEST_DEVICE_IDS'),
 );
+final _umpTestDeviceIdsRaw = _parseTestDeviceIds(
+  const String.fromEnvironment('UMP_TEST_DEVICE_IDS'),
+);
 final _maxTestDeviceIds = _parseTestDeviceIds(
   const String.fromEnvironment('MAX_TEST_DEVICE_ADVERTISING_IDS'),
 );
+
+/// UMP 调试地理区域（通过 `--dart-define=UMP_DEBUG_GEOGRAPHY=eea` 开启欧盟模拟）。
+AdmobConsentDebugGeography? get umpDebugGeography {
+  const raw = String.fromEnvironment('UMP_DEBUG_GEOGRAPHY');
+  return switch (raw.trim().toLowerCase()) {
+    'eea' => AdmobConsentDebugGeography.eea,
+    'regulated_us_state' || 'us' => AdmobConsentDebugGeography.regulatedUsState,
+    'other' => AdmobConsentDebugGeography.other,
+    'disabled' => AdmobConsentDebugGeography.disabled,
+    _ => null,
+  };
+}
+
+/// UMP 调试设备哈希 ID 列表（未单独配置时复用 `ADMOB_TEST_DEVICE_IDS`）。
+List<String> get umpTestDeviceIds => _umpTestDeviceIdsRaw.isNotEmpty
+    ? _umpTestDeviceIdsRaw
+    : _admobTestDeviceIds;
 
 List<String> _parseTestDeviceIds(String value) => List.unmodifiable(
   value.split(',').map((id) => id.trim()).where((id) => id.isNotEmpty),
