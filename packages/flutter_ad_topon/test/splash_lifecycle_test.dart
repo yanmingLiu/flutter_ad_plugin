@@ -377,4 +377,80 @@ void main() {
       adapter.dispose(retried.ad!);
     },
   );
+
+  test(
+    'TopOn fullscreen show allows synchronous recoverDismissedShow inside onAdShowed',
+    () async {
+      final hub = TopOnEventHub()..install();
+      addTearDown(hub.dispose);
+      final messenger = binding.defaultBinaryMessenger;
+      const channel = AnythinkSdk.channel;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getInterstitialValidAds') {
+          return '[{"network_name":"Mintegral","publisher_revenue":0.004}]';
+        }
+        return '';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      Future<void> emit(String event, String placementId) async {
+        await messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            MethodCall('InterstitialCall', {
+              'callbackName': event,
+              'placementID': placementId,
+              'requestMessage': 'succeed',
+              'extraDic': const {'network_name': 'Mintegral'},
+            }),
+          ),
+          (_) {},
+        );
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      final adapter = TopOnFullscreenAdapter(
+        type: AdType.interstitial,
+        eventHub: hub,
+      );
+      const unit = AdUnitConfig(
+        source: AdSource.topon,
+        weight: 1,
+        type: AdType.interstitial,
+        id: 'topon-sync-recover',
+      );
+      final loadFuture = adapter.load(
+        placement: const PlacementType('inter'),
+        unit: unit,
+        timeout: const Duration(seconds: 1),
+        eventName: 'load',
+      );
+      await Future<void>.delayed(Duration.zero);
+      await emit('interstitialAdDidFinishLoading', unit.id);
+      final loaded = await loadFuture;
+      expect(loaded.isSuccess, isTrue);
+
+      final handle = loaded.ad! as TopOnFullscreenHandle;
+      var syncRecover = false;
+      var closedCount = 0;
+      final callbacks = <AdRawCallback>[];
+      final showing = adapter.show(
+        placement: const PlacementType('inter'),
+        eventName: 'show',
+        ad: handle,
+        onAdShowed: () => syncRecover = hub.recoverDismissedShow(unit.id),
+        onClosed: () => closedCount++,
+        onCallback: callbacks.add,
+      );
+      await emit('interstitialDidShowSucceed', unit.id);
+
+      expect(syncRecover, isTrue);
+      expect((await showing).shown, isTrue);
+      expect(handle.disposed, isFalse);
+      await emit('interstitialAdDidClose', unit.id);
+      expect(handle.disposed, isTrue);
+      expect(closedCount, 1);
+      expect(callbacks.whereType<AdClosedCallback>(), hasLength(1));
+    },
+  );
 }

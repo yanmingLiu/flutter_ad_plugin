@@ -615,4 +615,129 @@ void main() {
       expect(disposedResult.errorReason, 'max_show_disposed');
     },
   );
+
+  test(
+    'MAX banner timeout does not hang when preloadWidgetAdView stays pending',
+    () async {
+      final binding = TestWidgetsFlutterBinding.ensureInitialized();
+      final messenger = binding.defaultBinaryMessenger;
+      const channel = MethodChannel('applovin_max');
+      final preloadCompleter = Completer<int?>();
+      final destroyedIds = <int>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'preloadWidgetAdView') {
+          return preloadCompleter.future;
+        }
+        if (call.method == 'destroyWidgetAdView') {
+          final args = Map<Object?, Object?>.from(call.arguments as Map);
+          destroyedIds.add((args['ad_view_id'] ?? args['adViewId']) as int);
+          return null;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final hub = MaxEventHub()..install();
+      addTearDown(hub.dispose);
+      final adapter = MaxBannerAdapter(
+        eventHub: hub,
+        lateLoadRetention: const Duration(milliseconds: 30),
+      );
+
+      final result = await adapter
+          .prepare(
+            placement: const PlacementType('banner'),
+            unit: const AdUnitConfig(
+              source: AdSource.max,
+              weight: 1,
+              type: AdType.banner,
+              id: 'hung-banner',
+            ),
+            timeout: const Duration(milliseconds: 20),
+            eventName: 'e',
+          )
+          .timeout(const Duration(milliseconds: 200));
+
+      expect(result.isSuccess, isFalse);
+      expect(result.error, isA<TimeoutException>());
+
+      // 等留存窗口过期使 handle 销毁，再迟到返回 adViewId，应主动清理视图避免泄露。
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      preloadCompleter.complete(77);
+      await Future<void>.delayed(Duration.zero);
+      expect(destroyedIds, [77]);
+    },
+  );
+
+  test(
+    'MAX fullscreen show allows synchronous recoverDismissedShow inside onAdShowed',
+    () async {
+      final binding = TestWidgetsFlutterBinding.ensureInitialized();
+      final messenger = binding.defaultBinaryMessenger;
+      const channel = MethodChannel('applovin_max');
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'isInterstitialReady') return true;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final hub = MaxEventHub();
+      addTearDown(hub.dispose);
+      final adapter = MaxFullscreenAdapter(
+        type: AdType.interstitial,
+        eventHub: hub,
+      );
+      final handle = MaxFullscreenHandle(
+        type: AdType.interstitial,
+        adUnitId: 'u-sync-recover',
+        placement: null,
+        customData: null,
+      );
+      expect(hub.registry.registerFullscreen(handle), isTrue);
+
+      var recoverResult = false;
+      var closedCount = 0;
+      final callbacks = <AdRawCallback>[];
+      final showFuture = adapter.show(
+        placement: const PlacementType('p'),
+        eventName: 'e',
+        ad: handle,
+        onAdShowed: () {
+          recoverResult = hub.recoverDismissedShow(
+            AdType.interstitial,
+            handle.adUnitId,
+          );
+        },
+        onClosed: () => closedCount++,
+        onCallback: callbacks.add,
+      );
+
+      await Future<void>.delayed(Duration.zero);
+      final ad = MaxAd(
+        'u-sync-recover',
+        'INTER',
+        null,
+        'AppLovin',
+        '',
+        0.01,
+        '',
+        '',
+        '',
+        '',
+        0,
+        MaxAdWaterfallInfo('', '', [], 0),
+        null,
+        null,
+      );
+      handle.emitDisplayed(ad);
+
+      expect(recoverResult, isTrue);
+      expect((await showFuture).shown, isTrue);
+      expect(handle.disposed, isFalse);
+      handle.emitHidden(ad);
+      expect(handle.disposed, isTrue);
+      expect(closedCount, 1);
+      expect(callbacks.whereType<AdClosedCallback>(), hasLength(1));
+    },
+  );
 }

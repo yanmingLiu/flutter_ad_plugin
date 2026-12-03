@@ -210,13 +210,15 @@ class TopOnFullscreenAdapter
     handle.onDisplayed = (response) {
       final network = networkFor(response);
       session.markDisplayed(
-        onAfterDisplayed: () {
+        onBeforeShowed: () {
           handle.recoverDismissedShow = () {
             session.recoverDismissed(
               onRecoveredCloseCallback: () =>
                   onCallback?.call(AdClosedCallback(handle, network)),
             );
           };
+        },
+        onAfterDisplayed: () {
           onCallback?.call(AdShowedCallback(handle, network));
         },
       );

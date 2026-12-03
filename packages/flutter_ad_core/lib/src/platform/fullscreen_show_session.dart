@@ -68,9 +68,13 @@ class FullscreenShowSession {
     _startTimer = null;
   }
 
-  /// 收到原生展示成功回调时调用，取消看门狗并通知业务侧。
-  void markDisplayed({VoidCallback? onAfterDisplayed}) {
+  /// 收到原生展示成功回调时调用，取消看门狗并在触发宿主 `onAdShowed` 前执行 [onBeforeShowed]。
+  void markDisplayed({
+    VoidCallback? onBeforeShowed,
+    VoidCallback? onAfterDisplayed,
+  }) {
     cancelWatchdog();
+    onBeforeShowed?.call();
     _onAdShowed?.call();
     onAfterDisplayed?.call();
   }

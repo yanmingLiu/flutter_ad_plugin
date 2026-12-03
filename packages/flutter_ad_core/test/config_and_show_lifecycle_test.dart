@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_ad_core/flutter_ad_core.dart';
-// ignore: implementation_imports
-import 'package:flutter_ad_core/src/engine/ad_display_guard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Request {

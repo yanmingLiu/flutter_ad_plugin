@@ -69,65 +69,69 @@ mixin CommonLoaderMixin<TAd extends Object> {
       }
     });
 
-    try {
-      await startLoad(
-        (ad) {
-          if (!completer.isCompleted) {
-            if (cancellationToken?.isCancelled ?? false) {
+    // 不等待 startLoad 完成，避免挂起的 SDK 启动 Future 阻塞超时定时器与业务侧返回。
+    // Future.sync 会在返回 Future 前同步执行注册回调等启动前序逻辑。
+    unawaited(
+      Future<void>.sync(
+        () => startLoad(
+          (ad) {
+            if (!completer.isCompleted) {
+              if (cancellationToken?.isCancelled ?? false) {
+                completer.complete(
+                  AdLoadResult.failure(
+                    type: AdType(unit.type.name),
+                    adUnitId: unit.id,
+                    error: 'cancelled',
+                  ),
+                );
+                onLateAdLoaded?.call(ad);
+                return;
+              }
+              completer.complete(
+                AdLoadResult.success(
+                  ad: ad,
+                  network: networkOf?.call(ad),
+                  estimatedRevenue: estimatedRevenueOf?.call(ad),
+                  type: AdType(unit.type.name),
+                  adUnitId: unit.id,
+                ),
+              );
+            } else {
+              onLateAdLoaded?.call(ad);
+            }
+          },
+          (error) {
+            effectiveLogger.v(
+              '❌ [adapter_load] failed: source=$sourceName type=$typeName '
+              'id=${unit.id} error=$error',
+            );
+            if (!completer.isCompleted) {
               completer.complete(
                 AdLoadResult.failure(
                   type: AdType(unit.type.name),
                   adUnitId: unit.id,
-                  error: 'cancelled',
+                  error: error,
                 ),
               );
-              onLateAdLoaded?.call(ad);
-              return;
             }
-            completer.complete(
-              AdLoadResult.success(
-                ad: ad,
-                network: networkOf?.call(ad),
-                estimatedRevenue: estimatedRevenueOf?.call(ad),
-                type: AdType(unit.type.name),
-                adUnitId: unit.id,
-              ),
-            );
-          } else {
-            onLateAdLoaded?.call(ad);
-          }
-        },
-        (error) {
-          effectiveLogger.v(
-            '❌ [adapter_load] failed: source=$sourceName type=$typeName '
-            'id=${unit.id} error=$error',
-          );
-          if (!completer.isCompleted) {
-            completer.complete(
-              AdLoadResult.failure(
-                type: AdType(unit.type.name),
-                adUnitId: unit.id,
-                error: error,
-              ),
-            );
-          }
-        },
-      );
-    } catch (e) {
-      effectiveLogger.v(
-        '❌ [adapter_load] failed: source=$sourceName type=$typeName '
-        'id=${unit.id} error=$e',
-      );
-      if (!completer.isCompleted) {
-        completer.complete(
-          AdLoadResult.failure(
-            type: AdType(unit.type.name),
-            adUnitId: unit.id,
-            error: e,
-          ),
+          },
+        ),
+      ).catchError((Object e, StackTrace _) {
+        effectiveLogger.v(
+          '❌ [adapter_load] failed: source=$sourceName type=$typeName '
+          'id=${unit.id} error=$e',
         );
-      }
-    }
+        if (!completer.isCompleted) {
+          completer.complete(
+            AdLoadResult.failure(
+              type: AdType(unit.type.name),
+              adUnitId: unit.id,
+              error: e,
+            ),
+          );
+        }
+      }),
+    );
 
     return completer.future.whenComplete(() {
       timer.cancel();

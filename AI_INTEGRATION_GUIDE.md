@@ -54,7 +54,7 @@
 
 ### 2. 安全与架构红线
 - **严禁修改 `packages/*` 源码**：所有第三方聚合广告源依赖、冲突排除、SKAdNetwork 归因与 Native Factory 均在**宿主工程**完成，禁止向核心插件包硬编码第三方广告源 SDK。
-- **严格遵守公开入口导入规范**：全仓遵循 Flutter `lib/src/` 隐藏内部实现约定。宿主业务代码一律只导入平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）或 `package:flutter_ad_core/flutter_ad_core.dart`，**禁止导入已移除的 `flutter_ad_core/{models,platform,engine,ad_plugin}.dart` 或 `lib/src/` 内部文件**。
+- **严格遵守公开入口导入规范**：全仓遵循 Flutter `lib/src/` 隐藏内部实现约定。宿主业务代码一律只导入平台包主入口（如 `package:flutter_ad_admob/flutter_ad_admob.dart`）或 `package:flutter_ad_core/flutter_ad_core.dart`，**避免导入已标记 `@Deprecated` 的 `flutter_ad_core/{models,platform,engine,ad_plugin}.dart` 兼容转发文件或 `lib/src/` 内部实现（旧兼容入口将于 `0.5.0` 移除）**。
 - **原生插件底座约定**：`flutter_ad_pangle`（`io.github.yanmingliu.flutter_ad_pangle`）与 `flutter_ad_topon`（`io.github.yanmingliu.flutter_ad_topon`）均已统一为 Android Kotlin + iOS Swift 实现，混淆规则或原生引用不得再使用旧的 `com.example.flutter_ad_*` 命名空间。
 - **严禁保留未选平台的残留依赖**：按需集成时，`pubspec.yaml`、Android `build.gradle.kts`、iOS `Podfile` 与 `SKAdNetworkItems` 必须严格同步裁剪。
 - **iOS 只要使用 CocoaPods 管理任何广告源，必须禁用 SwiftPM**：`example/pubspec.yaml` 中声明 `enable-swift-package-manager: false`。

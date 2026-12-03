@@ -111,4 +111,44 @@ void main() {
     expect(result.shown, isFalse);
     expect(result.errorReason, 'test_show_disposed');
   });
+
+  test(
+    'markDisplayed runs onBeforeShowed before onAdShowed so sync recover works',
+    () async {
+      final order = <String>[];
+      var canRecover = false;
+      var syncRecoverResult = false;
+      var released = 0;
+
+      late final FullscreenShowSession session;
+      session = FullscreenShowSession(
+        disposedReason: 'disposed',
+        onRelease: () => released++,
+        onAdShowed: () {
+          order.add('onAdShowed');
+          if (canRecover) {
+            session.recoverDismissed(
+              onRecoveredCloseCallback: () => syncRecoverResult = true,
+            );
+          }
+        },
+      );
+
+      session.markDisplayed(
+        onBeforeShowed: () {
+          canRecover = true;
+          order.add('onBeforeShowed');
+        },
+        onAfterDisplayed: () => order.add('onAfterDisplayed'),
+      );
+
+      expect(order, ['onBeforeShowed', 'onAdShowed', 'onAfterDisplayed']);
+      expect(syncRecoverResult, isTrue);
+      expect((await session.future).shown, isTrue);
+      expect(session.isAwaitingNativeTermination, isTrue);
+      expect(released, 0);
+      session.completeClosed();
+      expect(released, 1);
+    },
+  );
 }

@@ -103,28 +103,35 @@ class MaxBannerAdapter
           onFailed(error);
         };
 
-        final adViewId = await AppLovinMAX.preloadWidgetAdView(
-          unit.id,
-          options.adFormat,
-          isAdaptive: options.isAdaptive,
-          placement: options.placement,
-          customData: options.customData,
-          extraParameters: options.extraParameters,
-          localExtraParameters: options.localExtraParameters,
-        );
+        try {
+          final adViewId = await AppLovinMAX.preloadWidgetAdView(
+            unit.id,
+            options.adFormat,
+            isAdaptive: options.isAdaptive,
+            placement: options.placement,
+            customData: options.customData,
+            extraParameters: options.extraParameters,
+            localExtraParameters: options.localExtraParameters,
+          );
 
-        if (handle.disposed || cancellationToken?.isCancelled == true) {
-          if (adViewId != null) {
+          if (handle.disposed || cancellationToken?.isCancelled == true) {
+            if (adViewId != null) {
+              await AppLovinMAX.destroyWidgetAdView(adViewId);
+            }
+            return;
+          }
+          if (adViewId == null) {
+            throw StateError('MAX did not return an adViewId for ${unit.id}');
+          }
+
+          if (!_eventHub.registry.bindBannerId(handle, adViewId)) {
             await AppLovinMAX.destroyWidgetAdView(adViewId);
           }
-          return;
-        }
-        if (adViewId == null) {
-          throw StateError('MAX did not return an adViewId for ${unit.id}');
-        }
-
-        if (!_eventHub.registry.bindBannerId(handle, adViewId)) {
-          await AppLovinMAX.destroyWidgetAdView(adViewId);
+        } catch (_) {
+          cancelLateLoadTimer();
+          _eventHub.registry.unregisterBanner(handle);
+          handle.dispose();
+          rethrow;
         }
       },
     );
@@ -363,13 +370,15 @@ class MaxFullscreenAdapter
     handle.onCallback = onCallback;
     handle.onDisplayed = (maxAd) {
       session.markDisplayed(
-        onAfterDisplayed: () {
+        onBeforeShowed: () {
           handle.recoverDismissedShow = () {
             session.recoverDismissed(
               onRecoveredCloseCallback: () =>
                   onCallback?.call(AdClosedCallback(handle, maxAd.networkName)),
             );
           };
+        },
+        onAfterDisplayed: () {
           onCallback?.call(AdShowedCallback(handle, maxAd.networkName));
         },
       );
