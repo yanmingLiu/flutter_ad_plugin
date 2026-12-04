@@ -35,18 +35,20 @@ target 'Runner' do
 
 
   # 五大聚合平台共享同一套底层原生广告 SDK 版本，避免跨平台版本冲突与符号重复。
-  # Runner/Frameworks 下的 4 个本地静态库用于规避 Pangle 双 SDK 冲突及补齐官方未发布的 Pod：
-  #   - AdMob -> Pangle：PangleAdapter.xcframework（绕开官方 Pod 强依赖普通版 Ads-Global）
-  #   - MAX -> Pangle：AppLovinMediationByteDanceAdapter.xcframework（绕开官方 Pod 强依赖 Ads-Global）
-  #   - TopOn -> Pangle：AnyThinkPangleAdapter.xcframework（绕开官方 Pod 强依赖 Ads-Global）
+  # Runner/Frameworks 下仅保留官方未发布 CocoaPods 的本地静态库：
   #   - Pangle Mediation -> AdMob：PAGMAdmobAdapter.xcframework（Pangle 官方未发布该方向的 CocoaPods）
   # LocalPodspecs 下的本地 podspec 用于覆写存在传递依赖冲突的官方 Pod：
+  #   - GoogleMobileAdsMediationPangle：将普通版 Ads-Global 替换为聚合版 Ads-Global-M
+  #   - AppLovinMediationByteDanceAdapter：将普通版 Ads-Global 替换为聚合版 Ads-Global-M
+  #   - TPNMediationPangleAdapter：将普通版 Ads-Global 替换为聚合版 Ads-Global-M
   #   - TPNMediationApplovinAdapter：放宽 AppLovinSDK 限制以复用 applovin_max 锁定的 13.6.3
   #   - CloudXPangleAdapter：将普通版 Ads-Global 替换为聚合版 Ads-Global-M
 
-  # AdMob（Pangle 源通过本地 Runner/Frameworks/PangleAdapter.xcframework 引入）
+  # AdMob
   pod 'GoogleMobileAdsMediationAppLovin', '13.6.3.0'
   pod 'GoogleMobileAdsMediationFacebook', '6.22.0.0'
+  # 本地 podspec：剥离普通版 Ads-Global，改为复用 Ads-Global-M
+  pod 'GoogleMobileAdsMediationPangle', :podspec => 'LocalPodspecs/GoogleMobileAdsMediationPangle.podspec'
   pod 'GoogleMobileAdsMediationVungle', '7.7.8.0'
   pod 'GoogleMobileAdsMediationMintegral', '8.1.6.0'
   pod 'GoogleMobileAdsMediationUnity', '4.20.1.0'
@@ -57,9 +59,11 @@ target 'Runner' do
   pod 'GoogleMobileAdsMediationBidMachine', '3.8.2.0'
   pod 'GoogleMobileAdsMediationBigo', '6.1.0.0'
 
-  # MAX（Pangle 源通过本地 Runner/Frameworks/AppLovinMediationByteDanceAdapter.xcframework 引入）
+  # MAX
   pod 'AppLovinMediationGoogleAdapter', '13.11.0.0'
   pod 'AppLovinMediationFacebookAdapter', '6.22.0.4'
+  # 本地 podspec：剥离普通版 Ads-Global，改为复用 Ads-Global-M
+  pod 'AppLovinMediationByteDanceAdapter', :podspec => 'LocalPodspecs/AppLovinMediationByteDanceAdapter.podspec'
   pod 'AppLovinMediationVungleAdapter', '7.7.8.0'
   pod 'AppLovinMediationMintegralAdapter', '8.1.6.0.0'
   pod 'AppLovinMediationUnityAdsAdapter', '4.20.1.0'
@@ -70,11 +74,13 @@ target 'Runner' do
   pod 'AppLovinMediationBidMachineAdapter', '3.8.2.0.0'
   pod 'AppLovinMediationBigoAdsAdapter', '6.1.0.1'
 
-  # TopOn（Pangle 源通过本地 Runner/Frameworks/AnyThinkPangleAdapter.xcframework 引入）
+  # TopOn
   pod 'TPNMediationAdmobAdapter', '13.11.0.2.0'
   # 本地 podspec：放宽 AppLovinSDK = 13.6.4 的限制以共享 13.6.3
   pod 'TPNMediationApplovinAdapter', :podspec => 'LocalPodspecs/TPNMediationApplovinAdapter.podspec'
   pod 'TPNMediationFacebookAdapter', '6.22.0.2.1'
+  # 本地 podspec：剥离普通版 Ads-Global，改为复用 Ads-Global-M
+  pod 'TPNMediationPangleAdapter', :podspec => 'LocalPodspecs/TPNMediationPangleAdapter.podspec'
   pod 'TPNMediationVungleAdapter', '7.7.8.2.0'
   pod 'TPNMediationMintegralAdapter', '8.1.6.2.0'
   pod 'TPNMediationUnityAdsAdapter', '4.20.1.2.0'

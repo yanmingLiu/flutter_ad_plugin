@@ -1,6 +1,6 @@
 # 🚀 flutter_ad_plugin
 
-![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-0.4.1-blue.svg)
 ![Dart](https://img.shields.io/badge/Dart-%5E3.10.0-0175C2.svg)
 ![Flutter](https://img.shields.io/badge/Flutter-%3E%3D3.24.0-02569B.svg)
 ![Platforms](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-success.svg)
@@ -36,7 +36,7 @@
 | **AdMob** | `flutter_ad_admob` | `google_mobile_ads ^9.2.0`<br>(Android `play-services-ads:25.5.0` / iOS `13.11.0`) | 开屏、插屏、激励、激励插屏、Native、双 Native、Banner | `openAdInspector()` |
 | **AppLovin MAX** | `flutter_ad_max` | `applovin_max ^4.6.4`<br>(Android & iOS `13.6.3`) | 开屏、插屏、激励、Native、Banner（MREC 见原生视图） | `await showMediationDebugger()` |
 | **TopOn** | `flutter_ad_topon` | `secmtp_sdk 1.0.18`<br>(Android `core-tpn:6.6.41` / iOS `TPNiOS 6.5.82`) | 开屏、插屏、激励、Native、Banner | `await showDebugger()` |
-| **Pangle Mediation** | `flutter_ad_pangle` | Android `pag-sdk-m:8.5.6.0`<br>iOS `Ads-Global-M 8.5.6.2` | 开屏、插屏、激励 | `await showDebugger()` |
+| **Pangle Mediation** | `flutter_ad_pangle` | Android `pag-sdk-m:8.4.6.6`<br>iOS `Ads-Global-M 8.4.7.0` | 开屏、插屏、激励 | `await showDebugger()` |
 | **CloudX** | `flutter_ad_cloudx` | `cloudx_flutter ^3.13.0`<br>(Android `io.cloudx:sdk:4.13.0` / iOS `CloudXCore 3.13.0`) | 插屏、激励 | `await showDebugger()` |
 
 ### 🗺️ 集成路线图（5 步完成从 0 到 1 接入）
@@ -94,30 +94,30 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_admob
-      ref: v0.4.0
+      ref: v0.4.1
 
   flutter_ad_max:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_max
-      ref: v0.4.0
+      ref: v0.4.1
 
   # 如需 TopOn / Pangle Mediation / CloudX，按需取消注释：
   # flutter_ad_topon:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_topon
-  #     ref: v0.4.0
+  #     ref: v0.4.1
   # flutter_ad_pangle:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_pangle
-  #     ref: v0.4.0
+  #     ref: v0.4.1
   # flutter_ad_cloudx:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_cloudx
-  #     ref: v0.4.0
+  #     ref: v0.4.1
 
 flutter:
   config:
@@ -128,9 +128,9 @@ flutter:
 <details>
 <summary>补充：显式导入 flutter_ad_core 与旧版宿主迁移</summary>
 
-1. 平台分包已重导出 `flutter_ad_core`，默认无需单独声明。如确实需要与平台分包同时显式声明 `flutter_ad_core`（直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`），请使用相同 `git.url` 与 `git.path: packages/flutter_ad_core`，且**必须把 `git.ref` 设为 `v0.4.0` 对应的完整 40 位 commit SHA**（不能填 `ref: v0.4.0`，因为平台包的 `path: ../flutter_ad_core` 相对依赖会被 Dart pub 解析为 commit SHA，填 tag 名会触发 `flutter pub get` 依赖冲突）：
+1. 平台分包已重导出 `flutter_ad_core`，默认无需单独声明。如确实需要与平台分包同时显式声明 `flutter_ad_core`（直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`），请使用相同 `git.url` 与 `git.path: packages/flutter_ad_core`，且**必须把 `git.ref` 设为 `v0.4.1` 对应的完整 40 位 commit SHA**（不能填 `ref: v0.4.1`，因为平台包的 `path: ../flutter_ad_core` 相对依赖会被 Dart pub 解析为 commit SHA，填 tag 名会触发 `flutter pub get` 依赖冲突）：
    ```shell
-   git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.0 'refs/tags/v0.4.0^{}' | tail -n 1 | awk '{print $1}'
+   git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.1 'refs/tags/v0.4.1^{}' | tail -n 1 | awk '{print $1}'
    ```
 2. **从旧版本迁移**：移除旧的 `flutter_ad_plugin` 根包或已删除的 `flutter_ad_core/{ad_plugin,engine,models,platform}.dart` 导入，按 [MIGRATION.md](MIGRATION.md) 统一收口到平台包主入口与 `AdPlugin`。
 
@@ -154,7 +154,7 @@ flutter:
 | **AdMob** | ✅ 内置 (`play-services-ads:25.5.0` / `13.11.0`) | ✅ A: `25.5.0.0`<br>✅ I: `13.11.0.0` | ✅ A: `25.5.0.1.2`<br>✅ I: `13.11.0.2.0` | ✅ A: `25.5.0.0`<br>🧩 I: 本地 `PAGMAdmobAdapter.xcframework` | ✅ A: `25.5.0.0`<br>✅ I: `13.11.0.0` |
 | **AppLovin** | ✅ A: `13.6.3.0`<br>✅ I: `13.6.3.0` | ✅ 内置 (`applovin-sdk:13.6.3` / `13.6.3`) | ✅ A: `13.6.3.1.0`<br>🧩 I: 本地 Podspec `13.6.4.2.1` | ✅ A: `13.6.3.0`<br>✅ I: `13.6.3.0` | ✅ A: `13.6.3.2`<br>✅ I: `13.6.3.1` |
 | **Meta** | ✅ A: `6.22.0.1`<br>✅ I: `6.22.0.0` | ✅ A: `6.22.0.1`<br>✅ I: `6.22.0.4` | ✅ A: `6.22.0.1.1`<br>✅ I: `6.22.0.2.1` | ❌ 官方未提供 | ✅ A: `6.22.0.2`<br>✅ I: `6.22.0.1` |
-| **Pangle** | 🧩 A: `8.4.0.5.0` (excl `pag-sdk`)<br>🧩 I: 本地 `PangleAdapter.xcframework` | 🧩 A: `8.4.0.5.0` (excl `pag-sdk`)<br>🧩 I: 本地 `AppLovinMediationByteDanceAdapter.xcframework` | 🧩 A: `8.3.0.4.1.1` (excl `pag-sdk`)<br>🧩 I: 本地 `AnyThinkPangleAdapter.xcframework` | ✅ 内置 (`pag-sdk-m:8.5.6.0` / `Ads-Global-M 8.5.6.2`) | 🧩 A: `8.4.0.5.0` (excl `pag-sdk`)<br>🧩 I: 本地 Podspec `8.3.0.9.0` |
+| **Pangle** | 🧩 A: `8.4.0.5.0` (excl `pag-sdk`)<br>🧩 I: 本地 Podspec `8.4.0.8.0` | 🧩 A: `8.4.0.5.0` (excl `pag-sdk`)<br>🧩 I: 本地 Podspec `8.4.0.9.0` | 🧩 A: `8.3.0.4.1.1` (excl `pag-sdk`)<br>🧩 I: 本地 Podspec `8.4.0.9.2.0` | ✅ 内置 (`pag-sdk-m:8.4.6.6` / `Ads-Global-M 8.4.7.0`) | 🧩 A: `8.4.0.5.0` (excl `pag-sdk`)<br>🧩 I: 本地 Podspec `8.3.0.9.0` |
 | **Liftoff (Vungle)** | ✅ A: `7.8.0.0`<br>✅ I: `7.7.8.0` | ✅ A: `7.8.0.0`<br>✅ I: `7.7.8.0` | ✅ A: `7.8.0.1.0`<br>✅ I: `7.7.8.2.0` | ✅ A: `7.8.0.0`<br>✅ I: `7.7.8.0` | ✅ A: `7.7.9.1`<br>✅ I: `7.7.8.0` |
 | **Mintegral** | ✅ A: `17.2.21.0`<br>✅ I: `8.1.6.0` | ✅ A: `17.2.21.0`<br>✅ I: `8.1.6.0.0` | ✅ A: `17.2.21.1.2`<br>✅ I: `8.1.6.2.0` | ✅ A: `17.2.21.0`<br>✅ I: `8.1.6.0` | ✅ A: `17.1.91.0`<br>✅ I: `8.1.6.1` |
 | **Unity** | ✅ A: `4.21.0.0`<br>✅ I: `4.20.1.0` | ✅ A: `4.21.0.1`<br>✅ I: `4.20.1.0` | ✅ A: `4.21.0.1.1`<br>✅ I: `4.20.1.2.0` | ✅ A: `4.21.0.0`<br>✅ I: `4.20.1.0` | ✅ A: `4.21.0.2`<br>✅ I: `4.20.1.1` |
@@ -307,27 +307,94 @@ dependencies {
 
 | 冲突点 | 触发条件 | 解决办法 | 未触发条件时 |
 | --- | --- | --- | --- |
-| **Pangle 双 SDK 冲突**<br>(`Ads-Global` vs `Ads-Global-M`) | 接入了 `flutter_ad_pangle`，且把 Pangle 当作 AdMob / MAX / TopOn / CloudX 的广告源 | 1. **AdMob / MAX / TopOn → Pangle**：不写官方 Pod，从 `example/ios/Runner/Frameworks/` 拷贝 3 个静态 `xcframework` 并设为 `Do Not Embed`<br>2. **CloudX → Pangle**：使用本地 `LocalPodspecs/CloudXPangleAdapter.podspec` 替换为 `Ads-Global-M` | **未接入** `flutter_ad_pangle` 时，直接写官方 Pod（如 `GoogleMobileAdsMediationPangle` 等） |
+| **Pangle 双 SDK 冲突**<br>(`Ads-Global` vs `Ads-Global-M`) | 接入了 `flutter_ad_pangle`，且把 Pangle 当作 AdMob / MAX / TopOn / CloudX 的广告源 | 统一使用 `LocalPodspecs/` 本地 Podspec（`GoogleMobileAdsMediationPangle`、`AppLovinMediationByteDanceAdapter`、`TPNMediationPangleAdapter`、`CloudXPangleAdapter`），将 `Ads-Global` 替换为 `Ads-Global-M` | **未接入** `flutter_ad_pangle` 时，直接写官方 Pod（如 `GoogleMobileAdsMediationPangle` 等） |
 | **`AppLovinSDK` 死锁**<br>(`13.6.3` vs `13.6.4`) | 同时接入 `flutter_ad_max`（锁 `13.6.3`）和 `flutter_ad_topon`（且需要 AppLovin 源） | 使用本地 `LocalPodspecs/TPNMediationApplovinAdapter.podspec`（放宽至 `>= 13.6.0` 共享 `13.6.3`） | 未同时接入 MAX 时直接写官方 `TPNMediationApplovinAdapter` |
 | **Pangle Mediation 特殊源** | 接入 `flutter_ad_pangle` 且需要 AdMob / DT / Moloco | **AdMob 源**用本地 `PAGMAdmobAdapter.xcframework`（官方未发 Pod）；**DT / Moloco** 用 `/Custom` subspec 复用全局 SDK 版本 | — |
 | **TopOn `secmtp_sdk` 缺依赖** | 接入 `flutter_ad_topon` | 在 `post_install` 中调用 `flutter_ad_topon_configure_secmtp_sdk(installer)` | 不接入 TopOn 时无需调用 |
 | **`BigoADS` 模拟器构建报错** | 任意平台接入 `bigo` 广告源 | 在 `post_install` 与 `post_integrate` 中清理 `BigoADS.*.xcconfig` 遗留的 Xcode 12 排除 `arm64` 配置（否则 iOS 26+ Apple Silicon 模拟器直接构建失败） | 不接入 `bigo` 时无需处理 |
 
-#### ② 4 个本地静态 Frameworks（`example/ios/Runner/Frameworks/`）
+#### ② 1 个本地静态 Framework（`example/ios/Runner/Frameworks/`）
 
-> 当工程中存在 `flutter_ad_pangle` 时，将以下所需框架复制到宿主 `ios/Runner/Frameworks/`，在 Xcode `Runner` target 中链接（**`Do Not Embed`**，CocoaPods 会自动注入 `-ObjC`）：
+> 当工程中存在 `flutter_ad_pangle` 且 Pangle Mediation 需要聚合 AdMob 源时（官方未发 Pod），将以下框架复制到宿主 `ios/Runner/Frameworks/`，在 Xcode `Runner` target 中链接（**`Do Not Embed`**，CocoaPods 会自动注入 `-ObjC`）：
 
 | 本地文件 | 聚合方向 | 内部版本 | 核心类 |
 | --- | --- | --- | --- |
-| `PangleAdapter.xcframework` | AdMob → Pangle | `8.1.1.1.0` | `GADMediationAdapterPangle` |
-| `AppLovinMediationByteDanceAdapter.xcframework` | MAX → Pangle | `8.1.0.9.0` | `ALByteDanceMediationAdapter` |
-| `AnyThinkPangleAdapter.xcframework` | TopOn → Pangle | `8.1.1.1.2.1` | `ATPangleInitAdapter` |
 | `PAGMAdmobAdapter.xcframework` | Pangle Mediation → AdMob | `12.10.0.0` | `PAGMAdMobNetworkAdapter` |
 
-#### ③ 2 个本地去冲突 Podspec 源码（放在宿主 `ios/LocalPodspecs/`）
+#### ③ 5 个本地去冲突 Podspec 源码（放在宿主 `ios/LocalPodspecs/`）
 
 <details>
-<summary>展开复制：TPNMediationApplovinAdapter.podspec & CloudXPangleAdapter.podspec</summary>
+<summary>展开复制：GoogleMobileAdsMediationPangle / AppLovinMediationByteDanceAdapter / TPNMediationPangleAdapter / TPNMediationApplovinAdapter / CloudXPangleAdapter</summary>
+
+`ios/LocalPodspecs/GoogleMobileAdsMediationPangle.podspec`：
+```ruby
+Pod::Spec.new do |s|
+  s.name             = 'GoogleMobileAdsMediationPangle'
+  s.version          = '8.4.0.8.0'
+  s.summary          = 'Pangle adapter used for mediation with the Google Mobile Ads SDK (reuses Ads-Global-M instead of Ads-Global).'
+  s.homepage         = 'https://developers.google.com/admob/ios/mediation/pangle'
+  s.license          = { :type => 'Apache 2.0', :text => 'Copyright 2022 Google LLC' }
+  s.author           = 'Google LLC'
+  s.source           = {
+    :http => 'https://dl.google.com/googleadmobadssdk/mediation/ios/pangle/PangleAdapter-8.4.0.8.0.zip',
+  }
+  s.ios.deployment_target = '13.0'
+  s.swift_version    = '5.0'
+  s.static_framework = true
+  s.requires_arc     = true
+  s.vendored_frameworks = 'PangleAdapter-8.4.0.8.0/PangleAdapter.xcframework'
+  s.preserve_paths   = 'PangleAdapter-8.4.0.8.0/README.md'
+  s.pod_target_xcconfig = { 'OTHER_LDFLAGS' => '-ObjC' }
+  s.dependency 'Google-Mobile-Ads-SDK', '~> 13.6'
+  s.dependency 'Ads-Global-M'
+end
+```
+
+`ios/LocalPodspecs/AppLovinMediationByteDanceAdapter.podspec`：
+```ruby
+Pod::Spec.new do |s|
+  s.name             = 'AppLovinMediationByteDanceAdapter'
+  s.version          = '8.4.0.9.0'
+  s.summary          = 'ByteDance adapter used for mediation with the AppLovin MAX SDK (reuses Ads-Global-M instead of Ads-Global).'
+  s.homepage         = 'https://github.com/CocoaPods/Specs/search?o=desc&q=AppLovinMediationByteDanceAdapter&s=indexed'
+  s.license          = { :type => 'Commercial License', :text => 'Copyright 2025 AppLovin Corp. All rights reserved.' }
+  s.author           = 'AppLovin Corporation'
+  s.source           = {
+    :http => 'https://artifacts.applovin.com/ios/com/applovin/mediation/bytedance-adapter/AppLovinMediationByteDanceAdapter-8.4.0.9.0.zip',
+    :type => 'zip',
+  }
+  s.ios.deployment_target = '12.0'
+  s.swift_version    = '5.0'
+  s.static_framework = true
+  s.vendored_frameworks = 'AppLovinMediationByteDanceAdapter-8.4.0.9.0/AppLovinMediationByteDanceAdapter.xcframework'
+  s.pod_target_xcconfig = { 'OTHER_LDFLAGS' => '-ObjC' }
+  s.dependency 'AppLovinSDK', '>= 13.0.0'
+  s.dependency 'Ads-Global-M'
+end
+```
+
+`ios/LocalPodspecs/TPNMediationPangleAdapter.podspec`：
+```ruby
+Pod::Spec.new do |s|
+  s.name             = 'TPNMediationPangleAdapter'
+  s.version          = '8.4.0.9.2.0'
+  s.summary          = 'TPNPangleAdapter used for mediation with the TopOn SDK (reuses Ads-Global-M instead of Ads-Global).'
+  s.homepage         = 'https://github.com/CocoaPods/Specs/search?o=desc&q=TPNPangleAdapter&s=indexed'
+  s.license          = { :type => 'MIT' }
+  s.author           = { 'topon' => 'mct-js@toponad.com' }
+  s.source           = {
+    :http => 'https://topon-sdk-release.oss-accelerate.aliyuncs.com/TPN_Release/iosnetwork_2/AnyThinkPangleAdapter/8.4.0.9.2.0/AnyThinkPangleAdapter-8.4.0.9.2.0.zip',
+    :type => 'zip',
+  }
+  s.ios.deployment_target = '12.0'
+  s.static_framework = true
+  s.requires_arc     = true
+  s.vendored_frameworks = 'AnyThinkPangleAdapter-8.4.0.9.2.0/AnyThinkPangleAdapter.xcframework'
+  s.pod_target_xcconfig = { 'OTHER_LDFLAGS' => '-ObjC' }
+  s.dependency 'TPNiOS', '>= 6.5.60'
+  s.dependency 'Ads-Global-M'
+end
+```
 
 `ios/LocalPodspecs/TPNMediationApplovinAdapter.podspec`：
 ```ruby
@@ -394,9 +461,10 @@ target 'Runner' do
   use_frameworks!
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
-  # 1. AdMob（Pangle 源通过 Runner/Frameworks/PangleAdapter.xcframework 引入）
+  # 1. AdMob
   pod 'GoogleMobileAdsMediationAppLovin', '13.6.3.0'
   pod 'GoogleMobileAdsMediationFacebook', '6.22.0.0'
+  pod 'GoogleMobileAdsMediationPangle', :podspec => 'LocalPodspecs/GoogleMobileAdsMediationPangle.podspec'
   pod 'GoogleMobileAdsMediationVungle', '7.7.8.0'
   pod 'GoogleMobileAdsMediationMintegral', '8.1.6.0'
   pod 'GoogleMobileAdsMediationUnity', '4.20.1.0'
@@ -407,9 +475,10 @@ target 'Runner' do
   pod 'GoogleMobileAdsMediationBidMachine', '3.8.2.0'
   pod 'GoogleMobileAdsMediationBigo', '6.1.0.0'
 
-  # 2. MAX（Pangle 源通过 Runner/Frameworks/AppLovinMediationByteDanceAdapter.xcframework 引入）
+  # 2. MAX
   pod 'AppLovinMediationGoogleAdapter', '13.11.0.0'
   pod 'AppLovinMediationFacebookAdapter', '6.22.0.4'
+  pod 'AppLovinMediationByteDanceAdapter', :podspec => 'LocalPodspecs/AppLovinMediationByteDanceAdapter.podspec'
   pod 'AppLovinMediationVungleAdapter', '7.7.8.0'
   pod 'AppLovinMediationMintegralAdapter', '8.1.6.0.0'
   pod 'AppLovinMediationUnityAdsAdapter', '4.20.1.0'
@@ -420,10 +489,11 @@ target 'Runner' do
   pod 'AppLovinMediationBidMachineAdapter', '3.8.2.0.0'
   pod 'AppLovinMediationBigoAdsAdapter', '6.1.0.1'
 
-  # 3. TopOn（Pangle 源通过 Runner/Frameworks/AnyThinkPangleAdapter.xcframework 引入）
+  # 3. TopOn
   pod 'TPNMediationAdmobAdapter', '13.11.0.2.0'
   pod 'TPNMediationApplovinAdapter', :podspec => 'LocalPodspecs/TPNMediationApplovinAdapter.podspec'
   pod 'TPNMediationFacebookAdapter', '6.22.0.2.1'
+  pod 'TPNMediationPangleAdapter', :podspec => 'LocalPodspecs/TPNMediationPangleAdapter.podspec'
   pod 'TPNMediationVungleAdapter', '7.7.8.2.0'
   pod 'TPNMediationMintegralAdapter', '8.1.6.2.0'
   pod 'TPNMediationUnityAdsAdapter', '4.20.1.2.0'
@@ -911,7 +981,7 @@ flutter build ios --simulator --debug
 | Android `Duplicate class com.bytedance.sdk.openadsdk.*` | `pag-sdk` 与 `pag-sdk-m` 共存 | 在 `app/build.gradle.kts` 加入 `exclude(group = "com.pangle.global", module = "pag-sdk")` |
 | Android 找不到 `com.explorestack:protobuf-java` | BidMachine 仓库未放行 `com.explorestack` | 在 BidMachine Maven `content` 中同时加上 `includeGroup("com.explorestack")` |
 | iOS 提示 `AppLovinSDK = 13.6.3` 与 `13.6.4` 冲突 | `applovin_max` 与 TopOn AppLovin Adapter 冲突 | 使用 `LocalPodspecs/TPNMediationApplovinAdapter.podspec` |
-| iOS 提示 `Ads-Global` 与 `Ads-Global-M` 冲突 | 引入了官方 Pangle Adapter Pod | 改用本地 `Runner/Frameworks/` 静态库 + `LocalPodspecs/CloudXPangleAdapter.podspec` |
+| iOS 提示 `Ads-Global` 与 `Ads-Global-M` 冲突 | 引入了官方 Pangle Adapter Pod | 改用 `LocalPodspecs/` 下替换依赖为 `Ads-Global-M` 的本地 Podspec（仅 `PAGMAdmobAdapter.xcframework` 手动导入） |
 | iOS 模拟器（iPhone 17 Pro / iOS 26+）报 `No Xcode build settings have been found` | `BigoADS` xcconfig 残留 Xcode 12 排除 `arm64` 设置 | 在 `Podfile` 的 `post_install` 与 `post_integrate` 中清理 `BigoADS.*.xcconfig` 的 `EXCLUDED_ARCHS` |
 | iOS 报 `'FlutterAdTopOnPlugin' has different definitions in different modules` | 升级 `flutter_ad_topon` 至 Swift 后，增量 `build/ios` 目录残留旧 ObjC `FlutterAdTopOnPlugin.h` | 清理 `build/ios/*/flutter_ad_topon`（或执行 `flutter clean`）后重跑 `pod install` |
 | iOS 打开 Pangle 测试套件 / TopOn Debug UI 提示缺少调试套件（`DEBUGGER_UNAVAILABLE`） | 安装或运行 iOS 时未开启对应环境变量 | 执行 `(cd example/ios && ENABLE_PANGLE_TEST_SUITE=1 ENABLE_TOPON_DEBUG_UI=1 pod install)` 并带同一环境变量运行 `flutter run --debug`（发版前不带变量重跑 `pod install`） |

@@ -87,7 +87,7 @@ Demo 工程（[Android build.gradle.kts](android/app/build.gradle.kts) / [iOS Po
 | **AdMob** | `com.google.android.gms:play-services-ads:25.5.0` | `Google-Mobile-Ads-SDK 13.11.0` |
 | **AppLovin MAX** | `com.applovin:applovin-sdk:13.6.3` | `AppLovinSDK 13.6.3` |
 | **TopOn** | `com.anythink.sdk:core-tpn:6.6.41` | `TPNiOS 6.5.82` |
-| **Pangle Mediation** | `com.pangle.global:pag-sdk-m:8.5.6.0` | `Ads-Global-M 8.5.6.2` |
+| **Pangle Mediation** | `com.pangle.global:pag-sdk-m:8.4.6.6` | `Ads-Global-M 8.4.7.0` |
 | **CloudX** | `io.cloudx:sdk:4.13.0` | `CloudXCore 3.13.0` |
 
 ### 2. 13 个广告源 × 5 聚合平台最终矩阵表
@@ -99,7 +99,7 @@ Demo 工程（[Android build.gradle.kts](android/app/build.gradle.kts) / [iOS Po
 | **AdMob** | ✅ 内置 (`play-services-ads:25.5.0` / `Google-Mobile-Ads-SDK 13.11.0`) | ✅ A: `google-adapter:25.5.0.0`<br>✅ I: `AppLovinMediationGoogleAdapter 13.11.0.0` | ✅ A: `adapter-tpn-admob:25.5.0.1.2`<br>✅ I: `TPNMediationAdmobAdapter 13.11.0.2.0` | ✅ A: `admob-adapter:25.5.0.0`<br>🧩 I: 本地 `PAGMAdmobAdapter.xcframework` | ✅ A: `adapter-googlewaterfall:25.5.0.0`<br>✅ I: `CloudXGoogleWaterfallAdapter 13.11.0.0` |
 | **AppLovin** | ✅ A: `applovin:13.6.3.0`<br>✅ I: `GoogleMobileAdsMediationAppLovin 13.6.3.0` | ✅ 内置 (`applovin-sdk:13.6.3` / `AppLovinSDK 13.6.3`) | ✅ A: `adapter-tpn-applovin:13.6.3.1.0`<br>🧩 I: 本地 Podspec `TPNMediationApplovinAdapter 13.6.4.2.1` | ✅ A: `applovin-adapter:13.6.3.0`<br>✅ I: `PAGMAppLovinAdapter 13.6.3.0` | ✅ A: `adapter-applovin:13.6.3.2`<br>✅ I: `CloudXAppLovinAdapter 13.6.3.1` |
 | **Meta** | ✅ A: `facebook:6.22.0.1`<br>✅ I: `GoogleMobileAdsMediationFacebook 6.22.0.0` | ✅ A: `facebook-adapter:6.22.0.1`<br>✅ I: `AppLovinMediationFacebookAdapter 6.22.0.4` | ✅ A: `adapter-tpn-facebook:6.22.0.1.1`<br>✅ I: `TPNMediationFacebookAdapter 6.22.0.2.1` | ❌ 官方未提供 | ✅ A: `adapter-meta:6.22.0.2`<br>✅ I: `CloudXMetaAdapter 6.22.0.1` |
-| **Pangle** | 🧩 A: `pangle:8.4.0.5.0` (排除 `pag-sdk`)<br>🧩 I: 本地 `PangleAdapter.xcframework` | 🧩 A: `bytedance-adapter:8.4.0.5.0` (排除 `pag-sdk`)<br>🧩 I: 本地 `AppLovinMediationByteDanceAdapter.xcframework` | 🧩 A: `adapter-tpn-pangle:8.3.0.4.1.1` (排除 `pag-sdk`)<br>🧩 I: 本地 `AnyThinkPangleAdapter.xcframework` | ✅ 内置 (`pag-sdk-m:8.5.6.0` / `Ads-Global-M 8.5.6.2`) | 🧩 A: `adapter-pangle:8.4.0.5.0` (排除 `pag-sdk`)<br>🧩 I: 本地 Podspec `CloudXPangleAdapter 8.3.0.9.0` |
+| **Pangle** | 🧩 A: `pangle:8.4.0.5.0` (排除 `pag-sdk`)<br>🧩 I: 本地 Podspec `GoogleMobileAdsMediationPangle 8.4.0.8.0` | 🧩 A: `bytedance-adapter:8.4.0.5.0` (排除 `pag-sdk`)<br>🧩 I: 本地 Podspec `AppLovinMediationByteDanceAdapter 8.4.0.9.0` | 🧩 A: `adapter-tpn-pangle:8.3.0.4.1.1` (排除 `pag-sdk`)<br>🧩 I: 本地 Podspec `TPNMediationPangleAdapter 8.4.0.9.2.0` | ✅ 内置 (`pag-sdk-m:8.4.6.6` / `Ads-Global-M 8.4.7.0`) | 🧩 A: `adapter-pangle:8.4.0.5.0` (排除 `pag-sdk`)<br>🧩 I: 本地 Podspec `CloudXPangleAdapter 8.3.0.9.0` |
 | **Liftoff (Vungle)** | ✅ A: `vungle:7.8.0.0`<br>✅ I: `GoogleMobileAdsMediationVungle 7.7.8.0` | ✅ A: `vungle-adapter:7.8.0.0`<br>✅ I: `AppLovinMediationVungleAdapter 7.7.8.0` | ✅ A: `adapter-tpn-vungle:7.8.0.1.0`<br>✅ I: `TPNMediationVungleAdapter 7.7.8.2.0` | ✅ A: `vungle-adapter:7.8.0.0`<br>✅ I: `PAGMVungleAdapter 7.7.8.0` | ✅ A: `adapter-vungle:7.7.9.1`<br>✅ I: `CloudXVungleAdapter 7.7.8.0` |
 | **Mintegral** | ✅ A: `mintegral:17.2.21.0`<br>✅ I: `GoogleMobileAdsMediationMintegral 8.1.6.0` | ✅ A: `mintegral-adapter:17.2.21.0`<br>✅ I: `AppLovinMediationMintegralAdapter 8.1.6.0.0` | ✅ A: `adapter-tpn-mintegral:17.2.21.1.2`<br>✅ I: `TPNMediationMintegralAdapter 8.1.6.2.0` | ✅ A: `mintegral-adapter:17.2.21.0`<br>✅ I: `PAGMMintegralAdapter 8.1.6.0` | ✅ A: `adapter-mintegral:17.1.91.0`<br>✅ I: `CloudXMintegralAdapter 8.1.6.1` |
 | **Unity** | ✅ A: `unity:4.21.0.0`<br>✅ I: `GoogleMobileAdsMediationUnity 4.20.1.0` | ✅ A: `unityads-adapter:4.21.0.1`<br>✅ I: `AppLovinMediationUnityAdsAdapter 4.20.1.0` | ✅ A: `adapter-tpn-unityads:4.21.0.1.1`<br>✅ I: `TPNMediationUnityAdsAdapter 4.20.1.2.0` | ✅ A: `unity-adapter:4.21.0.0`<br>✅ I: `PAGMUnityAdapter 4.20.1.0` | ✅ A: `adapter-unityads:4.21.0.2`<br>✅ I: `CloudXUnityAdsAdapter 4.20.1.1` |
@@ -112,12 +112,15 @@ Demo 工程（[Android build.gradle.kts](android/app/build.gradle.kts) / [iOS Po
 
 ### 3. 🧩 平台相互引用与冲突处理说明
 
-- **Android Pangle 双 SDK 冲突**：[build.gradle.kts](android/app/build.gradle.kts) 通过 `configurations.configureEach { exclude(group = "com.pangle.global", module = "pag-sdk") }` 全局排除普通版 `pag-sdk`，统一由 `flutter_ad_pangle` 引入的 `pag-sdk-m:8.5.6.0`（内置 `pag-sdk-ad`）作为唯一 Pangle 运行时。
+- **Android Pangle 双 SDK 冲突与版本对齐**：[build.gradle.kts](android/app/build.gradle.kts) 通过 `configurations.configureEach { exclude(group = "com.pangle.global", module = "pag-sdk") }` 全局排除普通版 `pag-sdk`，统一由 `flutter_ad_pangle` 引入的 `pag-sdk-m:8.4.6.6`（内置 `PAGSdk 8.4.0.5`，与 AdMob / MAX / CloudX 的 `8.4.0.5.0` 适配器精确对齐）作为唯一 Pangle 运行时。
 - **Android TopOn ADX 模块与 POM 说明**：Android TopOn 必须随 `core-tpn` 一并接入自家 ADX 模块（`com.anythink.sdk:adapter-tpn-sdm:6.5.80.1.0` + `com.smartdigimkttech.sdk:smartdigimkttech-sdk:6.5.80`，否则 TopOn Debug UI 会提示 `Adx 未集成Adapter`；iOS `TPNiOS` 已内置）。另外 TopOn `adapter-tpn-*` 的 Maven POM **不传递引入第三方广告 SDK 本体**（且勿混用停留在 `6.5.x`、引用 `core-tpn:6.6.41` 已移除内部类的旧版 `6.5.40` 包）。在本 Demo 中底层 SDK 由同工程其他平台的 Adapter 一并拉入；若宿主**仅接入 TopOn**，需在 `build.gradle.kts` 中显式补充各广告源的原生 SDK 依赖。
 - **Android CloudX LevelPlay 角色差异**：`io.cloudx:adapter-levelplay:9.7.0.0` 的内部包路径为 `io.cloudx.mediator.levelplay`（注册为 Mediator 而非普通第三方 Bidder），因此在 CloudX Debugger 的 Adapter 列表中属于 Mediator 对接模块，需配合 LevelPlay 初始化上下文使用。
 - **Android BidMachine 跨大版本对齐**：补充 `https://artifactory.bidmachine.io/bidmachine` 仓库（放行 `io.bidmachine.*` 与传递依赖 `com.explorestack`），并将 CloudX 的 `adapter-bidmachine` 固定为 `3.8.0.1`，避免被拉升到 `4.0.0` 后与其他平台的 `3.8.0` Adapter 冲突。
 - **iOS 统一走 CocoaPods**：[pubspec.yaml](pubspec.yaml) 设置 `enable-swift-package-manager: false`，避免 `google_mobile_ads` 通过 SwiftPM 引入第二份 `Google-Mobile-Ads-SDK`。
 - **iOS 本地 Podspecs（`ios/LocalPodspecs/`）**：
+  - [GoogleMobileAdsMediationPangle.podspec](ios/LocalPodspecs/GoogleMobileAdsMediationPangle.podspec)：复用官方 `8.4.0.8.0` zip，将 `Ads-Global` 依赖替换为 `Ads-Global-M`。
+  - [AppLovinMediationByteDanceAdapter.podspec](ios/LocalPodspecs/AppLovinMediationByteDanceAdapter.podspec)：复用官方 `8.4.0.9.0` zip，将 `Ads-Global` 依赖替换为 `Ads-Global-M`（与 `Ads-Global-M 8.4.7.0` 内置 `8.4.0.9` 精确对齐）。
+  - [TPNMediationPangleAdapter.podspec](ios/LocalPodspecs/TPNMediationPangleAdapter.podspec)：复用官方 `8.4.0.9.2.0` zip，将 `Ads-Global` 依赖替换为 `Ads-Global-M`。
   - [TPNMediationApplovinAdapter.podspec](ios/LocalPodspecs/TPNMediationApplovinAdapter.podspec)：TopOn 官方未发布 `13.6.3.*` 版本（仅 `13.6.0` 与 `13.6.4`），通过本地 Podspec 复用官方 `13.6.4.2.1` 二进制并将 `AppLovinSDK` 约束放宽至 `>= 13.6.0` 以共享 `applovin_max` 锁定的 `13.6.3`。
   - [CloudXPangleAdapter.podspec](ios/LocalPodspecs/CloudXPangleAdapter.podspec)：复用官方 `8.3.0.9.0` tag，将 `Ads-Global` 依赖替换为 `Ads-Global-M`。
 - **iOS `/Custom` Subspec 与官方空缺**：Pangle Mediation 的 DT Exchange 与 Moloco 使用 `/Custom` subspec（`PAGMDTExchangeAdapter/Custom`、`PAGMMolocoAdapter/Custom`），共享已对齐的 `Fyber_Marketplace_SDK 8.5.1` 和 `MolocoSDKiOS 4.11.1`。Pangle Mediation 官方未提供 Meta 与 BidMachine Adapter；CloudX 官方暂未发布 iOS 版 ironSource / LevelPlay Adapter。
@@ -125,13 +128,10 @@ Demo 工程（[Android build.gradle.kts](android/app/build.gradle.kts) / [iOS Po
 
 ### 4. 📦 iOS 本地手动导入 Frameworks（`ios/Runner/Frameworks/`）
 
-以下 4 个静态 `xcframework` 在 Xcode `Runner` target 中链接（`Do Not Embed`），未通过 CocoaPods 重复引入，已在 `Runner` 二进制符号校验中确认全部留存（受 `-ObjC` 保护）：
+以下 1 个静态 `xcframework` 在 Xcode `Runner` target 中链接（`Do Not Embed`），未通过 CocoaPods 重复引入，已在 `Runner` 二进制符号校验中确认留存（受 `-ObjC` 保护）：
 
 | 本地框架文件 | 承担的聚合方向 | 内部版本 | 核心 Adapter 类 | 手动导入原因 |
 | --- | --- | --- | --- | --- |
-| `PangleAdapter.xcframework` | **AdMob → Pangle** | `8.1.1.1.0` | `GADMediationAdapterPangle` | 绕开官方 Pod `GoogleMobileAdsMediationPangle` 强依赖普通版 `Ads-Global`，统一复用 `Ads-Global-M` |
-| `AppLovinMediationByteDanceAdapter.xcframework` | **AppLovin MAX → Pangle** | `8.1.0.9.0` | `ALByteDanceMediationAdapter` | 绕开官方 Pod `AppLovinMediationByteDanceAdapter` 强依赖普通版 `Ads-Global`，统一复用 `Ads-Global-M` |
-| `AnyThinkPangleAdapter.xcframework` | **TopOn → Pangle** | `8.1.1.1.2.1` | `ATPangleInitAdapter` | 绕开官方 Pod `TPNMediationPangleAdapter` 强依赖普通版 `Ads-Global`，统一复用 `Ads-Global-M` |
 | `PAGMAdmobAdapter.xcframework` | **Pangle Mediation → AdMob** | `12.10.0.0` | `PAGMAdMobNetworkAdapter` | Pangle 官方未将该 Adapter 发布到 CocoaPods |
 
 > [!NOTE]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- 随 `flutter_ad_plugin` `v0.4.1` 统一发布并对齐全仓版本号。
+
 ## 0.4.0
 
 - **架构拆分与公开 API 收口（破坏性清理）**：按 Flutter `lib/src/` 规范拆分核心引擎（`models/`、`platform/`、`engine/`、`ad_plugin.dart`），移除旧顶层入口（`engine.dart` / `models.dart` / `platform.dart` / `ad_plugin.dart`）及内部引擎服务（`AdCacheService`、`AdDisplayGuard`、`AdEventMapper`、`AdLoaderService`、`AdPresenter`）的公开导出；外部请统一使用 `package:flutter_ad_core/flutter_ad_core.dart` 与 `AdPlugin`。

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- 随 `flutter_ad_plugin` `v0.4.1` 统一发布并对齐全仓版本号。
+
 ## 0.4.0
 
 - **原生底座迁移与包名正式化**：Android 插件由 Java 迁移为 Kotlin 且包名变更为 `io.github.yanmingliu.flutter_ad_topon`（Gradle `version` 统一为 `0.4.0`），iOS 插件由 Objective-C 迁移为 Swift。

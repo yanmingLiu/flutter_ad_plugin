@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- 随 `flutter_ad_plugin` `v0.4.1` 统一发布并对齐全仓版本号。
+
 ## 0.4.0
 
 - 拆分单文件实现为 `lib/src/` 标准模块结构并收口公开导出（公开 `AdmobPlatform`、`NativeAdView` 及 UMP 类），清理残留无效 `ios/` 目录，接入 Pub Workspace 与 `flutter_lints: ^6.0.0`。

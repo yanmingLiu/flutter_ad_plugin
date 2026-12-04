@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- 将 Pangle 聚合底座版本对齐为 Android `com.pangle.global:pag-sdk-m:8.4.6.6`（内置 `PAGSdk 8.4.0.5`）与 iOS `Ads-Global-M 8.4.7.0`（内置 `PAGAdSDK 8.4.0.9`），与官方最新 MAX / AdMob / TopOn / CloudX Pangle 适配器版本匹配，消除 MAX Mediation Debugger 版本不一致告警。
+
 ## 0.4.0
 
 - **Android 包名正式化与公开 API 收口**：将 Android namespace 与包路径从 `com.example.flutter_ad_pangle` 迁移为 `io.github.yanmingliu.flutter_ad_pangle`（Gradle `version` 统一为 `0.4.0`），移除 Manifest 中过时的 `package` 属性，并收口公开导出（仅公开 `PanglePlatform`、`PanglePrivacyConfig`、`PangleAdError`、`PangleInitializationInfo`、`PangleDebuggerResult`）。

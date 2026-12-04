@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'flutter_ad_pangle'
-  s.version          = '0.4.0'
+  s.version          = '0.4.1'
   s.summary          = 'Pangle Mediation (Ads-Global-M) adapter for flutter_ad_core.'
   s.description      = <<-DESC
 iOS implementation of the Pangle Mediation (Ads-Global-M) adapter for flutter_ad_core.
@@ -16,9 +16,9 @@ iOS implementation of the Pangle Mediation (Ads-Global-M) adapter for flutter_ad
   s.swift_version    = '5.0'
 
   s.dependency 'Flutter'
-  s.dependency 'Ads-Global-M', '8.5.6.2'
+  s.dependency 'Ads-Global-M', '8.4.7.0'
   if ENV['ENABLE_PANGLE_TEST_SUITE'] == '1'
-    s.dependency 'Ads-Global-M/MTestSuite', '8.5.6.2'
+    s.dependency 'Ads-Global-M/MTestSuite', '8.4.7.0'
   end
 
   s.pod_target_xcconfig = {

@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'flutter_ad_topon'
-  s.version = '0.4.0'
+  s.version = '0.4.1'
   s.summary = 'TopOn native Core and debugger integration.'
   s.homepage = 'https://github.com/yanmingLiu/flutter_ad_plugin'
   s.license = { :type => 'MIT' }

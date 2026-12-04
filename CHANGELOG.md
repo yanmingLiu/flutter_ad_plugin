@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 - 2026-12-04
+
+- **Pangle 聚合底座版本对齐（双端 MAX Mediation Debugger 13/13 全绿）**：将 `flutter_ad_pangle` 原生聚合底座对齐为 Android `com.pangle.global:pag-sdk-m:8.4.6.6`（内置 `PAGSdk 8.4.0.5`，与 AdMob / MAX / CloudX `8.4.0.5.0` 适配器精确匹配）与 iOS `Ads-Global-M 8.4.7.0`（内置 `PAGAdSDK 8.4.0.9`，与 MAX `8.4.0.9.0` / TopOn `8.4.0.9.2.0` 适配器精确匹配）。
+- **iOS Pangle 入站适配器全面收敛至 `LocalPodspecs`**：移除 `example/ios/Runner/Frameworks/` 中陈旧的 3 个 `8.1.x` 手动 `.xcframework`（`PangleAdapter`、`AppLovinMediationByteDanceAdapter`、`AnyThinkPangleAdapter`），改为由 `example/ios/LocalPodspecs/` 直接拉取官方最新 `8.4.x` 压缩包并将依赖由 `Ads-Global` 替换为 `Ads-Global-M`；仅保留官方未发 Pod 的 `PAGMAdmobAdapter.xcframework`。
+- **补齐 iOS 13 源完整 `SKAdNetworkItems` 与集成文档**：`example/ios/Runner/Info.plist` 通过 AppLovin MAX 官方多网络 SKAN 接口补齐至 258 个唯一 ID；更新 `AI_INTEGRATION_GUIDE.md`、`README.md` 与 `example/README.md`（含 Xcode 16 `Runner.debug.dylib` 符号校验命令、多网络 SKAN 补齐方式及 MAX `already owned` 排障说明）。
+
 ## 0.4.0 - 2026-12-03
 
 - **工程与包规范（Dart Pub Workspace + `flutter_lints ^6.0.0`）**：新增根目录 `pubspec.yaml` 启用 Pub Workspace，统一全仓 Dart/Flutter 依赖与单一 `pubspec.lock`；升级 7 个子工程 `flutter_lints` 至 `^6.0.0` 并启用 `unawaited_futures`、`directives_ordering`、`cancel_subscriptions`、`close_sinks`、`avoid_print` 等严格检查；清理 `flutter_ad_admob` 与 `flutter_ad_max` 残留无效 `ios/` 目录，并补齐 6 个子包独立的 `README.md`、`CHANGELOG.md`、`LICENSE`。

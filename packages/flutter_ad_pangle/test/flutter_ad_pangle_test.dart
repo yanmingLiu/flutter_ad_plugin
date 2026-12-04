@@ -27,8 +27,8 @@ class _PangleTestHarness {
       }
       return switch (call.method) {
         'initialize' => <String, Object?>{
-          'sdkVersion': '8.5.6.2',
-          'mediationVersion': '8.5.6.2',
+          'sdkVersion': '8.4.7.0',
+          'mediationVersion': '8.4.7.0',
           'isMediationWorkable': true,
         },
         'isReady' => true,
@@ -152,8 +152,8 @@ void main() {
           );
         }
         return <String, Object?>{
-          'sdkVersion': '8.5.6.0',
-          'mediationVersion': '8.5.6.0',
+          'sdkVersion': '8.4.6.6',
+          'mediationVersion': '8.4.6.6',
           'isMediationWorkable': true,
         };
       };
@@ -179,8 +179,8 @@ void main() {
         platform.initializationStatus.state,
         AdInitializationState.succeeded,
       );
-      expect(platform.initializationInfo?.sdkVersion, '8.5.6.0');
-      expect(platform.initializationInfo?.mediationVersion, '8.5.6.0');
+      expect(platform.initializationInfo?.sdkVersion, '8.4.6.6');
+      expect(platform.initializationInfo?.mediationVersion, '8.4.6.6');
       expect(platform.initializationInfo?.isMediationWorkable, isTrue);
 
       final initCalls = harness.calls

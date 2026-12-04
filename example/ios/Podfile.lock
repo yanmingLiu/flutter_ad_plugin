@@ -1,14 +1,14 @@
 PODS:
-  - Ads-Global-M (8.5.6.2):
-    - Ads-Global-M/BUAdSDK (= 8.5.6.2)
-  - Ads-Global-M/BUAdSDK (8.5.6.2):
+  - Ads-Global-M (8.4.7.0):
+    - Ads-Global-M/BUAdSDK (= 8.4.7.0)
+  - Ads-Global-M/BUAdSDK (8.4.7.0):
     - Ads-Global-M/Mediation
     - Ads-Global-M/PangleSDK
     - Ads-Global-M/TikTokBusinessSDK
-  - Ads-Global-M/Mediation (8.5.6.2):
+  - Ads-Global-M/Mediation (8.4.7.0):
     - Ads-Global-M/PangleSDK
-  - Ads-Global-M/PangleSDK (8.5.6.2)
-  - Ads-Global-M/TikTokBusinessSDK (8.5.6.2)
+  - Ads-Global-M/PangleSDK (8.4.7.0)
+  - Ads-Global-M/TikTokBusinessSDK (8.4.7.0)
   - applovin_max (4.6.4):
     - AppLovinSDK (= 13.6.3)
     - Flutter
@@ -18,6 +18,9 @@ PODS:
   - AppLovinMediationBigoAdsAdapter (6.1.0.1):
     - AppLovinSDK (>= 12.4.1)
     - BigoADS (= 6.1.0)
+  - AppLovinMediationByteDanceAdapter (8.4.0.9.0):
+    - Ads-Global-M
+    - AppLovinSDK (>= 13.0.0)
   - AppLovinMediationFacebookAdapter (6.22.0.4):
     - AppLovinSDK (>= 13.0.0)
     - FBAudienceNetwork (= 6.22.0)
@@ -99,10 +102,10 @@ PODS:
     - VungleAds (= 7.7.8)
   - FBAudienceNetwork (6.22.0)
   - Flutter (1.0.0)
-  - flutter_ad_pangle (0.4.0):
-    - Ads-Global-M (= 8.5.6.2)
+  - flutter_ad_pangle (0.4.1):
+    - Ads-Global-M (= 8.4.7.0)
     - Flutter
-  - flutter_ad_topon (0.4.0):
+  - flutter_ad_topon (0.4.1):
     - Flutter
     - TPNiOS (= 6.5.82)
   - flutter_fgbg (0.0.1):
@@ -141,6 +144,9 @@ PODS:
   - GoogleMobileAdsMediationMoloco (4.11.1.0):
     - Google-Mobile-Ads-SDK (~> 13.3)
     - MolocoSDKiOS (= 4.11.1)
+  - GoogleMobileAdsMediationPangle (8.4.0.8.0):
+    - Ads-Global-M
+    - Google-Mobile-Ads-SDK (~> 13.6)
   - GoogleMobileAdsMediationUnity (4.20.1.0):
     - Google-Mobile-Ads-SDK (~> 13.3)
     - UnityAds (= 4.20.1)
@@ -295,6 +301,9 @@ PODS:
   - TPNMediationMolocoAdapter (4.11.1.2.0):
     - MolocoSDKiOS (= 4.11.1)
     - TPNiOS (>= 6.5.60)
+  - TPNMediationPangleAdapter (8.4.0.9.2.0):
+    - Ads-Global-M
+    - TPNiOS (>= 6.5.60)
   - TPNMediationUnityAdsAdapter (4.20.1.2.0):
     - TPNiOS (>= 6.5.60)
     - UnityAds (= 4.20.1)
@@ -313,6 +322,7 @@ DEPENDENCIES:
   - applovin_max (from `.symlinks/plugins/applovin_max/ios`)
   - AppLovinMediationBidMachineAdapter (= 3.8.2.0.0)
   - AppLovinMediationBigoAdsAdapter (= 6.1.0.1)
+  - AppLovinMediationByteDanceAdapter (from `LocalPodspecs/AppLovinMediationByteDanceAdapter.podspec`)
   - AppLovinMediationFacebookAdapter (= 6.22.0.4)
   - AppLovinMediationFyberAdapter (= 8.5.1.0)
   - AppLovinMediationGoogleAdapter (= 13.11.0.0)
@@ -349,6 +359,7 @@ DEPENDENCIES:
   - GoogleMobileAdsMediationIronSource (= 9.6.1.0.0)
   - GoogleMobileAdsMediationMintegral (= 8.1.6.0)
   - GoogleMobileAdsMediationMoloco (= 4.11.1.0)
+  - GoogleMobileAdsMediationPangle (from `LocalPodspecs/GoogleMobileAdsMediationPangle.podspec`)
   - GoogleMobileAdsMediationUnity (= 4.20.1.0)
   - GoogleMobileAdsMediationVungle (= 7.7.8.0)
   - PAGMAppLovinAdapter (= 13.6.3.0)
@@ -371,6 +382,7 @@ DEPENDENCIES:
   - TPNMediationIronSourceAdapter (= 9.6.1.0.2.0)
   - TPNMediationMintegralAdapter (= 8.1.6.2.0)
   - TPNMediationMolocoAdapter (= 4.11.1.2.0)
+  - TPNMediationPangleAdapter (from `LocalPodspecs/TPNMediationPangleAdapter.podspec`)
   - TPNMediationUnityAdsAdapter (= 4.20.1.2.0)
   - TPNMediationVungleAdapter (= 7.7.8.2.0)
   - webview_flutter_wkwebview (from `.symlinks/plugins/webview_flutter_wkwebview/darwin`)
@@ -453,6 +465,8 @@ SPEC REPOS:
 EXTERNAL SOURCES:
   applovin_max:
     :path: ".symlinks/plugins/applovin_max/ios"
+  AppLovinMediationByteDanceAdapter:
+    :podspec: LocalPodspecs/AppLovinMediationByteDanceAdapter.podspec
   cloudx_flutter:
     :path: ".symlinks/plugins/cloudx_flutter/ios"
   CloudXPangleAdapter:
@@ -467,18 +481,23 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/flutter_fgbg/ios"
   google_mobile_ads:
     :path: ".symlinks/plugins/google_mobile_ads/ios"
+  GoogleMobileAdsMediationPangle:
+    :podspec: LocalPodspecs/GoogleMobileAdsMediationPangle.podspec
   secmtp_sdk:
     :path: ".symlinks/plugins/secmtp_sdk/ios"
   TPNMediationApplovinAdapter:
     :podspec: LocalPodspecs/TPNMediationApplovinAdapter.podspec
+  TPNMediationPangleAdapter:
+    :podspec: LocalPodspecs/TPNMediationPangleAdapter.podspec
   webview_flutter_wkwebview:
     :path: ".symlinks/plugins/webview_flutter_wkwebview/darwin"
 
 SPEC CHECKSUMS:
-  Ads-Global-M: a25c743bc44dc27a90b5aa5a45f3c811cdb39418
+  Ads-Global-M: ab482e0ceae1546f6c65013be9a5c7a22c82353d
   applovin_max: 1347613044a72cbdf006bdbb6cf607cd6f32699f
   AppLovinMediationBidMachineAdapter: 88edc73a9baf24ca8e3c3f3f96513edd6edfaac3
   AppLovinMediationBigoAdsAdapter: 7793a30618d203944649cbe2be1aeffd72c58590
+  AppLovinMediationByteDanceAdapter: 8216f23a21f4fc634e53b2279962316c1c615d30
   AppLovinMediationFacebookAdapter: 4955ca0a79005b48d88f088a78a9e80e44b391f8
   AppLovinMediationFyberAdapter: c05cbfbdd3aee91981ef1a608f802b73ae08f61b
   AppLovinMediationGoogleAdapter: b4217e1ad762adef8ae5e7ea60ab3dea3f1c18c5
@@ -507,8 +526,8 @@ SPEC CHECKSUMS:
   CloudXVungleAdapter: b50417b5dbbcda87d295d062c97c52e2712f9a2c
   FBAudienceNetwork: b05c65487114aa3bf3a68e865c60937a9fb03b69
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_ad_pangle: 180f29bac6bcc3e54d96930c175f99d12bdd70c2
-  flutter_ad_topon: cc0ab2dc593705c4b6424c440f412672ef8c0c2f
+  flutter_ad_pangle: bc8ad618a1def22079628709f0d964bfbdfc87c8
+  flutter_ad_topon: f5ca9c88db6391138676f03317ccc010a354b1fa
   flutter_fgbg: 65d9c114e19ee02d6ac57321e83d44ca54fded8f
   Fyber_Marketplace_SDK: 94fcbc9e2e19c74f94f7178750353661e4f556f8
   Google-Mobile-Ads-SDK: 09d0868abe43b9f851b7b340a245679f0eafc96c
@@ -522,6 +541,7 @@ SPEC CHECKSUMS:
   GoogleMobileAdsMediationIronSource: b11165321f51c390998ba56659980fb95e447980
   GoogleMobileAdsMediationMintegral: d48168f90805dd508beea9230e39d0e24660a3d5
   GoogleMobileAdsMediationMoloco: 06968a0d075a447ccb79ba8586a5a4cfb6a11d67
+  GoogleMobileAdsMediationPangle: 9b9290974bdca62252c58e4b514e5c50dd5860a8
   GoogleMobileAdsMediationUnity: cf8c4104b642d1829ce5ad7fd70184b9599bfc50
   GoogleMobileAdsMediationVungle: b5657b29c8cd1f231bafc7e51e5e4f002aae16f1
   GoogleUserMessagingPlatform: befe603da6501006420c206222acd449bba45a9c
@@ -552,6 +572,7 @@ SPEC CHECKSUMS:
   TPNMediationIronSourceAdapter: bc3a9c70d47b9b71ff64e3900a526c72b0816955
   TPNMediationMintegralAdapter: 32bfba2db3fd0cf004ef51160649b2bdbaf6e908
   TPNMediationMolocoAdapter: ca3f232041965918955db0b81c175932869d6c34
+  TPNMediationPangleAdapter: 437e7eea51aff4b5c990846d42b212d56a8b8c2b
   TPNMediationUnityAdsAdapter: 7cb604fa154bd73126d9f974226f4eb3dca08320
   TPNMediationVungleAdapter: a207d145307b4e4c5db42346f17185b03cf6c92f
   UnityAds: 70ddc29f85c2e26967afca937e5379118f435747
@@ -559,6 +580,6 @@ SPEC CHECKSUMS:
   VungleAds: b35408054cb252a1c1df22cedbd0275ed116d79e
   webview_flutter_wkwebview: 29eb20d43355b48fe7d07113835b9128f84e3af4
 
-PODFILE CHECKSUM: 87a2d0a14f39ff13e49b4e3fa7a2b3366fe54a1c
+PODFILE CHECKSUM: 0dce40ee6d55b59d68110907d1f8d15e4074fad2
 
 COCOAPODS: 1.16.2

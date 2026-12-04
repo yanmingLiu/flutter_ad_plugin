@@ -1,5 +1,5 @@
 group = "io.github.yanmingliu.flutter_ad_pangle"
-version = "0.4.0"
+version = "0.4.1"
 
 buildscript {
     ext.kotlin_version = "2.2.20"
@@ -54,6 +54,6 @@ android {
 }
 
 dependencies {
-    implementation("com.pangle.global:pag-sdk-m:8.5.6.0")
+    implementation("com.pangle.global:pag-sdk-m:8.4.6.6")
     debugImplementation("com.pangle.global:test-suite:0.2.22")
 }

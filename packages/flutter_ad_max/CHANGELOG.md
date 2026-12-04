@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- 随 `flutter_ad_plugin` `v0.4.1` 统一发布并对齐全仓版本号。
+
 ## 0.4.0
 
 - 接入核心层 `FullscreenShowSession` 收口全屏展示超时、恢复解锁与原生终止排空保护；移除 `part / part of` 并收口公开导出（仅公开 `MaxPlatform`）。
