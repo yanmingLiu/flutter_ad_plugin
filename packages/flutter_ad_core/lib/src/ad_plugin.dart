@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'engine/ad_cache_service.dart';
@@ -54,6 +56,8 @@ class AdPlugin {
   late final AdPresenter _presenter;
   late final _MapConfigRepository _configRepository;
 
+  bool _engineCreated = false;
+  final _platformInitializations = <AdSource, Future<void>>{};
   bool _initialized = false;
   bool _disposed = false;
   Future<void>? _initializing;
@@ -109,6 +113,18 @@ class AdPlugin {
   }
 
   Future<void> _initialize() async {
+    if (!_engineCreated) _createEngine();
+    await Future.wait<void>([
+      for (final platform in _platforms)
+        _platformInitializations[platform.source] = _initializePlatform(
+          platform,
+        ),
+      _configRepository.getConfig(),
+    ]);
+    if (!_disposed) _initialized = true;
+  }
+
+  void _createEngine() {
     final logger = AppLogger(verboseEnabled: _verboseLogging);
     final adapters = AdAdapterRegistry(
       fullscreenAdapters: [
@@ -130,6 +146,8 @@ class AdPlugin {
       eventMapper: eventMapper,
       reporter: reporter,
       logger: logger,
+      isSourceReady: (source) =>
+          initializationStatus(source)?.isSuccess ?? false,
     );
     final presenter = AdPresenter(
       configRepository: configRepository,
@@ -142,25 +160,13 @@ class AdPlugin {
       logger: logger,
     );
 
-    try {
-      await Future.wait<void>([
-        for (final platform in _platforms) _initializePlatform(platform),
-        configRepository.getConfig(),
-      ]);
-      if (_disposed) return;
-
-      _adapterRegistry = adapters;
-      _cache = cache;
-      _guard = guard;
-      _loader = loader;
-      _presenter = presenter;
-      _configRepository = configRepository;
-      _initialized = true;
-    } finally {
-      if (!_initialized) {
-        loader.dispose();
-      }
-    }
+    _adapterRegistry = adapters;
+    _cache = cache;
+    _guard = guard;
+    _loader = loader;
+    _presenter = presenter;
+    _configRepository = configRepository;
+    _engineCreated = true;
   }
 
   Future<void> _initializePlatform(AdPlatform platform) async {
@@ -185,6 +191,7 @@ class AdPlugin {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    if (_engineCreated) _loader.dispose();
     final pending = _initializing;
     if (pending != null) {
       try {
@@ -193,8 +200,7 @@ class AdPlugin {
         // 初始化失败时依然继续执行平台清理。
       }
     }
-    if (_initialized) {
-      _loader.dispose();
+    if (_engineCreated) {
       for (final slot in _cache.drainAll()) {
         _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
       }
@@ -202,6 +208,86 @@ class AdPlugin {
       _initialized = false;
     }
     _disposePlatforms();
+  }
+
+  /// 在 [init] 启动后等待开屏候选平台，并使用就绪平台加载开屏库存。
+  Future<bool> preloadOpen({
+    required String eventName,
+    required Duration timeout,
+  }) async {
+    if (!_engineCreated || _disposed || timeout <= Duration.zero) return false;
+    final watch = Stopwatch()..start();
+    return _preloadOpen(
+      eventName,
+      watch,
+      timeout,
+    ).timeout(timeout, onTimeout: () => false);
+  }
+
+  Future<bool> _preloadOpen(
+    String eventName,
+    Stopwatch watch,
+    Duration timeout,
+  ) async {
+    final placement = PlacementType('open');
+    final config = await _configRepository.getConfig();
+    final sources = _loader
+        .fullscreenUnits(config, placement, requireAdapter: true)
+        .map((unit) => unit.source)
+        .toSet();
+    final remaining = {
+      for (final source in sources)
+        if (_platformInitializations[source] case final Future<void> future)
+          source: future.then((_) => source, onError: (Object _) => source),
+    };
+    while (!_disposed && watch.elapsed < timeout && remaining.isNotEmpty) {
+      final settled = remaining.keys
+          .where(
+            (source) =>
+                initializationStatus(source)?.state !=
+                AdInitializationState.initializing,
+          )
+          .toList();
+      if (settled.isEmpty) {
+        await Future.any(remaining.values);
+        continue;
+      }
+      for (final source in settled) {
+        unawaited(remaining.remove(source));
+      }
+      if (settled.any((source) => initializationStatus(source)!.isSuccess) &&
+          await _loader.preloadPlacement(
+            placement,
+            eventName: eventName,
+            stopAfterFirst: true,
+          )) {
+        return watch.elapsed < timeout;
+      }
+    }
+    return false;
+  }
+
+  /// 展示初始化期间已进入缓存的开屏广告。
+  Future<AdShowResult> showCachedOpen({
+    BuildContext? context,
+    required String eventName,
+    Map<String, dynamic>? extras,
+  }) {
+    final placement = PlacementType('open');
+    if (!_engineCreated || _disposed || _cache.countFor(placement) == 0) {
+      return Future.value(
+        AdShowResult.failure(
+          requestedPlacement: placement,
+          errorReason: 'no_cache',
+        ),
+      );
+    }
+    return _presenter.show(
+      placement,
+      context: context,
+      eventName: eventName,
+      extras: extras,
+    );
   }
 
   /// 预加载指定全屏广告位对应的库存。

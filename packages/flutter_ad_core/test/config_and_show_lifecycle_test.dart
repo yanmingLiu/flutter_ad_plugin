@@ -26,7 +26,11 @@ class _Request {
 
 class _Platform extends AdPlatform implements FullscreenAdAdapter {
   @override
-  AdSource get source => AdSource.pangle;
+  final AdSource source;
+
+  _Platform({this.source = AdSource.pangle, this.initGate});
+
+  final Future<void>? initGate;
   @override
   AdType get type => AdType.interstitial;
   @override
@@ -34,7 +38,7 @@ class _Platform extends AdPlatform implements FullscreenAdAdapter {
   @override
   List<InlineAdAdapter> get inlineAdapters => [];
   @override
-  Future<void> init() async {}
+  Future<void> init() async => initGate;
   final loads = <_Request>[];
   final disposed = <Object>[];
   final shown = <Object>[];
@@ -111,6 +115,94 @@ void main() {
     await plugin.init();
   });
   tearDown(() => plugin.dispose());
+
+  test(
+    'open loads and displays from a ready SDK while another initializes',
+    () async {
+      final gate = Completer<void>();
+      final slow = _Platform(source: AdSource.admob, initGate: gate.future);
+      final ready = _Platform();
+      final ads = AdPlugin(
+        config: {
+          'open': [
+            {
+              'source': 'admob',
+              'type': 'interstitial',
+              'ad_id': 'slow',
+              'weight': 100,
+            },
+            {
+              'source': 'pangle',
+              'type': 'interstitial',
+              'ad_id': 'ready',
+              'weight': 1,
+            },
+          ],
+        },
+        platforms: [slow, ready],
+      );
+      final init = ads.init();
+      try {
+        final preload = ads.preloadOpen(
+          eventName: 'cold_open',
+          timeout: const Duration(seconds: 1),
+        );
+        await tick();
+        expect(ads.isInitialized, isFalse);
+        expect(slow.loads, isEmpty);
+        ready.loads.single.succeed();
+        expect(await preload, isTrue);
+        final show = ads.showCachedOpen(eventName: 'cold_open');
+        await tick();
+        expect(ready.shown, [ready.loads.single.ad]);
+        ready.presentations.single.complete(
+          AdShowResult.failure(
+            requestedPlacement: PlacementType('open'),
+            errorReason: 'test_complete',
+          ),
+        );
+        await show;
+      } finally {
+        gate.complete();
+        await init;
+        await ads.dispose();
+      }
+    },
+  );
+
+  test(
+    'open timeout prevents requesting an SDK that becomes ready later',
+    () async {
+      final gate = Completer<void>();
+      final slow = _Platform(initGate: gate.future);
+      final ads = AdPlugin(
+        config: {
+          'open': [
+            {
+              'source': 'pangle',
+              'type': 'interstitial',
+              'ad_id': 'slow',
+              'weight': 1,
+            },
+          ],
+        },
+        platforms: [slow],
+      );
+      final init = ads.init();
+      expect(
+        await ads.preloadOpen(
+          eventName: 'cold_open',
+          timeout: const Duration(milliseconds: 10),
+        ),
+        isFalse,
+      );
+      gate.complete();
+      await init;
+      await tick();
+      expect(slow.loads, isEmpty);
+      await ads.dispose();
+    },
+  );
 
   for (final success in [true, false]) {
     test(

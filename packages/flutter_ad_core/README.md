@@ -15,9 +15,9 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_core
-      ref: v0.4.2
+      ref: v0.4.3
 ```
 
-> 说明：业务工程通常直接引入对应聚合平台分包（已自动导出 `flutter_ad_core`），无需单独声明本包。若在已引入任意平台分包的工程中仍需显式声明 `flutter_ad_core`，必须将 `git.ref` 改为 `v0.4.2` 对应的完整 40 位 commit SHA（避免与平台包的相对路径依赖冲突），不可填 `ref: v0.4.2`。
+> 说明：业务工程通常直接引入对应聚合平台分包（已自动导出 `flutter_ad_core`），无需单独声明本包。若在已引入任意平台分包的工程中仍需显式声明 `flutter_ad_core`，必须将 `git.ref` 改为 `v0.4.3` 对应的完整 40 位 commit SHA（避免与平台包的相对路径依赖冲突），不可填 `ref: v0.4.3`。
 
 完整架构、JSON 配置、AI 自动集成及旧版升级指引，请参考 [README.md](../../README.md)、[AI_INTEGRATION_GUIDE.md](../../AI_INTEGRATION_GUIDE.md) 与 [MIGRATION.md](../../MIGRATION.md)。

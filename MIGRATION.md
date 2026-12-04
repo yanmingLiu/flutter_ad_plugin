@@ -1,4 +1,4 @@
-# 🔄 迁移指南（升级至 v0.4.2）
+# 🔄 迁移指南（升级至 v0.4.3）
 
 `v0.4.x` 为**架构精简与公开 API 收口版本**（自 `v0.4.0` 起不保留旧版兼容入口，`v0.4.1` 进一步完成 Pangle 底座对齐、iOS `LocalPodspecs` 收敛与 SKAN 补齐）。已接入旧版本（`0.1.x`–`0.3.x`）的宿主工程请按本指南或直接让 AI Coding Agent 完成升级。
 
@@ -9,8 +9,8 @@
 将以下提示词发给 AI（Cursor / Antigravity / Claude Code / Codex）：
 
 ```text
-请严格按照 flutter_ad_plugin 仓库的 MIGRATION.md（v0.4.2）和 AI_INTEGRATION_GUIDE.md 升级当前宿主工程：
-1. 更新 pubspec.yaml：移除旧根包 flutter_ad_plugin（若存在），按实际使用的平台声明对应子包并将平台分包 git ref 设为 v0.4.2；默认直接从平台包主入口导入 Core 符号，若仍需显式声明 flutter_ad_core，须将其 git ref 设为 v0.4.2 对应的完整 commit SHA（不可填 tag 名）。
+请严格按照 flutter_ad_plugin 仓库的 MIGRATION.md（v0.4.3）和 AI_INTEGRATION_GUIDE.md 升级当前宿主工程：
+1. 更新 pubspec.yaml：移除旧根包 flutter_ad_plugin（若存在），按实际使用的平台声明对应子包并将平台分包 git ref 设为 v0.4.3；默认直接从平台包主入口导入 Core 符号，若仍需显式声明 flutter_ad_core，须将其 git ref 设为 v0.4.3 对应的完整 commit SHA（不可填 tag 名）。
 2. 统一导入：将 flutter_ad_core/{ad_plugin,engine,models,platform}.dart 或旧包导入替换为已引入的平台包主入口（或 package:flutter_ad_core/flutter_ad_core.dart）。
 3. 清理私有符号：将直接调用 Core 内部引擎类与平台内部 Adapter/EventHub/Handle/View/Options 的代码收敛到 AdPlugin 与各平台 *Platform。
 4. 检查 Android 混淆及配置中的旧包名 com.example.flutter_ad_{pangle,topon}，替换为 io.github.yanmingliu.flutter_ad_{pangle,topon}。
@@ -22,15 +22,15 @@
 ## 1. 依赖与版本统一（`pubspec.yaml`）
 
 1. 移除旧单包依赖 `flutter_ad_plugin`（若仍在 `0.1.x`）。
-2. 所有已选**平台分包**统一使用 `ref: v0.4.2`（它们均已自动依赖并重导出 `flutter_ad_core`，宿主**默认无需显式声明 `flutter_ad_core`**）：
+2. 所有已选**平台分包**统一使用 `ref: v0.4.3`（它们均已自动依赖并重导出 `flutter_ad_core`，宿主**默认无需显式声明 `flutter_ad_core`**）：
    - `packages/flutter_ad_admob`
    - `packages/flutter_ad_max`
    - `packages/flutter_ad_topon`
    - `packages/flutter_ad_pangle`
    - `packages/flutter_ad_cloudx`
-3. **显式声明 `flutter_ad_core` 规则（重要）**：若业务代码需直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';` 而在宿主 `pubspec.yaml` 显式添加 `flutter_ad_core`，其 `git.ref` **必须填 `v0.4.2` 对应的完整 40 位 commit SHA**，不能写 `ref: v0.4.2`（否则与平台包相对路径 `../flutter_ad_core` 解析出的 commit SHA 冲突，导致 `flutter pub get` 失败）：
+3. **显式声明 `flutter_ad_core` 规则（重要）**：若业务代码需直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';` 而在宿主 `pubspec.yaml` 显式添加 `flutter_ad_core`，其 `git.ref` **必须填 `v0.4.3` 对应的完整 40 位 commit SHA**，不能写 `ref: v0.4.3`（否则与平台包相对路径 `../flutter_ad_core` 解析出的 commit SHA 冲突，导致 `flutter pub get` 失败）：
    ```shell
-   git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.2 'refs/tags/v0.4.2^{}' | tail -n 1 | awk '{print $1}'
+   git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.3 'refs/tags/v0.4.3^{}' | tail -n 1 | awk '{print $1}'
    ```
 4. 若 iOS 通过 CocoaPods 引入任意广告源适配器，保持 `flutter.config.enable-swift-package-manager: false`。
 

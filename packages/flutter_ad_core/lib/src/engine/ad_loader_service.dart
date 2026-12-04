@@ -19,6 +19,7 @@ class AdLoaderService {
   final AdEventMapper _eventMapper;
   final AdEventReporter _reporter;
   final AppLogger _logger;
+  final bool Function(AdSource)? _isSourceReady;
 
   /// 创建加载编排服务。
   AdLoaderService({
@@ -28,12 +29,14 @@ class AdLoaderService {
     required AdEventMapper eventMapper,
     required AdEventReporter reporter,
     AppLogger? logger,
+    bool Function(AdSource)? isSourceReady,
   }) : _configRepo = configRepository,
        _adapterRegistry = adapterRegistry,
        _cache = cache,
        _eventMapper = eventMapper,
        _reporter = reporter,
-       _logger = logger ?? log;
+       _logger = logger ?? log,
+       _isSourceReady = isSourceReady;
 
   final Map<PlacementType, Future<bool>> _fullscreenLoadingFutures = {};
   final Map<_NativeLoadScope, Future<bool>> _nativeLoadingFutures = {};
@@ -99,6 +102,7 @@ class AdLoaderService {
   Future<bool> preloadPlacement(
     PlacementType placement, {
     required String eventName,
+    bool stopAfterFirst = false,
   }) async {
     if (_disposed) return false;
     final generation = _generation;
@@ -110,10 +114,16 @@ class AdLoaderService {
       return _fullscreenLoadingFutures[placement]!;
     }
 
-    final targetCount = config.fullscreenCacheSizeFor(placement);
+    final targetCount = stopAfterFirst
+        ? 1
+        : config.fullscreenCacheSizeFor(placement);
     if (_cache.countFor(placement) >= targetCount) return true;
 
-    final future = _loadFullscreen(placement, eventName: eventName);
+    final future = _loadFullscreen(
+      placement,
+      eventName: eventName,
+      stopAfterFirst: stopAfterFirst,
+    );
     _fullscreenLoadingFutures[placement] = future;
     try {
       return await future;
@@ -241,33 +251,49 @@ class AdLoaderService {
   Future<bool> _loadFullscreen(
     PlacementType placement, {
     required String eventName,
+    required bool stopAfterFirst,
   }) async {
     return _waterfallLoad(
       placement: placement,
       eventName: eventName,
       isFullscreen: true,
-      targetCountFor: (c) => c.fullscreenCacheSizeFor(placement),
+      targetCountFor: (c) =>
+          stopAfterFirst ? 1 : c.fullscreenCacheSizeFor(placement),
       unitFilter: (config) {
-        final policy = config.getPolicy(placement);
-        return config
-            .getUnits(placement)
-            .where((u) => u.isValid)
-            .where((u) => policy.supports(u.type))
-            .where(
-              (u) =>
-                  u.type.isFullscreen ||
-                  (policy.isFullscreen && u.type == AdType.native),
-            )
-            .where(
-              (u) =>
-                  u.type != AdType.native ||
-                  _adapterRegistry.tryGet(u.source, u.type)
-                      is FullscreenAdPresenter,
-            )
+        return fullscreenUnits(config, placement)
+            .where((u) => _isSourceReady?.call(u.source) ?? true)
             .where((u) => !_cache.hasSlotWithKey(placement, u.cacheKey));
       },
       adapterTypeFor: (u) => u.type.isNative ? AdType.native : u.type,
     );
+  }
+
+  Iterable<AdUnitConfig> fullscreenUnits(
+    AdConfig config,
+    PlacementType placement, {
+    bool requireAdapter = false,
+  }) {
+    final policy = config.getPolicy(placement);
+    return config
+        .getUnits(placement)
+        .where((u) => u.isValid)
+        .where((u) => policy.supports(u.type))
+        .where(
+          (u) =>
+              u.type.isFullscreen ||
+              (policy.isFullscreen && u.type == AdType.native),
+        )
+        .where(
+          (u) =>
+              u.type != AdType.native ||
+              _adapterRegistry.tryGet(u.source, u.type)
+                  is FullscreenAdPresenter,
+        )
+        .where(
+          (u) =>
+              !requireAdapter ||
+              _adapterRegistry.tryGet(u.source, u.type) != null,
+        );
   }
 
   Future<bool> _loadNative(
