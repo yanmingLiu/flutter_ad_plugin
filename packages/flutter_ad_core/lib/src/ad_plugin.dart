@@ -91,7 +91,7 @@ class AdPlugin {
     }
   }
 
-  /// 初始化各注册平台 SDK 并准备核心编排引擎（并发重入时共享同一 Future）。
+  /// 并行初始化各注册平台 SDK 和广告配置，准备核心编排引擎（并发重入时共享同一 Future）。
   Future<void> init() async {
     if (_initialized) return;
     if (_disposed) {
@@ -143,26 +143,10 @@ class AdPlugin {
     );
 
     try {
-      for (final platform in _platforms) {
-        if (_disposed) return;
-        _initializationStatuses[platform.source] = const AdInitializationStatus(
-          state: AdInitializationState.initializing,
-        );
-        try {
-          await platform.init();
-          _initializationStatuses[platform.source] =
-              const AdInitializationStatus(
-                state: AdInitializationState.succeeded,
-              );
-        } catch (error) {
-          _initializationStatuses[platform.source] = AdInitializationStatus(
-            state: AdInitializationState.failed,
-            error: error,
-          );
-          rethrow;
-        }
-      }
-      await configRepository.getConfig();
+      await Future.wait<void>([
+        for (final platform in _platforms) _initializePlatform(platform),
+        configRepository.getConfig(),
+      ]);
       if (_disposed) return;
 
       _adapterRegistry = adapters;
@@ -176,6 +160,24 @@ class AdPlugin {
       if (!_initialized) {
         loader.dispose();
       }
+    }
+  }
+
+  Future<void> _initializePlatform(AdPlatform platform) async {
+    _initializationStatuses[platform.source] = const AdInitializationStatus(
+      state: AdInitializationState.initializing,
+    );
+    try {
+      await platform.init();
+      _initializationStatuses[platform.source] = const AdInitializationStatus(
+        state: AdInitializationState.succeeded,
+      );
+    } catch (error) {
+      _initializationStatuses[platform.source] = AdInitializationStatus(
+        state: AdInitializationState.failed,
+        error: error,
+      );
+      rethrow;
     }
   }
 

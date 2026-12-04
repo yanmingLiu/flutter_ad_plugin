@@ -1,6 +1,6 @@
 name: flutter_ad_core
 description: "Core ad orchestration engine (caching, waterfall, guards, analytics) with zero ad SDK dependencies."
-version: 0.4.1
+version: 0.4.2
 publish_to: 'none'
 resolution: workspace
 

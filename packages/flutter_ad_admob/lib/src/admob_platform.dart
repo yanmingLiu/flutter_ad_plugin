@@ -31,29 +31,21 @@ class AdmobPlatform implements AdPlatform {
         .map((id) => id.trim())
         .where((id) => id.isNotEmpty)
         .toSet();
-    if (configuredIds.isNotEmpty) {
-      // 保留宿主可能已经设置的儿童/年龄/分级限制，仅增量合并测试设备 ID。
-      final current = await mobileAds.getRequestConfiguration();
-      await mobileAds.updateRequestConfiguration(
-        RequestConfiguration(
-          maxAdContentRating: current.maxAdContentRating,
-          // ignore: deprecated_member_use
-          tagForChildDirectedTreatment: current.tagForChildDirectedTreatment,
-          // ignore: deprecated_member_use
-          tagForUnderAgeOfConsent: current.tagForUnderAgeOfConsent,
-          ageRestrictedTreatment: current.ageRestrictedTreatment,
-          testDeviceIds: {...?current.testDeviceIds, ...configuredIds}.toList(),
-        ),
-      );
-    }
+    // 保留宿主可能已经设置的儿童/年龄/分级限制，仅增量合并测试设备 ID。
+    final current = await mobileAds.getRequestConfiguration();
+    await mobileAds.updateRequestConfiguration(
+      RequestConfiguration(
+        maxAdContentRating: current.maxAdContentRating,
+        // ignore: deprecated_member_use
+        tagForChildDirectedTreatment: current.tagForChildDirectedTreatment,
+        // ignore: deprecated_member_use
+        tagForUnderAgeOfConsent: current.tagForUnderAgeOfConsent,
+        ageRestrictedTreatment: current.ageRestrictedTreatment,
+        testDeviceIds: {...?current.testDeviceIds, ...configuredIds}.toList(),
+      ),
+    );
 
-    final status = await mobileAds.initialize();
-    for (final entry in status.adapterStatuses.entries) {
-      _logger.d(
-        '[admob] adapter=${entry.key} state=${entry.value.state.name} '
-        'latency=${entry.value.latency}s description=${entry.value.description}',
-      );
-    }
+    await mobileAds.initialize();
   }
 
   /// 打开 Google Mobile Ads 官方 Ad Inspector 调试面板。

@@ -94,30 +94,30 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_admob
-      ref: v0.4.1
+      ref: v0.4.2
 
   flutter_ad_max:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_max
-      ref: v0.4.1
+      ref: v0.4.2
 
   # 如需 TopOn / Pangle Mediation / CloudX，按需取消注释：
   # flutter_ad_topon:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_topon
-  #     ref: v0.4.1
+  #     ref: v0.4.2
   # flutter_ad_pangle:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_pangle
-  #     ref: v0.4.1
+  #     ref: v0.4.2
   # flutter_ad_cloudx:
   #   git:
   #     url: https://github.com/yanmingLiu/flutter_ad_plugin.git
   #     path: packages/flutter_ad_cloudx
-  #     ref: v0.4.1
+  #     ref: v0.4.2
 
 flutter:
   config:
@@ -128,9 +128,9 @@ flutter:
 <details>
 <summary>补充：显式导入 flutter_ad_core 与旧版宿主迁移</summary>
 
-1. 平台分包已重导出 `flutter_ad_core`，默认无需单独声明。如确实需要与平台分包同时显式声明 `flutter_ad_core`（直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`），请使用相同 `git.url` 与 `git.path: packages/flutter_ad_core`，且**必须把 `git.ref` 设为 `v0.4.1` 对应的完整 40 位 commit SHA**（不能填 `ref: v0.4.1`，因为平台包的 `path: ../flutter_ad_core` 相对依赖会被 Dart pub 解析为 commit SHA，填 tag 名会触发 `flutter pub get` 依赖冲突）：
+1. 平台分包已重导出 `flutter_ad_core`，默认无需单独声明。如确实需要与平台分包同时显式声明 `flutter_ad_core`（直接 `import 'package:flutter_ad_core/flutter_ad_core.dart';`），请使用相同 `git.url` 与 `git.path: packages/flutter_ad_core`，且**必须把 `git.ref` 设为 `v0.4.2` 对应的完整 40 位 commit SHA**（不能填 `ref: v0.4.2`，因为平台包的 `path: ../flutter_ad_core` 相对依赖会被 Dart pub 解析为 commit SHA，填 tag 名会触发 `flutter pub get` 依赖冲突）：
    ```shell
-   git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.1 'refs/tags/v0.4.1^{}' | tail -n 1 | awk '{print $1}'
+   git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.2 'refs/tags/v0.4.2^{}' | tail -n 1 | awk '{print $1}'
    ```
 2. **从旧版本迁移**：移除旧的 `flutter_ad_plugin` 根包或已删除的 `flutter_ad_core/{ad_plugin,engine,models,platform}.dart` 导入，按 [MIGRATION.md](MIGRATION.md) 统一收口到平台包主入口与 `AdPlugin`。
 

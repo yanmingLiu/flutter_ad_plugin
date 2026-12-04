@@ -54,7 +54,7 @@ void main() {
   );
 
   test(
-    'preserves failure details, skipped platforms and retry results',
+    'preserves failure details, other platform results and retry results',
     () async {
       var fail = true;
       final error = StateError('SDK failure');
@@ -76,10 +76,7 @@ void main() {
         AdInitializationState.failed,
       );
       expect(ads.initializationStatus(AdSource.topon)?.error, same(error));
-      expect(
-        ads.initializationStatus(AdSource.max)?.state,
-        AdInitializationState.notStarted,
-      );
+      expect(ads.initializationStatus(AdSource.max)?.isSuccess, isTrue);
       fail = false;
       await ads.init();
       expect(
@@ -107,7 +104,7 @@ void main() {
   });
 
   test(
-    'init failure does not dispose platforms so retry succeeds; dispose stops remaining platforms',
+    'init failure does not dispose platforms so retry succeeds; dispose waits for in-flight initialization',
     () async {
       var failSecond = true;
       var firstDisposed = false;
@@ -140,13 +137,24 @@ void main() {
       final trailing = _Platform(AdSource.max, () async {
         trailingInitCalls++;
       });
-      final cancelledAds = AdPlugin(config: {}, platforms: [slow, trailing]);
+      final configStarted = Completer<void>();
+      final cancelledAds = AdPlugin(
+        config: {},
+        platforms: [slow, trailing],
+        configLoader: () async {
+          configStarted.complete();
+          return {};
+        },
+      );
       final pendingInit = cancelledAds.init();
+      expect(trailingInitCalls, 1);
+      expect(configStarted.isCompleted, isTrue);
+      expect(cancelledAds.isInitialized, isFalse);
       final pendingDispose = cancelledAds.dispose();
       gate.complete();
       await pendingInit;
       await pendingDispose;
-      expect(trailingInitCalls, 0);
+      expect(trailingInitCalls, 1);
       expect(slow.disposeCalls, 1);
       expect(trailing.disposeCalls, 1);
     },

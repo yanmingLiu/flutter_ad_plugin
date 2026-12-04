@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- 随 Core 同步发布并行初始化更新。
+
 ## 0.4.1
 
 - 将 Pangle 聚合底座版本对齐为 Android `com.pangle.global:pag-sdk-m:8.4.6.6`（内置 `PAGSdk 8.4.0.5`）与 iOS `Ads-Global-M 8.4.7.0`（内置 `PAGAdSDK 8.4.0.9`），与官方最新 MAX / AdMob / TopOn / CloudX Pangle 适配器版本匹配，消除 MAX Mediation Debugger 版本不一致告警。

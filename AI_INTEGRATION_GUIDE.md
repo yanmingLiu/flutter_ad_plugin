@@ -13,7 +13,7 @@
 
 ### 模板 1：全量集成（5 大聚合平台 + 13 个广告源）
 ```text
-请严格按照 `AI_INTEGRATION_GUIDE.md` 为当前 Flutter 工程集成 `flutter_ad_plugin`（v0.4.1）：
+请严格按照 `AI_INTEGRATION_GUIDE.md` 为当前 Flutter 工程集成 `flutter_ad_plugin`（v0.4.2）：
 - 聚合平台：AdMob、AppLovin MAX、TopOn、Pangle Mediation、CloudX 全量集成
 - 广告源：admob、applovin、meta、pangle、liftoff、mintegral、unity、ironSource、inmobi、dt exchange、moloco、bid machine、bigo
 - iOS 同步配置 ATT 与对应 SKAdNetworkItems / AdAttributionKit 归因
@@ -22,7 +22,7 @@
 
 ### 模板 2：按需集成（部分聚合平台 + 指定广告源）
 ```text
-请严格按照 `AI_INTEGRATION_GUIDE.md` 为当前 Flutter 工程按需集成 `flutter_ad_plugin`（v0.4.1）：
+请严格按照 `AI_INTEGRATION_GUIDE.md` 为当前 Flutter 工程按需集成 `flutter_ad_plugin`（v0.4.2）：
 - 聚合平台：只集成【AdMob + AppLovin MAX】（按实际需要替换）
 - 广告源：只集成【admob、applovin、meta、pangle、mintegral、liftoff】（按实际需要替换）
 - iOS 同步配置 ATT 与已选广告源对应的 SKAdNetworkItems
@@ -34,10 +34,10 @@
 当前工程已集成 `flutter_ad_plugin`，请按 `AI_INTEGRATION_GUIDE.md` 新增聚合平台【TopOn / CloudX】并补齐广告源【bid machine、bigo、moloco】，重点处理与已有 SDK（如 Ads-Global-M、AppLovinSDK、BidMachine）的冲突、iOS SKAdNetworkItems 增量去重以及 BigoADS 模拟器架构问题，完成后验证双端编译通过。
 ```
 
-### 模板 4：旧版本宿主工程一键升级至 v0.4.1
+### 模板 4：旧版本宿主工程一键升级至 v0.4.2
 ```text
-当前宿主工程已接入旧版 `flutter_ad_plugin`（0.1.x–0.3.x），请严格参照仓库中的 `MIGRATION.md` 和 `AI_INTEGRATION_GUIDE.md` 将宿主升级到 v0.4.1：
-- 平台分包统一用 `ref: v0.4.1`（移除旧根包或已失效的旧导入路径）；默认省略 `flutter_ad_core` 改从平台包导入，若必须显式声明 `flutter_ad_core` 则通过 `git ls-remote --tags` 获取 `v0.4.1` 的完整 40 位 commit SHA 填入其 `git.ref`（不可填 tag 名）
+当前宿主工程已接入旧版 `flutter_ad_plugin`（0.1.x–0.3.x），请严格参照仓库中的 `MIGRATION.md` 和 `AI_INTEGRATION_GUIDE.md` 将宿主升级到 v0.4.2：
+- 平台分包统一用 `ref: v0.4.2`（移除旧根包或已失效的旧导入路径）；默认省略 `flutter_ad_core` 改从平台包导入，若必须显式声明 `flutter_ad_core` 则通过 `git ls-remote --tags` 获取 `v0.4.2` 的完整 40 位 commit SHA 填入其 `git.ref`（不可填 tag 名）
 - 将 `flutter_ad_core/{ad_plugin,engine,models,platform}.dart` 及内部引擎/适配器调用迁移为平台包主入口与 `AdPlugin` / `*Platform`
 - 如已接入 AdMob 且面向欧盟分发，使用新版 `AdmobConsent` 补齐并发 UMP 流程，并在设置页按 `privacyOptionsRequired` 动态渲染隐私设置按钮
 - 检查 Android ProGuard / 配置中 `com.example.flutter_ad_{pangle,topon}` 是否已改为 `io.github.yanmingliu.*`
@@ -75,7 +75,7 @@
 
 ### 1. 分包与原生底座对照表
 
-| 分包 | 路径 | 绑定的原生核心 SDK（v0.4.1） | 支持的广告格式 |
+| 分包 | 路径 | 绑定的原生核心 SDK（v0.4.2） | 支持的广告格式 |
 | --- | --- | --- | --- |
 | `flutter_ad_core` | `packages/flutter_ad_core` | 无（纯 Dart 编排引擎） | 编排抽象层 |
 | `flutter_ad_admob` | `packages/flutter_ad_admob` | `google_mobile_ads ^9.2.0`（Android `play-services-ads:25.5.0` / iOS `13.11.0`） | `open`、`interstitial`、`rewarded`、`rewarded_interstitial`、`native`、`double_native`、`banner` |
@@ -86,7 +86,7 @@
 
 ### 2. 按需 / 全量声明模板
 
-> 平台分包已自动间接依赖并导出 `flutter_ad_core`（统一遵循 `lib/src/` 规范与 `flutter_lints ^6.0.0`），默认无需再显式声明 `flutter_ad_core`。若确实需要与平台分包同时显式声明 `flutter_ad_core`，其 `git.ref` **必须填 `v0.4.1` 对应的完整 40 位 commit SHA**（不可填 `ref: v0.4.1`，避免与平台包相对路径依赖解析出的 SHA 冲突；可用 `git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.1 'refs/tags/v0.4.1^{}' | tail -n 1 | awk '{print $1}'` 查询）。另外，本仓库源码态本身采用 **Dart Pub Workspace**（根目录 `pubspec.yaml` + `resolution: workspace`），若在本地修改本仓库可直接于根目录执行 `flutter pub get` 与 `dart analyze packages example`。
+> 平台分包已自动间接依赖并导出 `flutter_ad_core`（统一遵循 `lib/src/` 规范与 `flutter_lints ^6.0.0`），默认无需再显式声明 `flutter_ad_core`。若确实需要与平台分包同时显式声明 `flutter_ad_core`，其 `git.ref` **必须填 `v0.4.2` 对应的完整 40 位 commit SHA**（不可填 `ref: v0.4.2`，避免与平台包相对路径依赖解析出的 SHA 冲突；可用 `git ls-remote --tags https://github.com/yanmingLiu/flutter_ad_plugin.git refs/tags/v0.4.2 'refs/tags/v0.4.2^{}' | tail -n 1 | awk '{print $1}'` 查询）。另外，本仓库源码态本身采用 **Dart Pub Workspace**（根目录 `pubspec.yaml` + `resolution: workspace`），若在本地修改本仓库可直接于根目录执行 `flutter pub get` 与 `dart analyze packages example`。
 
 ```yaml
 dependencies:
@@ -98,27 +98,27 @@ dependencies:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_admob
-      ref: v0.4.1
+      ref: v0.4.2
   flutter_ad_max:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_max
-      ref: v0.4.1
+      ref: v0.4.2
   flutter_ad_topon:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_topon
-      ref: v0.4.1
+      ref: v0.4.2
   flutter_ad_pangle:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_pangle
-      ref: v0.4.1
+      ref: v0.4.2
   flutter_ad_cloudx:
     git:
       url: https://github.com/yanmingLiu/flutter_ad_plugin.git
       path: packages/flutter_ad_cloudx
-      ref: v0.4.1
+      ref: v0.4.2
 
 flutter:
   config:
@@ -587,7 +587,7 @@ end
 ### 3. CMP（Google UMP）与隐私参数透传
 - 插件**不硬编码任何 GDPR / CCPA / COPPA 同意状态**；仅接入 `flutter_ad_admob` 时才提供 Google UMP 封装 `AdmobConsent`，未接入 AdMob 的宿主不会引入 UMP 依赖。
 - **AdMob UMP 接入规范**：
-  1. **默认并发模式（全链路不阻塞）**：启动时让 `unawaited(admobConsent.gatherConsent())` 与 `adPlugin.init()` / `preload()` / `show()` **并发执行**，不管用户同意与否均正常初始化、加载与展示广告。
+  1. **默认并发模式（UMP 独立执行）**：启动时让 `unawaited(admobConsent.gatherConsent())` 与 `adPlugin.init()` / `preload()` / `show()` **并发执行**，不管用户同意与否均正常初始化、加载与展示广告。
   2. 设置页使用 `ValueListenableBuilder<bool>(valueListenable: admobConsent.privacyOptionsRequired, ...)`（或 `await admobConsent.isPrivacyOptionsRequired()`）仅在欧盟等 UMP 要求提供入口的地区渲染「隐私设置 / 查看协议」按钮，点击调用 `await admobConsent.showPrivacyOptionsForm()`（与同意表单共享互斥锁，不会重叠触发）；Debug 联调可传 `debugGeography: AdmobConsentDebugGeography.eea` 与 `testDeviceHashedIds`。
   3. **可选严格 GDPR 门控**：如需按欧盟法规在获得同意后才初始化或展示，`AdmobConsent` 仍支持 `isShowingForm`、`canRequestAds()` 与 `gatherConsent(onCanRequestAds: ...)`。
 - **Pangle Mediation**：可在构造 `PanglePlatform` 时传入 `privacy: PanglePrivacyConfig(childDirected: ..., gdprConsent: ..., doNotSell: ..., paConsent: ...)`。
@@ -601,6 +601,10 @@ end
 `MaxPlatform`、`TopOnPlatform`、`PanglePlatform`、`CloudXPlatform` 底层均绑定了进程全局监听通道，**同一进程内同一平台只能创建一个存活实例**，重复构造会抛出 `StateError`（只有在调用 `dispose()` 后才可重建）。
 
 ### 2. 初始化与调试入口代码模板
+
+- `AdPlugin.init()` 并行启动各已注册平台 SDK 和广告配置加载。所有平台及配置均成功完成后，`init()` 才成功返回。可通过 `initializationStatuses` 查看各平台的状态。
+- `preload()` 和 `show()` 需在 `await adPlugin.init()` 成功后调用。若冷启动设有展示预算，预算需覆盖初始化和加载。预算耗尽后结束本次开屏展示尝试，初始化仍可继续，供后续广告请求使用。
+- AdMob 初始化仍等待 Google Mobile Ads SDK 返回。通过现有 Debug UI 中的 Ad Inspector 检查广告网络。
 
 ```dart
 import 'dart:async';
@@ -616,7 +620,7 @@ import 'package:flutter_ad_cloudx/flutter_ad_cloudx.dart';
 late final AdPlugin adPlugin;
 final admobConsent = AdmobConsent();
 
-// UMP 与 SDK 初始化、预加载、展示并发执行（全链路不阻塞）；欧盟等受管制地区再渲染“隐私设置”按钮：
+// UMP 独立执行。广告预加载和展示等待插件初始化；按需显示“隐私设置”按钮。
 Future<void> launchAds(
   BuildContext context,
   Map<String, dynamic> adConfigJson,

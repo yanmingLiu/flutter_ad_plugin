@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- 简化测试设备配置和初始化日志，通过 Ad Inspector 检查广告网络。
+
 ## 0.4.1
 
 - 随 `flutter_ad_plugin` `v0.4.1` 统一发布并对齐全仓版本号。

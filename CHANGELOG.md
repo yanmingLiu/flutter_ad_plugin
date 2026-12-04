@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 - 2026-12-04
+
+- 并行启动各平台 SDK 与配置加载，`init()` 在全部完成后返回。
+- 简化 AdMob 初始化日志与测试设备配置，更新 AI 接入指南。
+
 ## 0.4.1 - 2026-12-04
 
 - **Pangle 聚合底座版本对齐（双端 MAX Mediation Debugger 13/13 全绿）**：将 `flutter_ad_pangle` 原生聚合底座对齐为 Android `com.pangle.global:pag-sdk-m:8.4.6.6`（内置 `PAGSdk 8.4.0.5`，与 AdMob / MAX / CloudX `8.4.0.5.0` 适配器精确匹配）与 iOS `Ads-Global-M 8.4.7.0`（内置 `PAGAdSDK 8.4.0.9`，与 MAX `8.4.0.9.0` / TopOn `8.4.0.9.2.0` 适配器精确匹配）。
