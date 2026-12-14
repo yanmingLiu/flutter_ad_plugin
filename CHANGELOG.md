@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4 - 2026-12-14
+
+- 新增可选参数 `AdPlugin.updateConfig(retainFullscreen: ...)`，保留仍启用的指定全屏广告位库存及归因，后续加载使用新配置。默认仍清空缓存。
+
 ## 0.4.3 - 2026-12-04
 
 - 新增 `preloadOpen()` 和 `showCachedOpen()`，支持在完整初始化结束前使用已就绪平台加载并展示开屏广告。
