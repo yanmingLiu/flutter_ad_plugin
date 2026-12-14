@@ -154,6 +154,24 @@ class AdCacheService {
     _attributions.clear();
   }
 
+  /// 保留指定全屏位的库存顺序和收入归因，返回需要释放的其他槽位。
+  List<AdSlotLoaded> drainExcept(Set<PlacementType> retained) {
+    if (retained.isEmpty) return drainAll();
+    final removed = <AdSlotLoaded>[];
+    final keptAds = <Object>{};
+    _loadedSlots.removeWhere((scope, slots) {
+      if (scope.cacheId == null && retained.contains(scope.placement)) {
+        keptAds.addAll(slots.map((slot) => slot.ad));
+        return false;
+      }
+      removed.addAll(slots);
+      return true;
+    });
+    _lastErrors.clear();
+    _attributions.removeWhere((ad, _) => !keptAds.contains(ad));
+    return removed;
+  }
+
   /// 排空并返还当前所有缓存槽位，便于上层逐一调用适配器释放 SDK 资源。
   List<AdSlotLoaded> drainAll() {
     final slots = _loadedSlots.values

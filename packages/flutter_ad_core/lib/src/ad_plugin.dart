@@ -85,12 +85,23 @@ class AdPlugin {
 
   /// 动态更新运行时广告配置。
   ///
-  /// 会立即校验并应用新配置，同时释放旧缓存中不再匹配新策略的广告实例。
-  Future<void> updateConfig(Map<String, dynamic> config) async {
+  /// 默认清空库存。指定保留的全屏位在新配置仍启用时优先消费已有库存，
+  /// 即使广告单元已变更。旧配置的在途请求不会回填。
+  Future<void> updateConfig(
+    Map<String, dynamic> config, {
+    Set<PlacementType> retainFullscreen = const {},
+  }) async {
     _assertInitialized();
-    _configRepository.updateConfig(config);
+    final next = _configRepository.updateConfig(config);
     _loader.invalidateConfiguration();
-    for (final slot in _cache.drainAll()) {
+    final retained = retainFullscreen
+        .where(
+          (p) =>
+              next.hasPlacement(p) &&
+              _loader.fullscreenUnits(next, p).isNotEmpty,
+        )
+        .toSet();
+    for (final slot in _cache.drainExcept(retained)) {
       _adapterRegistry.dispose(slot.source, slot.type, slot.ad);
     }
   }
@@ -521,10 +532,11 @@ class _MapConfigRepository implements AdConfigRepository {
     return _cached ??= AdConfigParser().parse(json);
   }
 
-  void updateConfig(Map<String, dynamic> config) {
+  AdConfig updateConfig(Map<String, dynamic> config) {
     final next = Map<String, dynamic>.unmodifiable(config);
     final parsed = AdConfigParser().parse(next);
     _override = next;
     _cached = parsed;
+    return parsed;
   }
 }
